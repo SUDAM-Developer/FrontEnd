@@ -1,85 +1,79 @@
 import { useEffect, useState } from 'react';
-import { Image } from 'expo-image';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
-import { s } from './styles';
-import { paymentStatus, won } from './types';
-import type { IncomeInvoice, IncomeState } from './types';
-import gradient from '../../../assets/images/income-gradient.svg';
 import { IncomeGraphic } from '@/components/IncomeGraphic';
+import { s } from './styles';
+import { DelayedIncomeSkeleton } from './IncomeSkeleton';
+import { InvoiceCard } from './InvoiceCard';
 import { PaymentSheet } from './PaymentSheet';
-
-const TOAST_MS = 3000;
-const PAID_TOAST = '입금 완료 · 학부모 링크에도 입금 확인으로 표시돼요';
-
-function InvoiceCard({ invoice, onPress }: { invoice: IncomeInvoice; onPress: () => void }) {
-  const status = invoice.canceled ? '취소됨' : paymentStatus(invoice);
-  const paid = invoice.canceled || status === '입금 완료';
-  const note =
-    invoice.statusLine ??
-    (paid
-      ? undefined
-      : invoice.noticeResent
-        ? '학부모님께 카톡으로 입금 안내를 다시 보냈어요'
-        : invoice.receivedAmount > 0
-          ? `받은 금액 ${won(invoice.receivedAmount)}`
-          : invoice.parentReportedAt
-            ? `학부모님이 [입금했어요]를 눌렀어요 · ${invoice.parentReportedAt}`
-            : invoice.reminderText);
-  return (
-    <Pressable
-      role="button"
-      disabled={paid}
-      onPress={onPress}
-      style={({ pressed }) => [s.card, pressed && s.cardPressed]}
-      accessibilityLabel={`${invoice.studentName}, ${status}, ${won(invoice.billedAmount)}`}
-      accessibilityHint={paid ? undefined : '입금 확인 열기'}
-    >
-      <View style={s.cardHeader}>
-        <Text style={s.student}>{invoice.studentName}</Text>
-        <View style={[s.badge, paid && s.paidBadge]}>
-          <Text style={[s.badgeText, paid && s.paidText]}>{status}</Text>
-        </View>
-      </View>
-      <View style={s.bill}>
-        <Text style={s.sessions}>
-          {invoice.invoiceName ??
-            (invoice.sessionCount ? `다음 ${invoice.sessionCount}회차` : '교육비')}
-        </Text>
-        <Text style={s.billAmount}>{won(invoice.billedAmount)}</Text>
-      </View>
-      {note && (
-        <View style={s.note}>
-          <Text style={s.noteText}>{note}</Text>
-        </View>
-      )}
-    </Pressable>
-  );
-}
+import { groupLabel, incomeFilters, invoiceGroup, paymentReminderText, won } from './types';
+import type { IncomeData, IncomeFilter, IncomeGroup, IncomeInvoice, IncomeState } from './types';
+type Props = {
+  state: IncomeState;
+  onRetry?: () => void;
+  onConfirmPayment?: (id: string, amount?: number) => Promise<IncomeInvoice>;
+  onResend?: (id: string, participantId: number, message: string) => Promise<void>;
+  initialFilter?: IncomeFilter;
+};
 export function IncomeScreen({
   state,
   onRetry,
   onConfirmPayment,
   onResend,
-}: {
-  state: IncomeState;
-  onRetry?: () => void;
-  onConfirmPayment?: (id: string, amount?: number) => Promise<void>;
-  onResend?: (id: string, participantId: number) => Promise<void>;
-}) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  initialFilter = 'all',
+}: Props) {
+  const [filter, setFilter] = useState<IncomeFilter>(initialFilter);
+  const [selected, setSelected] = useState<IncomeInvoice | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const [cached, setCached] = useState<IncomeData | null>(
+    state.status === 'ready' ? state.data : null,
+  );
+  const [lastData, setLastData] = useState(state.status === 'ready' ? state.data : null);
+  if (state.status === 'ready' && state.data !== lastData) {
+    setLastData(state.data);
+    setCached(state.data);
+  }
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    const timer = setTimeout(() => setToast(null), 3000);
     return () => clearTimeout(timer);
   }, [toast]);
-
-  const invoices = state.status === 'ready' ? state.data.invoices : [];
-  const summary = state.status === 'ready' ? state.data.summary : null;
-  const selected = invoices.find((invoice) => invoice.id === selectedId);
+  const data = state.status === 'ready' ? state.data : cached;
+  const groups: IncomeGroup[] =
+    filter === 'all' ? ['confirmation', 'unpaid', 'partial', 'paid'] : [filter];
+  const empty =
+    !!data &&
+    !data.invoices.some((invoice) => {
+      const group = invoiceGroup(invoice);
+      return group && (filter === 'all' || group === filter);
+    });
+  async function confirm(amount?: number) {
+    if (!selected || !onConfirmPayment) throw new Error('입금 확인을 연결하지 못했어요.');
+    const result = await onConfirmPayment(selected.id, amount);
+    setCached((current) =>
+      current
+        ? {
+            ...current,
+            invoices: current.invoices.map((invoice) =>
+              invoice.id === result.id ? result : invoice,
+            ),
+          }
+        : current,
+    );
+    setSelected(result);
+    if (invoiceGroup(result) === 'paid') {
+      setSelected(null);
+      setFilter('paid');
+      setSavedId(null);
+      setToast('전액 입금으로 기록되었어요');
+    } else {
+      setSavedId(result.id);
+      setToast('정산 현황에 일부 입금으로 기록되었어요');
+    }
+    return result;
+  }
   return (
     <SafeAreaView edges={['top']} style={s.safe}>
       <View style={s.phone}>
@@ -88,84 +82,116 @@ export function IncomeScreen({
             수입
           </Text>
         </View>
-        <ScrollView style={s.scroll} contentContainerStyle={s.content}>
-          {state.status === 'loading' ? (
-            <View role="progressbar" accessibilityLabel="수입 정보 불러오는 중" aria-busy>
-              <View aria-hidden>
-                <View style={[s.skeleton, s.skeletonSummary]} />
-                <View style={[s.skeleton, s.skeletonInfo]} />
-                <View style={[s.skeleton, s.skeletonTitle]} />
-                {[0, 1, 2, 3].map((i) => (
-                  <View key={i} style={[s.skeleton, s.skeletonCard]} />
-                ))}
-              </View>
-            </View>
-          ) : state.status === 'ready' && summary ? (
+        <ScrollView
+          style={s.scroll}
+          contentContainerStyle={s.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          {data ? (
             <>
-              <View
-                style={s.summary}
-                accessibilityLabel={`이번달 교육비 ${won(summary.expectedAmount)}, 입금 ${won(summary.receivedAmount)}, 미수금 ${won(summary.outstandingAmount)}`}
-              >
-                <Image
-                  source={gradient}
-                  style={s.gradient}
-                  contentFit="fill"
-                  accessibilityIgnoresInvertColors
-                />
-                <View>
-                  <Text style={s.summaryLabel}>이번달 교육비</Text>
-                  <Text style={s.amount}>{won(summary.expectedAmount)}</Text>
-                </View>
-                <IncomeGraphic size={88} style={s.illustration} />
+              <View style={s.summary}>
+                <Text style={s.summaryLabel}>이번달 총 예상 수입</Text>
+                <Text style={s.amount}>{won(data.summary.expectedAmount)}</Text>
                 <View style={s.totals}>
-                  <Text style={s.totalText}>입금 {won(summary.receivedAmount)}</Text>
+                  <View style={s.totalColumn}>
+                    <View style={s.totalLabel}>
+                      <Text style={s.subtle}>＋</Text>
+                      <Text style={s.subtle}>입금</Text>
+                    </View>
+                    <Text style={s.totalAmount}>{won(data.summary.receivedAmount)}</Text>
+                  </View>
                   <View style={s.separator} />
-                  <Text style={s.totalText}>미수금 {won(summary.outstandingAmount)}</Text>
+                  <View style={s.totalColumn}>
+                    <View style={s.totalLabel}>
+                      <Text style={s.orange}>☼</Text>
+                      <Text style={[s.subtle, s.orange]}>미정산</Text>
+                    </View>
+                    <Text style={[s.totalAmount, s.orange]}>
+                      {won(data.summary.outstandingAmount)}
+                    </Text>
+                  </View>
                 </View>
               </View>
-              {invoices.length > 0 && (
-                <View style={s.info}>
-                  <Text style={s.infoIcon}>ⓘ</Text>
-                  <Text style={s.infoText}>
-                    학부모님이 [입금했어요]를 누르면 알려 드려요. 통장을 확인하고 체크해 주세요.
-                  </Text>
-                </View>
-              )}
+              <View style={s.sectionDivider} />
               <View style={s.students}>
                 <Text role="heading" style={s.sectionTitle}>
-                  학생별
+                  정산 현황
                 </Text>
-                {invoices.length === 0 ? (
+                <View role="tablist" accessibilityLabel="정산 상태 필터" style={s.tabs}>
+                  {incomeFilters.map((item) => (
+                    <Pressable
+                      key={item.id}
+                      role="tab"
+                      accessibilityLabel={item.label}
+                      accessibilityState={{ selected: item.id === filter }}
+                      aria-selected={item.id === filter}
+                      onPress={() => setFilter(item.id)}
+                      style={[s.tab, item.id === filter && s.activeTab]}
+                    >
+                      <Text style={[s.tabText, item.id === filter && s.activeTabText]}>
+                        {item.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {state.status === 'error' && (
+                  <View style={s.error}>
+                    <Text role="alert" style={s.errorText}>
+                      최신 현황을 불러오지 못했어요. 마지막으로 확인한 내용을 표시하고 있어요.
+                    </Text>
+                    {onRetry && <ActionButton label="다시 시도" onPress={onRetry} />}
+                  </View>
+                )}
+                {empty ? (
                   <View style={s.empty}>
-                    <Text style={s.emptyText}>이번달 청구가 아직 없어요</Text>
+                    <Text style={s.emptyText}>
+                      이번달 {filter === 'all' ? '정산' : groupLabel[filter]} 현황이{'\n'}아직
+                      없어요
+                    </Text>
+                    <IncomeGraphic size={88} />
                   </View>
                 ) : (
-                  <View style={s.list}>
-                    {invoices.map((invoice) => (
-                      <InvoiceCard
-                        key={invoice.id}
-                        invoice={invoice}
-                        onPress={() => setSelectedId(invoice.id)}
-                      />
-                    ))}
-                  </View>
+                  groups.map((group) => {
+                    const invoices = data.invoices.filter(
+                      (invoice) => invoiceGroup(invoice) === group,
+                    );
+                    return invoices.length > 0 ? (
+                      <View key={group} style={s.group}>
+                        <Text role="heading" style={s.groupTitle}>
+                          {groupLabel[group]}
+                        </Text>
+                        <View style={s.list}>
+                          {invoices.map((invoice) => (
+                            <InvoiceCard
+                              key={invoice.id}
+                              invoice={invoice}
+                              onConfirm={() => setSelected(invoice)}
+                            />
+                          ))}
+                        </View>
+                      </View>
+                    ) : null;
+                  })
+                )}
+                {data.invoices.some((invoice) => invoiceGroup(invoice) !== null) && (
+                  <Text style={s.hint}>
+                    학부모님이 입금하면 알려드려요. 통장을 확인하고 체크해 주세요.
+                  </Text>
                 )}
               </View>
             </>
+          ) : state.status === 'loading' ? (
+            <DelayedIncomeSkeleton />
           ) : (
             <View style={s.error}>
               <Text role="alert" style={s.errorText}>
-                {state.status === 'error'
-                  ? state.message
-                  : '수입 정보를 준비 중이에요. 연동 후 입금 현황을 확인할 수 있어요.'}
+                {state.status === 'error' ? state.message : '수입 정보를 불러올 수 없어요.'}
               </Text>
-              {state.status === 'error' && onRetry && (
-                <ActionButton label="다시 시도" onPress={onRetry} />
-              )}
+              {onRetry && <ActionButton label="다시 시도" onPress={onRetry} />}
             </View>
           )}
         </ScrollView>
-        {toast && (
+        {toast && !selected && (
           <View style={s.toastSlot}>
             <View role="status" accessibilityLiveRegion="polite" style={s.toast}>
               <Text style={s.toastText}>{toast}</Text>
@@ -175,25 +201,24 @@ export function IncomeScreen({
       </View>
       {selected && (
         <PaymentSheet
+          key={selected.id}
           invoice={selected}
-          onClose={() => setSelectedId(null)}
-          onPartialPayment={async (amount) => {
-            if (!onConfirmPayment) throw new Error('입금 확인을 연결하지 못했어요.');
-            await onConfirmPayment(selected.id, amount);
-            setSelectedId(null);
-            setToast('일부 입금을 확인했어요.');
+          onClose={() => {
+            if (savedId === selected.id) {
+              setFilter('partial');
+              setToast('정산 현황에 일부 입금으로 기록되었어요');
+            }
+            setSavedId(null);
+            setSelected(null);
           }}
+          onConfirm={confirm}
           onResend={async (participantId) => {
             if (!onResend) throw new Error('입금 안내 공유를 연결하지 못했어요.');
-            await onResend(selected.id, participantId);
-            setSelectedId(null);
-            setToast('입금 안내 공유 창을 열었어요.');
-          }}
-          onPaidInFull={async () => {
-            if (!onConfirmPayment) throw new Error('입금 확인을 연결하지 못했어요.');
-            await onConfirmPayment(selected.id);
-            setSelectedId(null);
-            setToast(PAID_TOAST);
+            await onResend(selected.id, participantId, paymentReminderText(selected));
+            setSelected(null);
+            setFilter('partial');
+            setSavedId(null);
+            setToast(`${selected.studentName} 학부모님께 일부 입금 안내를 공유했어요`);
           }}
         />
       )}

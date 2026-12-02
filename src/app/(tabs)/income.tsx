@@ -2,7 +2,7 @@ import { createShare, confirmRenotification } from '@/apis/shares';
 import { prepareKakaoShare, openKakaoShare } from '@/utils/kakaoShare';
 import { Tabs } from 'expo-router';
 import { IncomeScreen } from '@/features/income/IncomeScreen';
-import { loadIncome } from '@/features/income/apiData';
+import { loadIncome, incomeInvoice } from '@/features/income/apiData';
 import { useApiResource } from '@/hooks/useApiResource';
 import { confirmPayment } from '@/apis/billing';
 export default function Screen() {
@@ -13,16 +13,17 @@ export default function Screen() {
       <IncomeScreen
         state={state}
         onRetry={retry}
-        onResend={async (id, participantId) => {
+        onResend={async (id, participantId, message) => {
           await prepareKakaoShare();
           const share = await createShare('PAYMENT_RESEND', Number(id), participantId);
-          openKakaoShare(share);
+          openKakaoShare({ ...share, description: message });
           await confirmRenotification(id);
           retry();
         }}
         onConfirmPayment={async (id, amount) => {
-          await confirmPayment(id, amount);
+          const result = await confirmPayment(id, amount);
           retry();
+          return incomeInvoice(result.item);
         }}
       />
     </>
