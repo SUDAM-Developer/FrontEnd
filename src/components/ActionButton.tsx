@@ -14,8 +14,8 @@ const unconfirmed = {
 };
 
 export type ActionButtonSize = 'L' | 'M' | 'S';
-/** primary: 파란 채움, secondary: 연한 배경 */
-export type ActionButtonVariant = 'primary' | 'secondary';
+/** primary: 파란 채움, secondary: 연한 배경, neutral: 회색 취소, text: 배경 없는 링크 */
+export type ActionButtonVariant = 'primary' | 'secondary' | 'neutral' | 'text';
 
 export type ActionButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   label: string;
@@ -41,6 +41,24 @@ const variants = {
     text: semantic.text.default.inverse,
     disabledText: semantic.text.default.weak,
     dots: loadingDotsImage,
+  },
+  neutral: {
+    background: semantic.surface.disabled,
+    pressedBackground: semantic.surface.default,
+    loadingBackground: semantic.surface.disabled,
+    disabledBackground: semantic.surface.disabled,
+    text: semantic.text.default.weak,
+    disabledText: semantic.text.default.weak,
+    dots: loadingDotsBlueImage,
+  },
+  text: {
+    background: 'transparent',
+    pressedBackground: semantic.surface.default,
+    loadingBackground: 'transparent',
+    disabledBackground: 'transparent',
+    text: semantic.text.brand.assistive,
+    disabledText: semantic.text.default.weak,
+    dots: loadingDotsBlueImage,
   },
   secondary: {
     background: semantic.surface.default,

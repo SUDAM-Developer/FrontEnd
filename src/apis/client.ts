@@ -39,12 +39,14 @@ type RequestOptions = {
   signal?: AbortSignal;
   /** false면 Authorization 헤더를 붙이지 않고, 401이어도 토큰을 재발급하지 않습니다. */
   auth?: boolean;
+  idempotencyKey?: string;
 };
 
 async function send<T>(path: string, options: RequestOptions): Promise<T> {
   const { method = 'GET', body, signal, auth = true } = options;
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
   if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
   const response = await fetch(`${API_URL}${path}`, {
