@@ -6,11 +6,15 @@ import { s } from './styles';
 export function CalendarPicker({
   value,
   fallback,
+  title = '보강 날짜 선택',
+  calendarLabel = '보강 날짜 달력',
   onChange,
   onCancel,
 }: {
   value: string;
   fallback: string;
+  title?: string;
+  calendarLabel?: string;
   onChange: (date: string) => void;
   onCancel: () => void;
 }) {
@@ -28,7 +32,7 @@ export function CalendarPicker({
   return (
     <>
       <Text role="heading" style={s.heading}>
-        보강 날짜 선택
+        {title}
       </Text>
       <View style={s.monthHeader}>
         <Pressable
@@ -54,7 +58,7 @@ export function CalendarPicker({
       <ScrollView
         style={s.calendarDays}
         keyboardShouldPersistTaps="handled"
-        accessibilityLabel="보강 날짜 달력"
+        accessibilityLabel={calendarLabel}
       >
         <View style={s.week}>
           {['일', '월', '화', '수', '목', '금', '토'].map((day) => (

@@ -12,6 +12,9 @@ type Props = {
   markerColor?: string;
   finished?: boolean;
   onAction?: () => void;
+  showAction?: boolean;
+  canceled?: boolean;
+  actionLabel?: string;
 };
 
 /** 일정 목록 카드. 날짜·학생·회차는 사용하는 화면에서 전달합니다. */
@@ -24,8 +27,14 @@ export function ScheduleListCard({
   markerColor = '#00D5BE',
   finished = false,
   onAction,
+  showAction,
+  canceled = false,
+  actionLabel,
 }: Props) {
-  const actionable = type !== 'schedule';
+  const actionable = showAction ?? type !== 'schedule';
+  const buttonLabel = finished
+    ? '기록완료'
+    : (actionLabel ?? (type === 'reschedule' ? '조율하기' : '기록하기'));
   return (
     <View style={[s.card, type === 'reschedule' && s.reschedule, finished && s.finished]}>
       <View style={s.meta}>
@@ -38,7 +47,9 @@ export function ScheduleListCard({
               style={s.icon}
               accessible={false}
             />
-            <Text style={s.badgeText}>{type === 'class' ? '수업' : '일정'}</Text>
+            <Text style={s.badgeText}>
+              {canceled ? '휴강' : type === 'class' ? '수업' : '일정'}
+            </Text>
           </View>
         )}
         <Text style={[s.time, finished && s.muted]}>{timeLabel}</Text>
@@ -53,14 +64,12 @@ export function ScheduleListCard({
       {actionable ? (
         <Pressable
           role="button"
-          accessibilityLabel={`${title} ${finished ? '기록완료' : type === 'reschedule' ? '조율하기' : '기록하기'}`}
+          accessibilityLabel={`${title} ${buttonLabel}`}
           disabled={finished || !onAction}
           onPress={onAction}
           style={[s.action, (finished || !onAction) && s.disabled]}
         >
-          <Text style={[s.actionText, finished && s.muted]}>
-            {finished ? '기록완료' : type === 'reschedule' ? '조율하기' : '기록하기'}
-          </Text>
+          <Text style={[s.actionText, finished && s.muted]}>{buttonLabel}</Text>
         </Pressable>
       ) : null}
     </View>
