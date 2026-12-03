@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 import { CAN_PREVIEW } from '@/config/review';
@@ -18,6 +18,13 @@ function Content({ scenario, state }: { scenario?: string; state?: string }) {
   const router = useRouter();
   const [requested, setRequested] = useState(state === 'requested');
   const attempt = useRef(0);
+  const transition = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (transition.current) clearTimeout(transition.current);
+    },
+    [],
+  );
   if (!CAN_PREVIEW) return <Redirect href="/home" />;
   function home() {
     router.replace({
@@ -45,7 +52,14 @@ function Content({ scenario, state }: { scenario?: string; state?: string }) {
       }, 600);
       signal.addEventListener('abort', canceled, { once: true });
     });
-    if (!signal.aborted) setRequested(true);
+    if (!signal.aborted) {
+      setRequested(true);
+      // 확인용 토스트를 보여준 뒤 승인 대기 화면으로만 이동합니다. 승인 상태를 생성하지 않습니다.
+      transition.current = setTimeout(
+        () => router.replace({ pathname: '/dev/deposit-status', params: { state: 'pending' } }),
+        1800,
+      );
+    }
   }
   return (
     <View style={{ flex: 1, alignItems: 'center', backgroundColor: '#F3F4F7' }}>
