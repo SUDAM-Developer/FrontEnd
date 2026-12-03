@@ -6,7 +6,9 @@ import { formatPeriod, formatReadAt, reportStatusLabel } from './types';
 import type { ReportItem, ReportStatus } from './types';
 import createdIcon from '../../../assets/images/report-created.svg';
 import sentIcon from '../../../assets/images/report-sent.svg';
+import sentGrayIcon from '../../../assets/images/report-sent-gray.svg';
 
+/** 상세(T-14) 상태 태그 */
 export function ReportStatusTag({
   status,
   style,
@@ -25,11 +27,27 @@ export function ReportStatusTag({
   );
 }
 
+/** 목록(T-13)에서는 생성됨을 "발송 전"으로 보여 줍니다. */
+const listStatusLabel = { ...reportStatusLabel, created: '발송 전' };
+
+/** 목록(T-13) 상태 태그 */
+function ReportListTag({ status }: { status: ReportStatus }) {
+  const sent = status === 'sent';
+  return (
+    <View style={[s.listTag, sent ? s.listTagSent : s.listTagUnsent]}>
+      {sent && <Image source={sentGrayIcon} style={s.statusIcon} aria-hidden />}
+      <Text style={[s.statusText, sent ? s.listTagTextSent : s.listTagTextUnsent]}>
+        {listStatusLabel[status]}
+      </Text>
+    </View>
+  );
+}
+
 export function ReportCard({ report, onPress }: { report: ReportItem; onPress?: () => void }) {
   const period = formatPeriod(report.periodStart, report.periodEnd);
   const readAt =
     report.status === 'sent' && report.parentReadAt
-      ? `학부모 열람 · ${formatReadAt(report.parentReadAt)}`
+      ? `학부모 ${formatReadAt(report.parentReadAt)} 읽음`
       : undefined;
   return (
     <Pressable
@@ -40,7 +58,7 @@ export function ReportCard({ report, onPress }: { report: ReportItem; onPress?: 
         report.studentName,
         report.settlementMonth,
         period,
-        reportStatusLabel[report.status],
+        listStatusLabel[report.status],
         readAt,
       ]
         .filter(Boolean)
@@ -55,7 +73,7 @@ export function ReportCard({ report, onPress }: { report: ReportItem; onPress?: 
             <Text style={s.periodText}>{period}</Text>
           </View>
         </View>
-        <ReportStatusTag status={report.status} />
+        <ReportListTag status={report.status} />
       </View>
       {readAt && (
         <View style={s.readInfo}>
