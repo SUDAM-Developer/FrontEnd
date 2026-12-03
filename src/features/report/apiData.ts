@@ -1,6 +1,10 @@
 import { getMe } from '@/apis/auth';
 import { getReport, getReportComment, getReportDeliveries, getReportInvoice } from '@/apis/reports';
-import type { ApiReportInvoiceResponse, ApiReportResponse } from '@/apis/models';
+import type {
+  ApiReportCommentResponse,
+  ApiReportInvoiceResponse,
+  ApiReportResponse,
+} from '@/apis/models';
 import { formatMonthDay } from './types';
 import type { ReportData, ReportDetail, ReportItem, ReportStatus } from './types';
 export function reportStatus(value: string): ReportStatus {
@@ -23,6 +27,18 @@ export function invoiceFee(invoice: ApiReportInvoiceResponse): ReportDetail['fee
     account: `${invoice.bankName} ****${invoice.accountLast4} ${invoice.accountHolder}`,
   };
 }
+export function reportComment(comment: ApiReportCommentResponse): ReportDetail['comment'] {
+  const draft = comment.comment ?? '';
+  return {
+    draft,
+    source: comment.commentSource,
+    softened: comment.softenedSentences ?? [],
+    reviewed: comment.reviewed,
+    drafting: comment.aiStatus === 'PENDING' && draft.trim() === '',
+  };
+}
+export const loadReportComment = async (id: string, signal: AbortSignal) =>
+  reportComment(await getReportComment(id, signal));
 /** 정산 월은 서버의 YearMonth를 표시용으로만 바꿉니다. 현재 날짜로 계산하지 않습니다. */
 export function settlementMonthLabel(value: string) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value))
@@ -86,12 +102,7 @@ export async function loadReportDetail(id: string, signal: AbortSignal) {
       startLesson: item.startLabel,
       currentLesson: item.endLabel,
     })),
-    comment: {
-      draft: comment.comment ?? '',
-      source: comment.commentSource,
-      softened: comment.softenedSentences ?? [],
-      reviewed: comment.reviewed,
-    },
+    comment: reportComment(comment),
     fee: invoiceFee(invoice),
   };
   return { data, invoiceId: String(invoice.invoiceId), parents: report.parents ?? [] };
