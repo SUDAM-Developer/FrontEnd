@@ -25,36 +25,42 @@ const icons: Record<string, { inactive: number; active: number }> = {
   income: { inactive: incomeIcon, active: incomeActiveIcon },
 };
 
-export function MainTabBar({
-  state,
-  descriptors,
-  emitter,
-  navigateToTab,
-  insets,
-}: BottomTabBarProps) {
+export const mainNavigationItems = [
+  { id: 'home', label: '홈' },
+  { id: 'schedule', label: '일정' },
+  { id: 'students', label: '학생' },
+  { id: 'reports', label: '리포트' },
+  { id: 'income', label: '수입' },
+];
+export function MainNavigation({
+  items = mainNavigationItems,
+  active = 'home',
+  bottomInset = 0,
+  preparationLocked = false,
+  onSelect,
+  onLockedPress,
+}: {
+  items?: { id: string; label: string }[];
+  active?: string;
+  bottomInset?: number;
+  preparationLocked?: boolean;
+  onSelect: (id: string) => void;
+  onLockedPress?: () => void;
+}) {
   return (
-    <View role="tablist" style={[s.bar, { paddingBottom: Math.max(padding[8], insets.bottom) }]}>
-      {state.routes.map((route, index) => {
-        const focused = index === state.index;
-        const icon = icons[route.name];
-        const { options } = descriptors[route.key];
-        const label = options.title ?? route.name;
-        const onPress = () => {
-          const event = emitter.emit({
-            type: 'tabPress',
-            target: route.key,
-            canPreventDefault: true,
-          });
-          if (!focused && !event.defaultPrevented) navigateToTab(route.key);
-        };
+    <View role="tablist" style={[s.bar, { paddingBottom: Math.max(padding[8], bottomInset) }]}>
+      {items.map((item) => {
+        const focused = item.id === active;
+        const locked = preparationLocked && item.id !== 'home';
+        const icon = icons[item.id];
         return (
           <Pressable
-            key={route.key}
+            key={item.id}
             role="tab"
             aria-selected={focused}
-            accessibilityState={{ selected: focused }}
-            onPress={onPress}
-            style={s.item}
+            accessibilityLabel={locked ? `${item.label}, 첫 과외를 만들면 열려요` : item.label}
+            onPress={() => (locked ? onLockedPress?.() : onSelect(item.id))}
+            style={[s.item, locked && { opacity: 0.3 }]}
           >
             {icon ? (
               <Image
@@ -67,11 +73,40 @@ export function MainTabBar({
             ) : (
               <View style={s.icon} />
             )}
-            <Text style={[s.label, focused ? s.labelActive : s.labelInactive]}>{label}</Text>
+            <Text style={[s.label, focused ? s.labelActive : s.labelInactive]}>{item.label}</Text>
           </Pressable>
         );
       })}
     </View>
+  );
+}
+export function MainTabBar({
+  state,
+  descriptors,
+  emitter,
+  navigateToTab,
+  insets,
+}: BottomTabBarProps) {
+  return (
+    <MainNavigation
+      items={state.routes.map((route) => ({
+        id: route.name,
+        label: descriptors[route.key].options.title ?? route.name,
+      }))}
+      active={state.routes[state.index].name}
+      bottomInset={insets.bottom}
+      onSelect={(name) => {
+        const route = state.routes.find((item) => item.name === name);
+        if (!route) return;
+        const event = emitter.emit({
+          type: 'tabPress',
+          target: route.key,
+          canPreventDefault: true,
+        });
+        if (route.key !== state.routes[state.index].key && !event.defaultPrevented)
+          navigateToTab(route.key);
+      }}
+    />
   );
 }
 

@@ -11,13 +11,14 @@ import { s } from './styles';
 import { HomeLoading } from './HomeLoading';
 import { FirstTutoring } from './FirstTutoring';
 import { knownTaskTotal } from './apiData';
-import type { PreparationStep } from './FirstTutoring';
-import emptyArt from '../../../assets/images/home-empty.svg';
+import type { PreparationStep, PreparationState } from './preparation';
+import { AppGraphic } from '@/components/AppGraphic';
 
 type Props = {
   data: HomeData;
   loading?: boolean;
   firstTutoring?: boolean;
+  preparation?: PreparationState;
   onPreparationStep: (step: PreparationStep) => void;
   onStudents: () => void;
   onProfile: () => void;
@@ -29,6 +30,7 @@ export function HomeScreen({
   data,
   loading = false,
   firstTutoring = false,
+  preparation,
   onPreparationStep,
   onStudents,
   onProfile,
@@ -61,7 +63,7 @@ export function HomeScreen({
         <HomeLoading data={data} />
       ) : (
         <ScrollView contentContainerStyle={s.content}>
-          {bannerVisible && (
+          {bannerVisible && !firstTutoring && (
             <View style={s.banner}>
               <Pressable
                 role="button"
@@ -88,7 +90,7 @@ export function HomeScreen({
             </View>
           )}
           {firstTutoring ? (
-            <FirstTutoring onStep={onPreparationStep} />
+            <FirstTutoring onStep={onPreparationStep} preparation={preparation} />
           ) : (
             <View style={s.section}>
               <View style={s.sectionHeader}>
@@ -167,12 +169,7 @@ export function HomeScreen({
               )}
               {data.scheduleAvailable !== false && data.lessons.length === 0 && (
                 <View style={s.emptyCard}>
-                  <Image
-                    source={emptyArt}
-                    style={s.emptyArt}
-                    contentFit="contain"
-                    accessible={false}
-                  />
+                  <AppGraphic name="nothingFound" style={s.emptyArt} />
                   <Text style={s.emptyLabel}>오늘은 수업이 없어요</Text>
                   <View style={s.studentsButton}>
                     <ActionButton
