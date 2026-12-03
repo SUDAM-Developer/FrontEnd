@@ -16,9 +16,16 @@ export type ReportItem = {
 
 export type ReportData = {
   reports: ReportItem[];
-  /** 첫 정산이 만들어지는 수업 회차 (빈 상태 안내 문구의 N) */
-  firstSettlementSession?: number;
 };
+
+/** 목록 탭. unsent에는 발송 예약·발송 실패도 들어갑니다. */
+export type ReportFilter = 'all' | 'unsent' | 'sent';
+
+export const reportFilters: { value: ReportFilter; label: string }[] = [
+  { value: 'all', label: '전체' },
+  { value: 'unsent', label: '발송 전' },
+  { value: 'sent', label: '발송완료' },
+];
 
 export type ReportState =
   | { status: 'loading' }
@@ -27,7 +34,7 @@ export type ReportState =
   | { status: 'unavailable' };
 
 export const reportStatusLabel: Record<ReportStatus, string> = {
-  created: '생성됨',
+  created: '발송 전',
   sent: '발송 완료',
   scheduled: '발송 예약',
   failed: '발송 실패',
@@ -45,11 +52,10 @@ export function formatPeriod(start: string, end: string, separator = '–') {
   return `${a.month}월 ${a.day}일 ${separator} ${b.month}월 ${b.day}일`;
 }
 
-/** 2026-10-01T21:04 → "10/1 21:04" */
+/** 2026-10-14T21:04 → "10/14" */
 export function formatReadAt(value: string) {
   const { month, day } = parseDate(value);
-  const time = value.slice(11, 16);
-  return `${month}/${day} ${time}`;
+  return `${month}/${day}`;
 }
 
 /** 이해도 평균 */
@@ -83,12 +89,18 @@ export type ReportDetail = {
     /** AI가 만든 선생님 코멘트 초안 */
     draft: string;
     source?: string;
+    /** 선생님 메모(original)와 AI가 부드럽게 바꾼 문장 */
+    softened: { original: string; softened: string }[];
     reviewed?: boolean;
+    /** AI가 아직 초안을 만드는 중이라 보여 줄 코멘트가 없는 상태 */
+    drafting: boolean;
   };
   fee: {
     total: number;
     /** 예: "8회차 · 선불 · 9월 14일 사이클" */
     setting: string;
+    /** 수정 사유. 조회 응답에 없어 이 화면에서 방금 수정했을 때만 있습니다. */
+    editReason?: string;
     countedSessions: number;
     unitPrice: number;
     /** 예: "없음 · 차감 없음" */
@@ -109,6 +121,15 @@ export function formatDateTime(value: string) {
   const hour12 = hour % 12 === 0 ? 12 : hour % 12;
   return `${month}월 ${day}일 ${period} ${hour12}:${String(minute).padStart(2, '0')}`;
 }
+
+/** 2026-09-14 → "9월 14일" */
+export function formatMonthDay(value: string) {
+  const { month, day } = parseDate(value);
+  return `${month}월 ${day}일`;
+}
+
+/** 세 글자 한글 이름만 성을 뗍니다. 박지후 → 지후. 두·네 글자 이름은 성을 구분하기 어려워 그대로 둡니다. */
+export const givenName = (name: string) => (/^[가-힣]{3}$/.test(name) ? name.slice(1) : name);
 
 /** 300000 → "300,000원" */
 export const formatWon = (value: number) => `${value.toLocaleString('ko-KR')}원`;

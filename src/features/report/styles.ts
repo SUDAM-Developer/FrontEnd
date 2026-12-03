@@ -1,19 +1,29 @@
 import { Platform, StyleSheet } from 'react-native';
 import { primitive, semantic as c } from '@/styles/colors';
-import { typography as t } from '@/styles/typography';
+import { lineHeight, typography as t } from '@/styles/typography';
 import { gap, grid, lineWeight, padding, radius } from '@/styles/measurement';
 
 export const s = StyleSheet.create({
   safe: { flex: 1, alignItems: 'center', backgroundColor: c.surface.input },
   phone: { flex: 1, width: '100%', maxWidth: 390 },
   header: { height: 52, justifyContent: 'center', paddingHorizontal: grid.margin },
-  title: { ...t.heading[1].semiBold, color: c.text.default.strong },
+  title: { ...t.heading[1].bold, color: c.text.default.strong },
+  divider: { height: 16, backgroundColor: c.surface.default },
   scroll: { flex: 1 },
   content: {
     flexGrow: 1,
     paddingHorizontal: grid.margin,
     paddingTop: padding[12],
     paddingBottom: padding[16],
+    gap: gap[20],
+  },
+  sections: { gap: gap[20] },
+  section: { gap: gap[12] },
+  sectionTitle: {
+    ...t.body[4].semiBold,
+    lineHeight: lineHeight[13],
+    color: c.text.default.neutral,
+    paddingHorizontal: padding[8],
   },
   list: { gap: gap[8] },
   error: {
@@ -36,43 +46,89 @@ export const s = StyleSheet.create({
     gap: gap[8],
   },
   cardInfo: { flex: 1, gap: gap[12] },
-  student: { ...t.body[1].bold, color: c.text.default.neutral },
+  student: { ...t.body[2].bold, color: c.text.default.neutral },
   period: { gap: gap[2] },
   periodText: { ...t.body[5].semiBold, color: c.text.default.neutral },
   statusTag: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: gap[4],
-    paddingHorizontal: padding[8],
     paddingVertical: padding[4],
     borderRadius: radius.small,
   },
-  statusCreated: { backgroundColor: c.surface.focused },
-  statusSent: { backgroundColor: c.surface.success },
+  statusUnsent: {
+    minWidth: 54,
+    paddingHorizontal: padding[4],
+    backgroundColor: c.surface.warning,
+  },
+  statusSent: { paddingHorizontal: padding[8], backgroundColor: c.surface.disabled },
+  statusTextUnsent: { color: c.text.feedback.warning, lineHeight: lineHeight[12] },
+  statusTextSent: { color: c.text.default.weak, lineHeight: lineHeight[12] },
   statusIcon: { width: 16, height: 16 },
   statusText: { ...t.caption[1].medium },
-  statusTextCreated: { color: c.text.brand.assistive },
-  statusTextSent: { color: c.text.feedback.success },
   readInfo: {
     borderTopWidth: 1,
     borderColor: c.border.default,
     paddingTop: padding[8],
   },
-  readText: { ...t.caption[1].medium, color: c.text.feedback.success },
+  readText: {
+    ...t.caption[1].medium,
+    lineHeight: lineHeight[12],
+    color: c.text.default.weak,
+    textAlign: 'right',
+  },
 });
 
 export const skeleton = StyleSheet.create({
   card: { backgroundColor: c.surface.disabled, borderRadius: radius.medium },
-  short: { height: 56 },
-  tall: { height: 138 },
+  title: {
+    width: 80,
+    height: 18,
+    marginHorizontal: padding[8],
+    backgroundColor: c.surface.disabled,
+    borderRadius: radius.small,
+  },
+  short: { height: 104 },
+  tall: { height: 136 },
+});
+
+export const tabs = StyleSheet.create({
+  bar: {
+    flexDirection: 'row',
+    height: 44,
+    borderBottomWidth: lineWeight.regular,
+    borderColor: c.border.default,
+  },
+  // 바(44)의 안쪽보다 1 높아, 선택한 탭의 밑줄이 전체 밑줄을 덮습니다.
+  tab: {
+    width: 68,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderBottomWidth: lineWeight.bold,
+    borderColor: 'transparent',
+  },
+  tabSelected: { borderColor: c.border.focused },
+  label: { ...t.body[5].medium, color: c.text.default.weak },
+  labelSelected: { ...t.body[5].semiBold, color: c.text.brand.assistive },
 });
 
 export const empty = StyleSheet.create({
-  wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: gap[2] },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: gap[8],
+    paddingHorizontal: padding[16],
+    paddingVertical: padding[20],
+    backgroundColor: c.surface.subtle,
+    borderRadius: radius.medium,
+  },
+  texts: { flex: 1, gap: gap[4] },
+  title: { ...t.body[3].semiBold, color: c.text.default.neutral },
+  description: { ...t.caption[1].medium, lineHeight: lineHeight[12], color: c.text.default.weak },
   graphic: { width: 100, height: 100 },
-  texts: { alignItems: 'center', gap: gap[4] },
-  title: { ...t.body[1].bold, color: c.text.default.strong, textAlign: 'center' },
-  description: { ...t.body[4].medium, color: c.text.default.weak, textAlign: 'center' },
 });
 
 /** 정산 리포트 상세 (Figma: T-14 정산 리포트/정상) */
@@ -96,29 +152,47 @@ export const detail = StyleSheet.create({
     paddingVertical: padding[12],
     gap: gap[20],
   },
+  overview: { gap: gap[12] },
   summary: { paddingVertical: padding[8], gap: gap[8] },
   summaryTexts: { gap: gap[4] },
-  // 발송 완료 화면의 상태 태그는 목록 카드보다 좌우 여백이 좁습니다.
-  detailStatusTag: { padding: padding[4], alignSelf: 'flex-start' },
+  statusTag: { alignSelf: 'flex-start' },
   title: { ...t.heading[1].bold, color: c.text.default.normal },
   meta: { flexDirection: 'row', gap: gap[8] },
   metaText: { ...t.body[3].semiBold, color: c.text.default.neutral },
-  stats: { flexDirection: 'row', gap: 9, paddingVertical: padding[12] },
-  stat: {
+  stats: { flexDirection: 'row', gap: gap[12] },
+  statCard: {
     flex: 1,
-    alignItems: 'center',
-    gap: gap[4],
-    // Figma는 좌우 16이지만 "이해도 · 평균"이 상자보다 넓어 넘쳐 보입니다. 가운데 정렬이라 4로 줄여 한 줄을 유지합니다.
-    paddingHorizontal: padding[4],
+    gap: gap[8],
+    paddingHorizontal: padding[16],
     paddingVertical: padding[12],
-    backgroundColor: c.surface.brand,
-    borderRadius: radius.medium,
+    backgroundColor: c.surface.focused,
+    borderRadius: radius.small,
   },
-  statLabel: { ...t.body[5].semiBold, color: c.text.default.neutral, textAlign: 'center' },
-  statValue: { ...t.body[1].bold, color: c.text.brand.assistive, textAlign: 'center' },
+  statTitle: { ...t.body[5].semiBold, color: c.text.default.neutral },
+  statDivider: { height: lineWeight.subtle, backgroundColor: c.border.focused },
+  statItems: { flexDirection: 'row', gap: gap[40] },
+  stat: { gap: gap[4] },
+  statLabel: {
+    ...t.caption[1].semiBold,
+    lineHeight: lineHeight[12],
+    color: c.text.default.neutral,
+  },
+  statValue: { ...t.body[1].bold, color: c.text.brand.assistive },
+  // 본문 좌우 여백 밖까지 채우는 구분 띠
+  band: { height: 16, marginHorizontal: -padding[24], backgroundColor: c.surface.default },
   section: { gap: gap[8] },
-  progressLabel: { paddingHorizontal: padding[8] },
-  sectionLabel: { ...t.body[4].semiBold, color: c.text.default.neutral },
+  sectionLabel: {
+    ...t.body[4].semiBold,
+    color: c.text.default.neutral,
+    paddingHorizontal: padding[8],
+  },
+  comment: { gap: gap[12] },
+  commentInput: { gap: gap[4] },
+  commentSkeleton: {
+    height: 178,
+    backgroundColor: c.surface.disabled,
+    borderRadius: radius.small,
+  },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -128,17 +202,21 @@ export const detail = StyleSheet.create({
   commentLabel: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: gap[12],
-    paddingHorizontal: padding[8],
+    gap: gap[4],
   },
-  feeLabel: { paddingHorizontal: padding[8] },
   aiTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: gap[2],
     paddingHorizontal: padding[8],
     paddingVertical: padding[4],
     borderRadius: radius.large,
-    backgroundColor: c.surface.brand,
+    // Figma tag/AI. 색 토큰이 없는 그라데이션입니다.
+    backgroundImage: 'linear-gradient(180deg, #7072ff, #8ca6ff)',
   },
-  aiTagText: { ...t.caption[1].medium, color: c.text.brand.assistive },
+  aiTagIcon: { width: 12, height: 12, alignItems: 'center', justifyContent: 'center' },
+  aiTagStar: { width: 10.3625, height: 10.3625 },
+  aiTagText: { ...t.caption[1].medium, lineHeight: lineHeight[12], color: c.text.default.inverse },
   linkButton: { height: 24, justifyContent: 'center', paddingHorizontal: padding[12] },
   linkText: { ...t.body[4].semiBold, color: c.action.default, textAlign: 'center' },
   pressed: { opacity: 0.7 },
@@ -179,7 +257,7 @@ export const detail = StyleSheet.create({
     justifyContent: 'center',
   },
   checkBoxImage: { width: 16, height: 16 },
-  checkLabel: { ...t.body[5].medium, color: c.text.default.normal },
+  checkLabel: { ...t.body[5].semiBold, color: c.text.brand.assistive },
   accordion: { backgroundColor: c.surface.subtle, borderRadius: radius.medium },
   accordionHeader: {
     height: 62,
@@ -202,7 +280,11 @@ export const detail = StyleSheet.create({
     backgroundColor: c.surface.brand,
   },
   privateIcon: { width: 16, height: 16 },
-  privateText: { ...t.caption[1].medium, color: c.text.brand.assistive },
+  privateText: {
+    ...t.caption[1].medium,
+    lineHeight: lineHeight[12],
+    color: c.text.brand.assistive,
+  },
   memoText: {
     ...t.body[3].medium,
     color: c.text.default.weak,
@@ -226,7 +308,17 @@ export const detail = StyleSheet.create({
     backgroundColor: c.surface.input,
   },
   helpText: { ...t.caption[1].medium, color: c.text.default.weak, textAlign: 'center' },
-  toastSlot: { height: 32, alignItems: 'center', justifyContent: 'center' },
+  // 본문이 밀리지 않도록 하단 영역 위에 겹칩니다. 안내 문구와의 간격은 12입니다.
+  toastSlot: {
+    position: 'absolute',
+    top: -24,
+    left: 0,
+    right: 0,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none',
+  },
   toast: {
     padding: padding[8],
     backgroundColor: c.surface.default,
@@ -234,18 +326,16 @@ export const detail = StyleSheet.create({
     // Figma drop-shadow 1px 1px 6.8px blue/100
     boxShadow: `1px 1px 6.8px ${primitive.blue[100]}`,
   },
-  toastText: { ...t.caption[1].medium, color: c.text.brand.assistive, textAlign: 'center' },
+  toastText: {
+    ...t.caption[1].medium,
+    lineHeight: lineHeight[12],
+    color: c.text.brand.assistive,
+    textAlign: 'center',
+  },
 });
 
 /** 교육비 수정 시트 (Figma: T-14 교육비 수정 시트) */
 export const feeSheet = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(45, 48, 61, 0.5)',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
-  dismiss: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 },
   sheet: {
     width: '100%',
     maxWidth: 390,
@@ -258,12 +348,13 @@ export const feeSheet = StyleSheet.create({
   handleArea: { alignItems: 'center', paddingVertical: padding[12] },
   handle: { width: 56, height: 4, borderRadius: radius.full, backgroundColor: c.border.default },
   body: { paddingHorizontal: padding[24], gap: gap[12] },
-  texts: { gap: gap[8] },
+  texts: { gap: gap[8], paddingHorizontal: padding[8] },
   title: { ...t.heading[1].bold, color: c.text.default.normal },
   description: { ...t.body[4].semiBold, color: c.text.default.weak },
   error: { ...t.caption[1].regular, color: c.text.feedback.warning },
-  cta: { gap: gap[12], paddingHorizontal: padding[24], paddingVertical: padding[20] },
-  toastSlot: detail.toastSlot,
-  toast: detail.toast,
-  toastText: detail.toastText,
+  cta: {
+    paddingHorizontal: padding[24],
+    paddingVertical: padding[20],
+    backgroundColor: c.surface.input,
+  },
 });

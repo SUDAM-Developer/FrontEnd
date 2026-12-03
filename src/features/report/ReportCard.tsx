@@ -1,24 +1,17 @@
 import { Image } from 'expo-image';
 import { Pressable, Text, View } from 'react-native';
-import type { StyleProp, ViewStyle } from 'react-native';
 import { s } from './styles';
 import { formatPeriod, formatReadAt, reportStatusLabel } from './types';
 import type { ReportItem, ReportStatus } from './types';
-import createdIcon from '../../../assets/images/report-created.svg';
-import sentIcon from '../../../assets/images/report-sent.svg';
+import sentIcon from '../../../assets/images/report-sent-gray.svg';
 
-export function ReportStatusTag({
-  status,
-  style,
-}: {
-  status: ReportStatus;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const created = status !== 'sent';
+/** 리포트 상태 태그 (목록·상세 공용) */
+export function ReportStatusTag({ status }: { status: ReportStatus }) {
+  const sent = status === 'sent';
   return (
-    <View style={[s.statusTag, created ? s.statusCreated : s.statusSent, style]}>
-      <Image source={created ? createdIcon : sentIcon} style={s.statusIcon} aria-hidden />
-      <Text style={[s.statusText, created ? s.statusTextCreated : s.statusTextSent]}>
+    <View style={[s.statusTag, sent ? s.statusSent : s.statusUnsent]}>
+      {sent && <Image source={sentIcon} style={s.statusIcon} aria-hidden />}
+      <Text style={[s.statusText, sent ? s.statusTextSent : s.statusTextUnsent]}>
         {reportStatusLabel[status]}
       </Text>
     </View>
@@ -29,7 +22,7 @@ export function ReportCard({ report, onPress }: { report: ReportItem; onPress?: 
   const period = formatPeriod(report.periodStart, report.periodEnd);
   const readAt =
     report.status === 'sent' && report.parentReadAt
-      ? `학부모 열람 · ${formatReadAt(report.parentReadAt)}`
+      ? `학부모 ${formatReadAt(report.parentReadAt)} 읽음`
       : undefined;
   return (
     <Pressable

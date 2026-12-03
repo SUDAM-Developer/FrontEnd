@@ -68,7 +68,8 @@ export function IncomeScreen({
   onConfirmPayment?: (id: string, amount?: number) => Promise<void>;
   onResend?: (id: string, participantId: number) => Promise<void>;
 }) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // 입금 확인 뒤 목록을 다시 불러오는 동안에도 시트가 끝까지 내려가도록 청구 정보를 그대로 들고 있습니다.
+  const [selected, setSelected] = useState<IncomeInvoice | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -79,7 +80,6 @@ export function IncomeScreen({
 
   const invoices = state.status === 'ready' ? state.data.invoices : [];
   const summary = state.status === 'ready' ? state.data.summary : null;
-  const selected = invoices.find((invoice) => invoice.id === selectedId);
   return (
     <SafeAreaView edges={['top']} style={s.safe}>
       <View style={s.phone}>
@@ -145,7 +145,7 @@ export function IncomeScreen({
                       <InvoiceCard
                         key={invoice.id}
                         invoice={invoice}
-                        onPress={() => setSelectedId(invoice.id)}
+                        onPress={() => setSelected(invoice)}
                       />
                     ))}
                   </View>
@@ -176,23 +176,20 @@ export function IncomeScreen({
       {selected && (
         <PaymentSheet
           invoice={selected}
-          onClose={() => setSelectedId(null)}
+          onClose={() => setSelected(null)}
           onPartialPayment={async (amount) => {
             if (!onConfirmPayment) throw new Error('입금 확인을 연결하지 못했어요.');
             await onConfirmPayment(selected.id, amount);
-            setSelectedId(null);
             setToast('일부 입금을 확인했어요.');
           }}
           onResend={async (participantId) => {
             if (!onResend) throw new Error('입금 안내 공유를 연결하지 못했어요.');
             await onResend(selected.id, participantId);
-            setSelectedId(null);
             setToast('입금 안내 공유 창을 열었어요.');
           }}
           onPaidInFull={async () => {
             if (!onConfirmPayment) throw new Error('입금 확인을 연결하지 못했어요.');
             await onConfirmPayment(selected.id);
-            setSelectedId(null);
             setToast(PAID_TOAST);
           }}
         />
