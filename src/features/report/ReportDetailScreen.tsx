@@ -1,8 +1,10 @@
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
+import aiStarImage from '../../../assets/images/ai-star.svg';
 import checkboxCheckedImage from '../../../assets/images/checkbox-checked.svg';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import type { TextInput as RNTextInput } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
@@ -10,8 +12,9 @@ import { TextInput } from '@/components/TextInput';
 import { apiMessage } from '@/hooks/useApiResource';
 import { FeeEditSheet } from './FeeEditSheet';
 import { ReportStatusTag } from './ReportCard';
+import { SoftenedSentences } from './SoftenedSentences';
 import { detail as s } from './styles';
-import { formatDateTime, formatPeriod, formatWon } from './types';
+import { formatDateTime, formatPeriod, formatWon, givenName } from './types';
 import type { FeeEdit, ReportDetail } from './types';
 import type { ApiParentResponse, ApiReportCommentResponse } from '@/apis/models';
 
@@ -42,6 +45,7 @@ export function ReportDetailScreen({
   const [recipient, setRecipient] = useState<number | undefined>(
     parents.length === 1 ? parents[0].participantId : undefined,
   );
+  const commentInput = useRef<ComponentRef<typeof RNTextInput>>(null);
   const locked = useRef(false);
   const mounted = useRef(true);
   useEffect(() => {
@@ -65,7 +69,7 @@ export function ReportDetailScreen({
       setSavedComment(result.comment);
       setChecked(result.reviewed);
       setSource(result.commentSource);
-      setNotice(result.reviewed ? '코멘트를 확인했어요' : '코멘트를 저장했어요.');
+      setNotice(result.reviewed ? '코멘트를 확인했어요' : null);
     } catch (error) {
       if (mounted.current) setNotice(apiMessage(error));
     } finally {
@@ -107,12 +111,18 @@ export function ReportDetailScreen({
             <View style={s.icon} />
           </View>
           <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-            <View>
+            <View style={s.overview}>
               <View style={s.summary}>
-                <ReportStatusTag status={report.status} style={s.detailStatusTag} />
+                {/* 발송 전이 기본 상태라 태그를 두지 않고, 완료·예약·실패만 표시합니다. */}
+                {report.status !== 'created' && (
+                  <View style={s.statusTag}>
+                    <ReportStatusTag status={report.status} />
+                  </View>
+                )}
                 <View style={s.summaryTexts}>
                   <Text role="heading" style={s.title}>
-                    {report.sessionCount}회차 수업을 마쳤어요
+                    {givenName(report.studentName)}의 {report.sessionCount}회차 수업을 모두
+                    마무리했어요
                   </Text>
                   <View style={s.meta}>
                     <Text style={s.metaText}>
@@ -123,18 +133,26 @@ export function ReportDetailScreen({
                 </View>
               </View>
               <View style={s.stats}>
-                <Stat
-                  label="수업"
-                  value={`${report.stats.completedSessions}/${report.stats.totalSessions}`}
+                <StatCard
+                  title="수업 현황"
+                  items={[
+                    ['수업', `${report.stats.completedSessions}/${report.stats.totalSessions}`],
+                    ['휴강', `${report.stats.cancelledSessions}회`],
+                  ]}
                 />
-                <Stat label="휴강" value={String(report.stats.cancelledSessions)} />
-                <Stat
-                  label="숙제 수행"
-                  value={report.stats.homeworkRate == null ? '-' : `${report.stats.homeworkRate}%`}
+                <StatCard
+                  title="학습 현황"
+                  items={[
+                    [
+                      '숙제',
+                      report.stats.homeworkRate == null ? '-' : `${report.stats.homeworkRate}%`,
+                    ],
+                    ['이해도', report.stats.understanding ?? '-'],
+                  ]}
                 />
-                <Stat label="이해도 · 평균" value={report.stats.understanding ?? '-'} />
               </View>
             </View>
+            <View style={s.band} />
             <View style={s.section}>
               <Text style={s.sectionLabel}>진도</Text>
               <View style={s.card}>
@@ -142,7 +160,7 @@ export function ReportDetailScreen({
                   <Text style={s.tableHeaderText}>교재</Text>
                   <View style={s.lessonCols}>
                     <Text style={s.tableHeaderText}>시작</Text>
-                    <Text style={s.tableHeaderText}>이번달</Text>
+                    <Text style={s.tableHeaderText}>완료</Text>
                   </View>
                 </View>
                 <View style={s.divider} />
@@ -166,56 +184,78 @@ export function ReportDetailScreen({
                 </View>
               </View>
             </View>
-            <View style={s.section}>
-              <View style={s.sectionHeader}>
-                <View style={s.commentLabel}>
-                  <Text style={s.sectionLabel}>선생님 코멘트</Text>
-                  {source === 'AI_DRAFT' && (
-                    <View style={s.aiTag}>
-                      <Text style={s.aiTagText}>AI 초안</Text>
-                    </View>
+            <View style={s.comment}>
+              <View>
+                <View style={s.sectionHeader}>
+                  <View style={s.commentLabel}>
+                    <Text style={s.sectionLabel}>선생님 코멘트</Text>
+                    {source === 'AI_DRAFT' && (
+                      <View style={s.aiTag}>
+                        <View style={s.aiTagIcon}>
+                          <Image source={aiStarImage} style={s.aiTagStar} aria-hidden />
+                        </View>
+                        <Text style={s.aiTagText}>AI 초안</Text>
+                      </View>
+                    )}
+                  </View>
+                  {!readOnly && (
+                    <LinkButton
+                      label="직접 수정"
+                      onPress={pending ? undefined : () => commentInput.current?.focus()}
+                    />
+                  )}
+                </View>
+                <View style={s.commentInput}>
+                  <TextInput
+                    ref={commentInput}
+                    accessibilityLabel="선생님 코멘트"
+                    value={comment}
+                    onChangeText={(value) => {
+                      setComment(value);
+                      setChecked(false);
+                      setNotice(null);
+                    }}
+                    editable={!readOnly && !pending}
+                    multiline
+                    scrollEnabled={false}
+                    textAlignVertical="top"
+                    errorMessage={
+                      comment.length > 1000 ? '코멘트는 1,000자 이내로 입력해 주세요.' : undefined
+                    }
+                  />
+                  {!readOnly && (
+                    <Pressable
+                      role="checkbox"
+                      accessibilityLabel="코멘트를 확인했어요"
+                      accessibilityState={{ checked, disabled: pending || !validComment }}
+                      aria-checked={checked}
+                      disabled={pending || !validComment}
+                      onPress={() => {
+                        if (checked) {
+                          setChecked(false);
+                          setNotice(null);
+                        } else void confirmComment();
+                      }}
+                      hitSlop={8}
+                      style={s.checkRow}
+                    >
+                      <View aria-hidden style={s.checkSlot}>
+                        {checked ? (
+                          <Image source={checkboxCheckedImage} style={s.checkBoxImage} />
+                        ) : (
+                          <View style={s.checkBox} />
+                        )}
+                      </View>
+                      <Text style={s.checkLabel}>코멘트를 확인했어요</Text>
+                    </Pressable>
                   )}
                 </View>
               </View>
-              <TextInput
-                accessibilityLabel="선생님 코멘트"
-                value={comment}
-                onChangeText={(value) => {
-                  setComment(value);
-                  setChecked(false);
-                  setNotice(null);
-                }}
-                editable={!readOnly && !pending}
-                multiline
-                scrollEnabled={false}
-                textAlignVertical="top"
-                errorMessage={
-                  comment.length > 1000 ? '코멘트는 1,000자 이내로 입력해 주세요.' : undefined
-                }
-              />
-              {!readOnly && (
-                <Pressable
-                  role="checkbox"
-                  accessibilityLabel="코멘트를 확인했어요"
-                  accessibilityState={{ checked, disabled: pending || !validComment }}
-                  aria-checked={checked}
-                  disabled={pending || !validComment}
-                  onPress={() => {
-                    if (checked) setChecked(false);
-                    else void confirmComment();
-                  }}
-                  hitSlop={8}
-                  style={s.checkRow}
-                >
-                  <View aria-hidden style={s.checkSlot}>
-                    {checked ? (
-                      <Image source={checkboxCheckedImage} style={s.checkBoxImage} />
-                    ) : (
-                      <View style={s.checkBox} />
-                    )}
-                  </View>
-                  <Text style={s.checkLabel}>코멘트를 확인했어요</Text>
-                </Pressable>
+              {report.comment.softened.length > 0 && (
+                <>
+                  <View style={s.divider} />
+                  <SoftenedSentences sentences={report.comment.softened} />
+                </>
               )}
             </View>
             <View>
@@ -232,6 +272,9 @@ export function ReportDetailScreen({
                 highlight={{ label: '총 교육비', value: formatWon(fee.total) }}
                 rows={[
                   ['적용설정', fee.setting],
+                  ...(fee.editReason
+                    ? [['교육비 수정 사유', fee.editReason] as [string, string]]
+                    : []),
                   [
                     '인정 회차 × 회당 단가',
                     `${fee.countedSessions}회 × ${formatWon(fee.unitPrice)}`,
@@ -281,7 +324,7 @@ export function ReportDetailScreen({
                 {notice ??
                   (checked
                     ? '카카오톡 공유 창에서 학부모님을 선택해 주세요.'
-                    : '코멘트를 확인해야 보낼 수 있어요.')}
+                    : '코멘트를 확인해야 리포트를 전송할 수 있어요')}
               </Text>
               <ActionButton
                 label="카톡으로 보내기"
@@ -299,7 +342,8 @@ export function ReportDetailScreen({
             onSave={onSaveFee}
             onSaved={() => {
               setFeeSheetOpen(false);
-              setNotice('교육비를 저장했어요.');
+              // 코멘트 확인 전에는 전송 조건 안내를 계속 보여 줍니다.
+              setNotice(checked ? '교육비를 저장했어요.' : null);
             }}
           />
         )}
@@ -307,11 +351,23 @@ export function ReportDetailScreen({
     </View>
   );
 }
-function Stat({ label, value }: { label: string; value: string }) {
+function StatCard({ title, items }: { title: string; items: [string, string][] }) {
   return (
-    <View style={s.stat} accessible accessibilityLabel={`${label} ${value}`}>
-      <Text style={s.statLabel}>{label}</Text>
-      <Text style={s.statValue}>{value}</Text>
+    <View
+      style={s.statCard}
+      accessible
+      accessibilityLabel={[title, ...items.map((item) => item.join(' '))].join(', ')}
+    >
+      <Text style={s.statTitle}>{title}</Text>
+      <View style={s.statDivider} />
+      <View style={s.statItems}>
+        {items.map(([label, value]) => (
+          <View key={label} style={s.stat}>
+            <Text style={s.statLabel}>{label}</Text>
+            <Text style={s.statValue}>{value}</Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

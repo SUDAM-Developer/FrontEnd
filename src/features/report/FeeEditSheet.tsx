@@ -9,7 +9,7 @@ import { feeSheet as s } from './styles';
 import type { FeeEdit } from './types';
 
 type Props = {
-  /** 지금 총 교육비 (원). 금액 입력칸에 미리 채웁니다. */
+  /** 지금 총 교육비 (원). 수정 전 금액으로 함께 넘깁니다. */
   currentTotal: number;
   onClose: () => void;
   onSave: (edit: FeeEdit, signal: AbortSignal) => Promise<void>;
@@ -19,7 +19,7 @@ type Props = {
 /** T-14 교육비 수정 시트 */
 export function FeeEditSheet({ currentTotal, onClose, onSave, onSaved }: Props) {
   const [reason, setReason] = useState('');
-  const [amount, setAmount] = useState(String(currentTotal));
+  const [amount, setAmount] = useState('');
   const submit = useSubmission();
   const insets = useSafeAreaInsets();
   const canSave =
@@ -68,24 +68,25 @@ export function FeeEditSheet({ currentTotal, onClose, onSave, onSaved }: Props) 
             <View style={s.body}>
               <View style={s.texts}>
                 <Text role="heading" style={s.title}>
-                  교육비 수정
+                  교육비 수정사항을 저장할까요?
                 </Text>
                 <Text style={s.description}>수정 전 · 후 금액과 사유가 함께 저장돼요</Text>
               </View>
+              <TextField
+                label="금액"
+                placeholder="금액을 입력해주세요"
+                value={formatWonInput(amount)}
+                onChangeText={(text) => setAmount(nextWonDigits(amount, text))}
+                keyboardType="number-pad"
+                inputMode="numeric"
+                editable={!submit.pending}
+              />
               <TextField
                 label="사유"
                 value={reason}
                 maxLength={200}
                 onChangeText={setReason}
                 placeholder="예: 교재비 15,000원 추가"
-                editable={!submit.pending}
-              />
-              <TextField
-                label="금액"
-                value={formatWonInput(amount)}
-                onChangeText={(text) => setAmount(nextWonDigits(amount, text))}
-                keyboardType="number-pad"
-                inputMode="numeric"
                 editable={!submit.pending}
               />
               {submit.error && (
@@ -96,7 +97,7 @@ export function FeeEditSheet({ currentTotal, onClose, onSave, onSaved }: Props) 
             </View>
             <View style={s.cta}>
               <ActionButton
-                label={submit.error ? '다시 저장' : '저장'}
+                label={submit.error ? '다시 저장하기' : '저장하기'}
                 disabled={!canSave}
                 loading={submit.pending}
                 onPress={save}

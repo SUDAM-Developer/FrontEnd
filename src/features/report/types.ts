@@ -34,7 +34,7 @@ export type ReportState =
   | { status: 'unavailable' };
 
 export const reportStatusLabel: Record<ReportStatus, string> = {
-  created: '생성됨',
+  created: '발송 전',
   sent: '발송 완료',
   scheduled: '발송 예약',
   failed: '발송 실패',
@@ -89,12 +89,16 @@ export type ReportDetail = {
     /** AI가 만든 선생님 코멘트 초안 */
     draft: string;
     source?: string;
+    /** 선생님 메모(original)와 AI가 부드럽게 바꾼 문장 */
+    softened: { original: string; softened: string }[];
     reviewed?: boolean;
   };
   fee: {
     total: number;
     /** 예: "8회차 · 선불 · 9월 14일 사이클" */
     setting: string;
+    /** 수정 사유. 조회 응답에 없어 이 화면에서 방금 수정했을 때만 있습니다. */
+    editReason?: string;
     countedSessions: number;
     unitPrice: number;
     /** 예: "없음 · 차감 없음" */
@@ -115,6 +119,15 @@ export function formatDateTime(value: string) {
   const hour12 = hour % 12 === 0 ? 12 : hour % 12;
   return `${month}월 ${day}일 ${period} ${hour12}:${String(minute).padStart(2, '0')}`;
 }
+
+/** 2026-09-14 → "9월 14일" */
+export function formatMonthDay(value: string) {
+  const { month, day } = parseDate(value);
+  return `${month}월 ${day}일`;
+}
+
+/** 세 글자 한글 이름만 성을 뗍니다. 박지후 → 지후. 두·네 글자 이름은 성을 구분하기 어려워 그대로 둡니다. */
+export const givenName = (name: string) => (/^[가-힣]{3}$/.test(name) ? name.slice(1) : name);
 
 /** 300000 → "300,000원" */
 export const formatWon = (value: number) => `${value.toLocaleString('ko-KR')}원`;

@@ -1,6 +1,7 @@
 import { getMe } from '@/apis/auth';
 import { getReport, getReportComment, getReportDeliveries, getReportInvoice } from '@/apis/reports';
 import type { ApiReportInvoiceResponse, ApiReportResponse } from '@/apis/models';
+import { formatMonthDay } from './types';
 import type { ReportData, ReportDetail, ReportItem, ReportStatus } from './types';
 export function reportStatus(value: string): ReportStatus {
   const statuses: Record<string, ReportStatus> = {
@@ -15,10 +16,10 @@ export function reportStatus(value: string): ReportStatus {
 export function invoiceFee(invoice: ApiReportInvoiceResponse): ReportDetail['fee'] {
   return {
     total: invoice.amount,
-    setting: `${invoice.settlementSessionCnt}회차 · ${invoice.paymentTiming === 'PREPAID' ? '선불' : '후불'}${invoice.billedCycleStartDate ? ` · ${invoice.billedCycleStartDate} 사이클` : ''}`,
+    setting: `${invoice.settlementSessionCnt}회차 · ${invoice.paymentTiming === 'PREPAID' ? '선불' : '후불'}${invoice.billedCycleStartDate ? ` · ${formatMonthDay(invoice.billedCycleStartDate)} 사이클` : ''}`,
     countedSessions: invoice.recognizedCount ?? invoice.settlementSessionCnt,
     unitPrice: invoice.unitPrice,
-    cancellation: `${invoice.canceledCount}회 · ${invoice.deductionAmount.toLocaleString('ko-KR')}원 차감`,
+    cancellation: `${invoice.canceledCount ? `${invoice.canceledCount}회` : '없음'} · ${invoice.deductionAmount ? `${invoice.deductionAmount.toLocaleString('ko-KR')}원 차감` : '차감 없음'}`,
     account: `${invoice.bankName} ****${invoice.accountLast4} ${invoice.accountHolder}`,
   };
 }
@@ -88,6 +89,7 @@ export async function loadReportDetail(id: string, signal: AbortSignal) {
     comment: {
       draft: comment.comment ?? '',
       source: comment.commentSource,
+      softened: comment.softenedSentences ?? [],
       reviewed: comment.reviewed,
     },
     fee: invoiceFee(invoice),
