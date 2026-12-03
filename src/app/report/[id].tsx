@@ -51,7 +51,6 @@ export default function ReportDetailRoute() {
         // TODO: 카카오톡 공유 준비 전에는 서버에 알리지 않고 화면에서만 발송 완료로 바꿉니다.
         if (!isKakaoShareReady()) {
           markSent(id);
-          back();
           return;
         }
         if (!participantId) throw new Error('공유할 학부모가 연결되어 있지 않아요.');
@@ -59,7 +58,6 @@ export default function ReportDetailRoute() {
         const share = await createShare('SETTLEMENT_REPORT', Number(id), participantId);
         openKakaoShare(share);
         await confirmReportSend(id);
-        back();
       }}
     />
   );

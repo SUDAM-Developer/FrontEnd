@@ -42,9 +42,16 @@ export function ReportDetailScreen({
   onSaveFee,
   parents = [],
 }: ReportDetailScreenProps) {
-  const readOnly = report.status === 'sent';
+  // 공유한 직후에는 이 화면에 남아 토스트를 보여 주고 다시 공유할 수 있게, 들어올 때의 상태를 유지합니다.
+  const [status] = useState(report.status);
+  const readOnly = status === 'sent';
   const [comment, setComment] = useState(report.comment.draft);
+  // 저장하면 서버가 출처를 항상 TEACHER로 바꾸므로, AI 초안 표시는 조회했을 때의 출처를 따릅니다.
   const [source, setSource] = useState(report.comment.source);
+  // 선생님이 코멘트를 한 번이라도 고쳤는지. 고친 뒤에는 "직접 수정" 대신 "다시 수정"을 보여 줍니다.
+  const [edited, setEdited] = useState(
+    report.comment.draft !== '' && report.comment.source !== 'AI_DRAFT',
+  );
   const [checked, setChecked] = useState(report.comment.reviewed ?? false);
   const [savedComment, setSavedComment] = useState(report.comment.draft);
   const [softened, setSoftened] = useState(report.comment.softened);
@@ -111,7 +118,6 @@ export function ReportDetailScreen({
       setComment(result.comment);
       setSavedComment(result.comment);
       setChecked(result.reviewed);
-      setSource(result.commentSource);
       setNotice(result.reviewed ? '코멘트를 확인했어요' : null);
     } catch (error) {
       if (mounted.current) setNotice(apiMessage(error));
@@ -127,6 +133,8 @@ export function ReportDetailScreen({
     setNotice(null);
     try {
       await onSend(comment, recipient);
+      // TODO: 시안의 "다음 사이클은 O월 O일부터 시작돼요"는 서버가 날짜를 주면 덧붙입니다.
+      if (mounted.current) setToast('공유했어요');
     } catch (error) {
       if (mounted.current) setNotice(apiMessage(error));
     } finally {
@@ -161,9 +169,9 @@ export function ReportDetailScreen({
             <View style={s.overview}>
               <View style={s.summary}>
                 {/* 발송 전이 기본 상태라 태그를 두지 않고, 완료·예약·실패만 표시합니다. */}
-                {report.status !== 'created' && (
+                {status !== 'created' && (
                   <View style={s.statusTag}>
-                    <ReportStatusTag status={report.status} />
+                    <ReportStatusTag status={status} />
                   </View>
                 )}
                 <View style={s.summaryTexts}>
@@ -236,7 +244,7 @@ export function ReportDetailScreen({
                 <View style={s.sectionHeader}>
                   <View style={s.commentLabel}>
                     <Text style={s.sectionLabel}>선생님 코멘트</Text>
-                    {(drafting || (source === 'AI_DRAFT' && savedComment !== '')) && (
+                    {(drafting || (source?.startsWith('AI_') && savedComment !== '')) && (
                       <View style={s.aiTag}>
                         <View style={s.aiTagIcon}>
                           <Image source={aiStarImage} style={s.aiTagStar} aria-hidden />
@@ -247,7 +255,7 @@ export function ReportDetailScreen({
                   </View>
                   {!readOnly && (
                     <LinkButton
-                      label={editing ? '수정 완료' : '직접 수정'}
+                      label={editing ? '수정 완료' : edited ? '다시 수정' : '직접 수정'}
                       onPointerDown={() => {
                         editingOnPress.current = editing;
                       }}
@@ -282,6 +290,7 @@ export function ReportDetailScreen({
                       value={comment}
                       onChangeText={(value) => {
                         setComment(value);
+                        setEdited(true);
                         setChecked(false);
                         setNotice(null);
                       }}
