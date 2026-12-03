@@ -1,150 +1,267 @@
-import { useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TextInput } from '@/components/TextInput';
 import { ActionButton } from '@/components/ActionButton';
-import { sheet as s } from './styles';
 import { apiMessage } from '@/hooks/useApiResource';
-import { won } from './types';
+import { formatWonInput, nextWonDigits } from '@/utils/won';
+import { sheet as s } from './styles';
+import { partialPaymentDelta, paymentReminderText, remainingAmount, won } from './types';
 import type { IncomeInvoice } from './types';
 type Props = {
   invoice: IncomeInvoice;
   onClose: () => void;
-  onPaidInFull: () => Promise<void>;
-  onPartialPayment: (amount: number) => Promise<void>;
+  onConfirm: (additionalAmount?: number) => Promise<IncomeInvoice>;
   onResend: (participantId: number) => Promise<void>;
 };
-/** 부분 입금·재전송은 서로 다른 작업이므로 전액 확인과 구분합니다. */
-export function PaymentSheet({
-  invoice,
-  onClose,
-  onPaidInFull,
-  onPartialPayment,
-  onResend,
-}: Props) {
+export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
+  const [step, setStep] = useState<'confirm' | 'partial' | 'share'>('confirm');
   const [amount, setAmount] = useState('');
-  const parents = invoice.parents ?? [];
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [saved, setSaved] = useState<IncomeInvoice | null>(null);
+  const parents = (saved ?? invoice).parents ?? [];
   const [recipient, setRecipient] = useState<number | undefined>(
     parents.length === 1 ? parents[0].participantId : undefined,
   );
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const locked = useRef(false);
+  const locked = useRef(false),
+    active = useRef(true);
   const insets = useSafeAreaInsets();
-  async function confirm(action: () => Promise<void>) {
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 3000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  const delta = partialPaymentDelta(invoice, Number(amount));
+  const current = saved ?? invoice;
+  function close() {
+    if (!locked.current) onClose();
+  }
+  async function run(action: () => Promise<void>) {
     if (locked.current) return;
     locked.current = true;
     setPending(true);
     setError(null);
     try {
       await action();
-    } catch (e) {
-      setError(apiMessage(e));
+    } catch (error) {
+      if (active.current) setError(apiMessage(error));
     } finally {
       locked.current = false;
-      setPending(false);
+      if (active.current) setPending(false);
     }
   }
-  const close = () => {
-    if (!locked.current) onClose();
+  const inputSave = () => {
+    if (delta === null) return;
+    void run(async () => {
+      const result = await onConfirm(delta);
+      if (!active.current) return;
+      setSaved(result);
+      setStep('share');
+      setNotice('정산 현황에 일부 입금으로 기록되었어요');
+    });
   };
   return (
-    <Modal transparent animationType="slide" visible onRequestClose={close}>
-      <View style={s.backdrop}>
+    <Modal transparent visible animationType="slide" onRequestClose={close}>
+      <KeyboardAvoidingView
+        style={s.backdrop}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <Pressable
           role="button"
           accessibilityLabel="입금 확인 닫기"
-          onPress={close}
           disabled={pending}
+          onPress={close}
           style={s.dismiss}
         />
         <View
           role="dialog"
+          accessibilityLabel={
+            step === 'confirm'
+              ? '입금 여부 확인'
+              : step === 'partial'
+                ? '일부 입금액 저장'
+                : '일부 입금 안내 공유'
+          }
           accessibilityViewIsModal
-          accessibilityLabel="입금 확인"
-          style={[s.sheet, { paddingBottom: insets.bottom }]}
+          style={[s.sheet, { paddingBottom: Math.max(8, insets.bottom) }]}
         >
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.scroll}>
-            <View style={s.handleArea}>
-              <View style={s.handle} />
+          {notice && (
+            <View style={s.noticeSlot}>
+              <View role="status" accessibilityLiveRegion="polite" style={s.noticeToast}>
+                <Text style={s.notice}>{notice}</Text>
+              </View>
             </View>
-            <View style={s.body}>
-              <Text role="heading" style={s.title}>
-                {invoice.studentName} · 입금 확인
-              </Text>
-              <Text style={s.description}>
-                청구 {won(invoice.billedAmount)} · 받은 금액 {won(invoice.receivedAmount)}
-              </Text>
-              <Text>
-                남은 금액 {won(Math.max(0, invoice.billedAmount - invoice.receivedAmount))}
-              </Text>
-              <Text>이번에 확인한 추가 입금액</Text>
-              <TextInput
-                accessibilityLabel="추가 입금액"
-                value={amount}
-                onChangeText={(value) => setAmount(value.replace(/[^0-9]/g, ''))}
-                editable={!pending}
-                inputMode="numeric"
-                keyboardType="number-pad"
-                placeholder="일부 입금일 때만 입력해 주세요"
-              />
-              {parents.length > 1 && (
-                <View style={{ flexDirection: 'row', gap: 12 }}>
-                  {parents.map((parent) => (
-                    <Pressable
-                      key={parent.participantId}
-                      role="radio"
-                      accessibilityLabel={parent.label}
-                      accessibilityState={{ selected: recipient === parent.participantId }}
-                      disabled={pending}
-                      onPress={() => setRecipient(parent.participantId)}
-                    >
-                      <Text>
-                        {parent.label === 'MOTHER'
-                          ? '어머니'
-                          : parent.label === 'FATHER'
-                            ? '아버지'
-                            : '보호자'}
-                        {recipient === parent.participantId ? ' ✓' : ''}
-                      </Text>
-                    </Pressable>
-                  ))}
+          )}
+          <View style={s.handleArea}>
+            <View style={s.handle} />
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
+            {step === 'confirm' ? (
+              <>
+                <Text role="heading" style={s.title}>
+                  {invoice.studentName} 수강료가 입금됐나요?
+                </Text>
+                <Text style={s.description}>청구 {won(invoice.billedAmount)}</Text>
+              </>
+            ) : step === 'partial' ? (
+              <>
+                <Text role="heading" style={s.title}>
+                  수강료가 얼마나 들어왔나요?
+                </Text>
+                <Text style={s.description}>현재 받은 금액을 입력해주세요</Text>
+                <View style={{ height: 8 }} />
+                <Text style={s.label}>
+                  입금액<Text style={{ color: '#0070EF' }}>*</Text>
+                </Text>
+                <TextInput
+                  accessibilityLabel="현재 받은 입금액"
+                  value={formatWonInput(amount)}
+                  onChangeText={(value) => {
+                    setAmount(nextWonDigits(amount, value));
+                    setError(null);
+                  }}
+                  editable={!pending}
+                  inputMode="numeric"
+                  keyboardType="number-pad"
+                  placeholder="금액을 입력해주세요"
+                  helperText={
+                    invoice.receivedAmount > 0
+                      ? `이미 확인한 ${won(invoice.receivedAmount)}을 포함한 총액을 입력해주세요.`
+                      : undefined
+                  }
+                  errorMessage={
+                    amount && delta === null
+                      ? `이미 확인한 금액보다 크고 청구 ${won(invoice.billedAmount)}보다 작은 금액을 입력해주세요.`
+                      : undefined
+                  }
+                />
+              </>
+            ) : (
+              <>
+                <Text role="heading" style={s.title}>
+                  일부 입금된 금액 정산 안내{'\n'}카톡으로 공유할까요?
+                </Text>
+                <Text style={{ color: '#FF5D22', fontSize: 14, fontWeight: '600' }}>
+                  미입금액 {won(remainingAmount(current))}
+                </Text>
+                <View style={{ height: 12 }} />
+                <Text style={s.label}>카톡 미리보기</Text>
+                <View style={s.preview}>
+                  <Text style={s.previewText}>{paymentReminderText(current)}</Text>
                 </View>
-              )}
-              {error && <Text role="alert">{error}</Text>}
-            </View>
-            <View style={s.cta}>
-              <ActionButton
-                label="전액 입금 완료"
-                loading={pending}
-                disabled={amount.length > 0}
-                onPress={() => void confirm(onPaidInFull)}
-              />
-              <ActionButton
-                label="일부 입금 확인"
-                variant="secondary"
-                loading={pending}
-                disabled={
-                  !(
-                    Number(amount) > 0 &&
-                    Number(amount) < invoice.billedAmount - invoice.receivedAmount
-                  )
-                }
-                onPress={() => void confirm(() => onPartialPayment(Number(amount)))}
-              />
-              <ActionButton
-                label="카톡으로 입금 안내 재전송"
-                variant="secondary"
-                loading={pending}
-                disabled={!recipient || amount.length > 0}
-                onPress={() => {
-                  if (recipient) void confirm(() => onResend(recipient));
-                }}
-              />
-            </View>
+                {parents.length > 1 && (
+                  <View role="radiogroup" accessibilityLabel="공유할 학부모" style={s.row}>
+                    {parents.map((parent) => (
+                      <Pressable
+                        key={parent.participantId}
+                        role="radio"
+                        accessibilityState={{ selected: recipient === parent.participantId }}
+                        disabled={pending}
+                        onPress={() => setRecipient(parent.participantId)}
+                        style={{ paddingVertical: 12 }}
+                      >
+                        <Text
+                          style={{
+                            color: recipient === parent.participantId ? '#0070EF' : '#848A91',
+                          }}
+                        >
+                          {parent.label === 'MOTHER'
+                            ? '어머니'
+                            : parent.label === 'FATHER'
+                              ? '아버지'
+                              : '보호자'}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+                {parents.length === 0 && (
+                  <Text style={s.description}>공유할 학부모가 연결되어 있지 않아요.</Text>
+                )}
+              </>
+            )}
+            {error && (
+              <Text role="alert" style={s.error}>
+                {error}
+              </Text>
+            )}
           </ScrollView>
+          <View style={s.cta}>
+            {step === 'confirm' ? (
+              <>
+                <ActionButton
+                  label="전액 입금 완료됐어요"
+                  loading={pending}
+                  onPress={() =>
+                    void run(async () => {
+                      await onConfirm();
+                    })
+                  }
+                />
+                <ActionButton
+                  label="일부만 들어왔어요"
+                  variant="text"
+                  disabled={pending}
+                  onPress={() => {
+                    setStep('partial');
+                    setError(null);
+                  }}
+                />
+              </>
+            ) : step === 'partial' ? (
+              <View style={s.row}>
+                <View style={s.flex}>
+                  <ActionButton
+                    label="취소하기"
+                    variant="neutral"
+                    disabled={pending}
+                    onPress={() => {
+                      setStep('confirm');
+                      setError(null);
+                    }}
+                  />
+                </View>
+                <View style={s.flex}>
+                  <ActionButton
+                    label={error ? '다시 저장하기' : '저장하기'}
+                    loading={pending}
+                    disabled={delta === null}
+                    onPress={inputSave}
+                  />
+                </View>
+              </View>
+            ) : (
+              <>
+                <ActionButton
+                  label="전송하기"
+                  loading={pending}
+                  disabled={!recipient}
+                  onPress={() => {
+                    if (recipient) void run(() => onResend(recipient));
+                  }}
+                />
+                <ActionButton label="취소하기" variant="text" disabled={pending} onPress={close} />
+              </>
+            )}
+          </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
