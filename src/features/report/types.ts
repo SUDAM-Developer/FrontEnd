@@ -92,6 +92,8 @@ export type ReportDetail = {
     /** 선생님 메모(original)와 AI가 부드럽게 바꾼 문장 */
     softened: { original: string; softened: string }[];
     reviewed?: boolean;
+    /** AI가 아직 초안을 만드는 중이라 보여 줄 코멘트가 없는 상태 */
+    drafting: boolean;
   };
   fee: {
     total: number;

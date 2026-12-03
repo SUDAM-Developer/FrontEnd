@@ -188,6 +188,11 @@ export const detail = StyleSheet.create({
   },
   comment: { gap: gap[12] },
   commentInput: { gap: gap[4] },
+  commentSkeleton: {
+    height: 178,
+    backgroundColor: c.surface.disabled,
+    borderRadius: radius.small,
+  },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -299,7 +304,17 @@ export const detail = StyleSheet.create({
     backgroundColor: c.surface.input,
   },
   helpText: { ...t.caption[1].medium, color: c.text.default.weak, textAlign: 'center' },
-  toastSlot: { height: 32, alignItems: 'center', justifyContent: 'center' },
+  // 본문이 밀리지 않도록 하단 영역 위에 겹칩니다. 안내 문구와의 간격은 12입니다.
+  toastSlot: {
+    position: 'absolute',
+    top: -24,
+    left: 0,
+    right: 0,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none',
+  },
   toast: {
     padding: padding[8],
     backgroundColor: c.surface.default,
@@ -307,7 +322,12 @@ export const detail = StyleSheet.create({
     // Figma drop-shadow 1px 1px 6.8px blue/100
     boxShadow: `1px 1px 6.8px ${primitive.blue[100]}`,
   },
-  toastText: { ...t.caption[1].medium, color: c.text.brand.assistive, textAlign: 'center' },
+  toastText: {
+    ...t.caption[1].medium,
+    lineHeight: lineHeight[12],
+    color: c.text.brand.assistive,
+    textAlign: 'center',
+  },
 });
 
 /** 교육비 수정 시트 (Figma: T-14 교육비 수정 시트) */
@@ -340,7 +360,4 @@ export const feeSheet = StyleSheet.create({
     paddingVertical: padding[20],
     backgroundColor: c.surface.input,
   },
-  toastSlot: detail.toastSlot,
-  toast: detail.toast,
-  toastText: detail.toastText,
 });

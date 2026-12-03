@@ -18,10 +18,17 @@ import { formatDateTime, formatPeriod, formatWon, givenName } from './types';
 import type { FeeEdit, ReportDetail } from './types';
 import type { ApiParentResponse, ApiReportCommentResponse } from '@/apis/models';
 
+const TOAST_MS = 3000;
+/** AI 초안을 다시 확인하는 간격과 횟수(약 1분). 넘으면 직접 입력할 수 있게 입력칸을 엽니다. */
+const DRAFT_POLL_MS = 3000;
+const DRAFT_POLL_LIMIT = 20;
+
 export type ReportDetailScreenProps = {
   report: ReportDetail;
   onBack: () => void;
   onSend: (comment: string, participantId?: number) => Promise<void> | void;
+  /** AI 초안을 만드는 동안 코멘트를 다시 조회합니다. */
+  onLoadComment: (signal: AbortSignal) => Promise<ReportDetail['comment']>;
   onSaveComment?: (comment: string) => Promise<ApiReportCommentResponse>;
   onSaveFee?: (edit: FeeEdit, signal: AbortSignal) => Promise<void>;
   parents?: ApiParentResponse[];
@@ -30,6 +37,7 @@ export function ReportDetailScreen({
   report,
   onBack,
   onSend,
+  onLoadComment,
   onSaveComment,
   onSaveFee,
   parents = [],
@@ -39,6 +47,10 @@ export function ReportDetailScreen({
   const [source, setSource] = useState(report.comment.source);
   const [checked, setChecked] = useState(report.comment.reviewed ?? false);
   const [savedComment, setSavedComment] = useState(report.comment.draft);
+  const [softened, setSoftened] = useState(report.comment.softened);
+  const [drafting, setDrafting] = useState(report.comment.drafting);
+  const [editing, setEditing] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [feeSheetOpen, setFeeSheetOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -46,6 +58,8 @@ export function ReportDetailScreen({
     parents.length === 1 ? parents[0].participantId : undefined,
   );
   const commentInput = useRef<ComponentRef<typeof RNTextInput>>(null);
+  // 웹에서는 링크를 누르는 순간 입력칸이 먼저 blur되므로, 누르기 시작할 때의 편집 여부를 기억합니다.
+  const editingOnPress = useRef(false);
   const locked = useRef(false);
   const mounted = useRef(true);
   useEffect(() => {
@@ -54,6 +68,35 @@ export function ReportDetailScreen({
       mounted.current = false;
     };
   }, []);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  useEffect(() => {
+    if (!drafting) return;
+    const controller = new AbortController();
+    let tries = 0;
+    let timer = setTimeout(poll, DRAFT_POLL_MS);
+    async function poll() {
+      tries += 1;
+      const next = await onLoadComment(controller.signal).catch(() => null);
+      if (controller.signal.aborted) return;
+      if (next && !next.drafting) {
+        setComment(next.draft);
+        setSavedComment(next.draft);
+        setSource(next.source);
+        setSoftened(next.softened);
+        setChecked(next.reviewed ?? false);
+        setDrafting(false);
+      } else if (tries >= DRAFT_POLL_LIMIT) setDrafting(false);
+      else timer = setTimeout(poll, DRAFT_POLL_MS);
+    }
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [drafting, onLoadComment]);
   const validComment = comment.trim().length > 0 && comment.length <= 1000;
   const fee = report.fee;
   async function confirmComment() {
@@ -110,7 +153,11 @@ export function ReportDetailScreen({
             </Text>
             <View style={s.icon} />
           </View>
-          <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            contentContainerStyle={s.content}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
+          >
             <View style={s.overview}>
               <View style={s.summary}>
                 {/* 발송 전이 기본 상태라 태그를 두지 않고, 완료·예약·실패만 표시합니다. */}
@@ -189,7 +236,7 @@ export function ReportDetailScreen({
                 <View style={s.sectionHeader}>
                   <View style={s.commentLabel}>
                     <Text style={s.sectionLabel}>선생님 코멘트</Text>
-                    {source === 'AI_DRAFT' && (
+                    {(drafting || (source === 'AI_DRAFT' && savedComment !== '')) && (
                       <View style={s.aiTag}>
                         <View style={s.aiTagIcon}>
                           <Image source={aiStarImage} style={s.aiTagStar} aria-hidden />
@@ -200,29 +247,53 @@ export function ReportDetailScreen({
                   </View>
                   {!readOnly && (
                     <LinkButton
-                      label="직접 수정"
-                      onPress={pending ? undefined : () => commentInput.current?.focus()}
+                      label={editing ? '수정 완료' : '직접 수정'}
+                      onPointerDown={() => {
+                        editingOnPress.current = editing;
+                      }}
+                      onPress={
+                        pending || drafting
+                          ? undefined
+                          : () => {
+                              const input = commentInput.current;
+                              if (editingOnPress.current || input?.isFocused()) input?.blur();
+                              else input?.focus();
+                              editingOnPress.current = false;
+                            }
+                      }
                     />
                   )}
                 </View>
                 <View style={s.commentInput}>
-                  <TextInput
-                    ref={commentInput}
-                    accessibilityLabel="선생님 코멘트"
-                    value={comment}
-                    onChangeText={(value) => {
-                      setComment(value);
-                      setChecked(false);
-                      setNotice(null);
-                    }}
-                    editable={!readOnly && !pending}
-                    multiline
-                    scrollEnabled={false}
-                    textAlignVertical="top"
-                    errorMessage={
-                      comment.length > 1000 ? '코멘트는 1,000자 이내로 입력해 주세요.' : undefined
-                    }
-                  />
+                  {drafting ? (
+                    <View
+                      role="progressbar"
+                      accessibilityLabel="AI 코멘트 초안 만드는 중"
+                      aria-busy
+                      style={s.commentSkeleton}
+                    />
+                  ) : (
+                    <TextInput
+                      ref={commentInput}
+                      placeholder="코멘트를 입력해 주세요"
+                      onFocus={() => setEditing(true)}
+                      onBlur={() => setEditing(false)}
+                      accessibilityLabel="선생님 코멘트"
+                      value={comment}
+                      onChangeText={(value) => {
+                        setComment(value);
+                        setChecked(false);
+                        setNotice(null);
+                      }}
+                      editable={!readOnly && !pending}
+                      multiline
+                      scrollEnabled={false}
+                      textAlignVertical="top"
+                      errorMessage={
+                        comment.length > 1000 ? '코멘트는 1,000자 이내로 입력해 주세요.' : undefined
+                      }
+                    />
+                  )}
                   {!readOnly && (
                     <Pressable
                       role="checkbox"
@@ -251,10 +322,10 @@ export function ReportDetailScreen({
                   )}
                 </View>
               </View>
-              {report.comment.softened.length > 0 && (
+              {softened.length > 0 && (
                 <>
                   <View style={s.divider} />
-                  <SoftenedSentences sentences={report.comment.softened} />
+                  <SoftenedSentences sentences={softened} />
                 </>
               )}
             </View>
@@ -295,6 +366,13 @@ export function ReportDetailScreen({
           </ScrollView>
           {!readOnly && (
             <View style={s.cta}>
+              {toast && (
+                <View style={s.toastSlot}>
+                  <View role="status" style={s.toast}>
+                    <Text style={s.toastText}>{toast}</Text>
+                  </View>
+                </View>
+              )}
               {parents.length > 1 && (
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {parents.map((parent) => (
@@ -342,8 +420,7 @@ export function ReportDetailScreen({
             onSave={onSaveFee}
             onSaved={() => {
               setFeeSheetOpen(false);
-              // 코멘트 확인 전에는 전송 조건 안내를 계속 보여 줍니다.
-              setNotice(checked ? '교육비를 저장했어요.' : null);
+              setToast('교육비를 바꿨어요 · 사유와 함께 저장');
             }}
           />
         )}
@@ -372,12 +449,21 @@ function StatCard({ title, items }: { title: string; items: [string, string][] }
   );
 }
 
-function LinkButton({ label, onPress }: { label: string; onPress?: () => void }) {
+function LinkButton({
+  label,
+  onPress,
+  onPointerDown,
+}: {
+  label: string;
+  onPress?: () => void;
+  onPointerDown?: () => void;
+}) {
   return (
     <Pressable
       role="button"
       accessibilityLabel={label}
       disabled={!onPress}
+      onPointerDown={onPointerDown}
       onPress={onPress}
       hitSlop={8}
       style={({ pressed }) => [s.linkButton, pressed && s.pressed]}

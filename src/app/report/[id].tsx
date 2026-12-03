@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ReportDetailScreen } from '@/features/report/ReportDetailScreen';
-import { invoiceFee, loadReportDetail } from '@/features/report/apiData';
+import { invoiceFee, loadReportComment, loadReportDetail } from '@/features/report/apiData';
 import { useApiResource } from '@/hooks/useApiResource';
 import { ApiState } from '@/components/ApiState';
 import { saveReportComment, confirmReportSend } from '@/apis/reports';
@@ -17,6 +17,7 @@ const back = () => {
 export default function ReportDetailRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback((signal: AbortSignal) => loadReportDetail(id, signal), [id]);
+  const loadComment = useCallback((signal: AbortSignal) => loadReportComment(id, signal), [id]);
   const { state, retry } = useApiResource(load);
   const { sentAt, markSent } = useLocalSent();
   const [fee, setFee] = useState<{ reportId: string; value: ReportDetail['fee'] } | null>(null);
@@ -40,6 +41,7 @@ export default function ReportDetailRoute() {
       }}
       onBack={back}
       parents={state.data.parents}
+      onLoadComment={loadComment}
       onSaveComment={(text) => saveReportComment(id, text)}
       onSaveFee={async (edit, signal) => {
         const invoice = await adjustInvoice(state.data.invoiceId, edit.total, edit.reason, signal);
