@@ -332,13 +332,6 @@ export const detail = StyleSheet.create({
 
 /** 교육비 수정 시트 (Figma: T-14 교육비 수정 시트) */
 export const feeSheet = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(45, 48, 61, 0.5)',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
-  dismiss: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 },
   sheet: {
     width: '100%',
     maxWidth: 390,
