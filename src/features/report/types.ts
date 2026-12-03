@@ -16,9 +16,16 @@ export type ReportItem = {
 
 export type ReportData = {
   reports: ReportItem[];
-  /** 첫 정산이 만들어지는 수업 회차 (빈 상태 안내 문구의 N) */
-  firstSettlementSession?: number;
 };
+
+/** 목록 탭. unsent에는 발송 예약·발송 실패도 들어갑니다. */
+export type ReportFilter = 'all' | 'unsent' | 'sent';
+
+export const reportFilters: { value: ReportFilter; label: string }[] = [
+  { value: 'all', label: '전체' },
+  { value: 'unsent', label: '발송 전' },
+  { value: 'sent', label: '발송완료' },
+];
 
 export type ReportState =
   | { status: 'loading' }
@@ -45,11 +52,10 @@ export function formatPeriod(start: string, end: string, separator = '–') {
   return `${a.month}월 ${a.day}일 ${separator} ${b.month}월 ${b.day}일`;
 }
 
-/** 2026-10-01T21:04 → "10/1 21:04" */
+/** 2026-10-14T21:04 → "10/14" */
 export function formatReadAt(value: string) {
   const { month, day } = parseDate(value);
-  const time = value.slice(11, 16);
-  return `${month}/${day} ${time}`;
+  return `${month}/${day}`;
 }
 
 /** 이해도 평균 */

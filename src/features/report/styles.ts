@@ -1,19 +1,29 @@
 import { Platform, StyleSheet } from 'react-native';
 import { primitive, semantic as c } from '@/styles/colors';
-import { typography as t } from '@/styles/typography';
+import { lineHeight, typography as t } from '@/styles/typography';
 import { gap, grid, lineWeight, padding, radius } from '@/styles/measurement';
 
 export const s = StyleSheet.create({
   safe: { flex: 1, alignItems: 'center', backgroundColor: c.surface.input },
   phone: { flex: 1, width: '100%', maxWidth: 390 },
   header: { height: 52, justifyContent: 'center', paddingHorizontal: grid.margin },
-  title: { ...t.heading[1].semiBold, color: c.text.default.strong },
+  title: { ...t.heading[1].bold, color: c.text.default.strong },
+  divider: { height: 16, backgroundColor: c.surface.default },
   scroll: { flex: 1 },
   content: {
     flexGrow: 1,
     paddingHorizontal: grid.margin,
     paddingTop: padding[12],
     paddingBottom: padding[16],
+    gap: gap[20],
+  },
+  sections: { gap: gap[20] },
+  section: { gap: gap[12] },
+  sectionTitle: {
+    ...t.body[4].semiBold,
+    lineHeight: lineHeight[13],
+    color: c.text.default.neutral,
+    paddingHorizontal: padding[8],
   },
   list: { gap: gap[8] },
   error: {
@@ -36,7 +46,7 @@ export const s = StyleSheet.create({
     gap: gap[8],
   },
   cardInfo: { flex: 1, gap: gap[12] },
-  student: { ...t.body[1].bold, color: c.text.default.neutral },
+  student: { ...t.body[2].bold, color: c.text.default.neutral },
   period: { gap: gap[2] },
   periodText: { ...t.body[5].semiBold, color: c.text.default.neutral },
   statusTag: {
@@ -49,6 +59,22 @@ export const s = StyleSheet.create({
   },
   statusCreated: { backgroundColor: c.surface.focused },
   statusSent: { backgroundColor: c.surface.success },
+  listTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: gap[4],
+    paddingVertical: padding[4],
+    borderRadius: radius.small,
+  },
+  listTagUnsent: {
+    minWidth: 54,
+    paddingHorizontal: padding[4],
+    backgroundColor: c.surface.warning,
+  },
+  listTagSent: { paddingHorizontal: padding[8], backgroundColor: c.surface.disabled },
+  listTagTextUnsent: { color: c.text.feedback.warning, lineHeight: lineHeight[12] },
+  listTagTextSent: { color: c.text.default.weak, lineHeight: lineHeight[12] },
   statusIcon: { width: 16, height: 16 },
   statusText: { ...t.caption[1].medium },
   statusTextCreated: { color: c.text.brand.assistive },
@@ -58,21 +84,63 @@ export const s = StyleSheet.create({
     borderColor: c.border.default,
     paddingTop: padding[8],
   },
-  readText: { ...t.caption[1].medium, color: c.text.feedback.success },
+  readText: {
+    ...t.caption[1].medium,
+    lineHeight: lineHeight[12],
+    color: c.text.default.weak,
+    textAlign: 'right',
+  },
 });
 
 export const skeleton = StyleSheet.create({
   card: { backgroundColor: c.surface.disabled, borderRadius: radius.medium },
-  short: { height: 56 },
-  tall: { height: 138 },
+  title: {
+    width: 80,
+    height: 18,
+    marginHorizontal: padding[8],
+    backgroundColor: c.surface.disabled,
+    borderRadius: radius.small,
+  },
+  short: { height: 104 },
+  tall: { height: 136 },
+});
+
+export const tabs = StyleSheet.create({
+  bar: {
+    flexDirection: 'row',
+    height: 44,
+    borderBottomWidth: lineWeight.regular,
+    borderColor: c.border.default,
+  },
+  // 바(44)의 안쪽보다 1 높아, 선택한 탭의 밑줄이 전체 밑줄을 덮습니다.
+  tab: {
+    width: 68,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderBottomWidth: lineWeight.bold,
+    borderColor: 'transparent',
+  },
+  tabSelected: { borderColor: c.border.focused },
+  label: { ...t.body[5].medium, color: c.text.default.weak },
+  labelSelected: { ...t.body[5].semiBold, color: c.text.brand.assistive },
 });
 
 export const empty = StyleSheet.create({
-  wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: gap[2] },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: gap[8],
+    paddingHorizontal: padding[16],
+    paddingVertical: padding[20],
+    backgroundColor: c.surface.subtle,
+    borderRadius: radius.medium,
+  },
+  texts: { flex: 1, gap: gap[4] },
+  title: { ...t.body[3].semiBold, color: c.text.default.neutral },
+  description: { ...t.caption[1].medium, lineHeight: lineHeight[12], color: c.text.default.weak },
   graphic: { width: 100, height: 100 },
-  texts: { alignItems: 'center', gap: gap[4] },
-  title: { ...t.body[1].bold, color: c.text.default.strong, textAlign: 'center' },
-  description: { ...t.body[4].medium, color: c.text.default.weak, textAlign: 'center' },
 });
 
 /** 정산 리포트 상세 (Figma: T-14 정산 리포트/정상) */
