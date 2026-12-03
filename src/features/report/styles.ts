@@ -280,7 +280,11 @@ export const detail = StyleSheet.create({
     backgroundColor: c.surface.brand,
   },
   privateIcon: { width: 16, height: 16 },
-  privateText: { ...t.caption[1].medium, color: c.text.brand.assistive },
+  privateText: {
+    ...t.caption[1].medium,
+    lineHeight: lineHeight[12],
+    color: c.text.brand.assistive,
+  },
   memoText: {
     ...t.body[3].medium,
     color: c.text.default.weak,
