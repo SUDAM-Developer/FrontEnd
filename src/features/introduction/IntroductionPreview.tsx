@@ -73,11 +73,7 @@ function PreviewContent({ state, payment }: { state?: string; payment?: string }
           onBack={home}
           onLater={home}
           onRetry={retry}
-          onPurchase={() =>
-            setNotice(
-              '소개서 전문 받기 화면은 연결 준비 중이에요. 이 미리보기에서는 결제나 입금 신청을 실행하지 않아요.',
-            )
-          }
+          onPurchase={() => router.push('/dev/payment-guide')}
           onPaymentStatus={() =>
             setNotice(
               '입금 확인 중 상태의 화면 미리보기예요. 실제 입금·승인 상태는 API 연결 후 확인할 수 있어요.',
