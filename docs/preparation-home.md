@@ -29,8 +29,8 @@
 ## 공통 썸네일과 그래픽
 
 - `NotificationThumbnail`: dayoff, homework, invite, report
-- `AppGraphic`: finished, check, caution, calendar, link, nothingFound, payment
-- 전달 파일의 `calender`는 코드에서 `calendar`로 통일했다.
+- `AppGraphic`: finished, check, caution, calendar, link, nothingFound, payment, variant2, waiting
+- 전달 파일의 `calender`는 코드에서 `calendar`로 통일했다. `type=Variant2`는 `variant2`, `type=waiting`은 `waiting`으로 등록했다.
 - 원본 SVG와 PNG 표시본을 함께 보관한다. PNG는 원본의 필터·블러가 플랫폼별로 깨지는 것을 피하기 위해 사용한다.
 - 진단 저장·승인 대기·입금 승인 카드, 홈 빈 화면, 기존 IncomeGraphic에 적용했다.
 - PushBanner와 알림 큐는 선택적인 thumbnail 속성을 전달한다. 지정하지 않으면 기존 기본 아이콘을 유지한다.
