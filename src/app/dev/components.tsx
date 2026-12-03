@@ -1,3 +1,9 @@
+import { AppGraphic, appGraphicNames } from '@/components/AppGraphic';
+import {
+  NotificationThumbnail,
+  notificationThumbnailTypes,
+} from '@/components/NotificationThumbnail';
+import { usePushBanner } from '@/features/notifications/PushBannerProvider';
 import { CAN_PREVIEW } from '@/config/review';
 import { useState } from 'react';
 import { Redirect } from 'expo-router';
@@ -15,6 +21,7 @@ import { typography } from '@/styles/typography';
 
 // 개발 중에만 여는 공통 컴포넌트 확인 화면입니다.
 export default function ComponentsPreview() {
+  const { show } = usePushBanner();
   const [empty, setEmpty] = useState('');
   const [filled, setFilled] = useState('값');
   const [error, setError] = useState('값');
@@ -27,6 +34,37 @@ export default function ComponentsPreview() {
 
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
+      <Text style={s.title}>공통 그래픽</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+        {appGraphicNames.map((name) => (
+          <View key={name} style={{ alignItems: 'center' }}>
+            <AppGraphic name={name} size={80} />
+            <Text>{name}</Text>
+          </View>
+        ))}
+      </View>
+      <Text style={s.title}>알림 썸네일</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+        {notificationThumbnailTypes.map((type) => (
+          <Pressable
+            key={type}
+            role="button"
+            accessibilityLabel={`${type} 썸네일 알림 확인`}
+            onPress={() =>
+              show({
+                title: '썸네일 미리보기',
+                message: `${type} 알림 그래픽 확인용입니다`,
+                thumbnail: type,
+                durationMs: 3000,
+              })
+            }
+            style={{ alignItems: 'center' }}
+          >
+            <NotificationThumbnail type={type} size={80} />
+            <Text>{type}</Text>
+          </Pressable>
+        ))}
+      </View>
       <Text style={s.title}>TextInput</Text>
       <TextInput
         value={empty}

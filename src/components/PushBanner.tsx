@@ -4,10 +4,13 @@ import { semantic as c } from '@/styles/colors';
 import { typography as t } from '@/styles/typography';
 import { radius, padding, gap } from '@/styles/measurement';
 import icon from '../../assets/images/push-banner-icon.svg';
+import { NotificationThumbnail } from './NotificationThumbnail';
+import type { NotificationThumbnailType } from './NotificationThumbnail';
 export type PushBannerProps = {
   title: string;
   message: string;
   timeLabel?: string;
+  thumbnail?: NotificationThumbnailType;
   onPress: () => void;
   onDismiss: () => void;
 };
@@ -16,6 +19,7 @@ export function PushBanner({
   title,
   message,
   timeLabel = '지금',
+  thumbnail,
   onPress,
   onDismiss,
 }: PushBannerProps) {
@@ -33,7 +37,11 @@ export function PushBanner({
         onPress={onPress}
         style={({ pressed }) => [s.card, pressed && s.pressed]}
       >
-        <Image source={icon} style={s.icon} />
+        {thumbnail ? (
+          <NotificationThumbnail type={thumbnail} size={38} />
+        ) : (
+          <Image source={icon} style={s.icon} accessible={false} />
+        )}
         <View style={s.content}>
           <View style={s.meta}>
             <Text style={s.brand}>SUDAM</Text>

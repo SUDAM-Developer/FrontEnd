@@ -3,11 +3,13 @@ import type { ReactNode } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PushBanner } from '@/components/PushBanner';
+import type { NotificationThumbnailType } from '@/components/NotificationThumbnail';
 export type BannerNotification = {
   id?: string;
   title: string;
   message: string;
   timeLabel?: string;
+  thumbnail?: NotificationThumbnailType;
   /** 기본 5초. 0이면 자동으로 닫지 않습니다. */ durationMs?: number;
   onPress?: () => void;
 };
@@ -63,6 +65,7 @@ export function PushBannerProvider({ children }: { children: ReactNode }) {
               title={active.title}
               message={active.message}
               timeLabel={active.timeLabel}
+              thumbnail={active.thumbnail}
               onDismiss={() => dismiss(active.id)}
               onPress={() => {
                 dismiss(active.id);
