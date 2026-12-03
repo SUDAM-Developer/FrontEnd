@@ -1,0 +1,76 @@
+import { useRef, useState } from 'react';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Text, View } from 'react-native';
+import { CAN_PREVIEW } from '@/config/review';
+import { PaymentGuideScreen } from './PaymentGuideScreen';
+import { paymentGuidePreviewData } from './previewData';
+export function PaymentGuidePreview() {
+  const { scenario, state } = useLocalSearchParams<{ scenario?: string; state?: string }>();
+  return (
+    <Content
+      key={`${scenario ?? 'normal'}-${state ?? 'normal'}`}
+      scenario={scenario}
+      state={state}
+    />
+  );
+}
+function Content({ scenario, state }: { scenario?: string; state?: string }) {
+  const router = useRouter();
+  const [requested, setRequested] = useState(state === 'requested');
+  const attempt = useRef(0);
+  if (!CAN_PREVIEW) return <Redirect href="/home" />;
+  function home() {
+    router.replace({
+      pathname: '/dev/preparation-home',
+      params: { state: requested ? 'pending' : 'saved' },
+    });
+  }
+  function diagnosis() {
+    router.replace({
+      pathname: '/dev/introduction-diagnosis',
+      params: { payment: requested ? 'pending' : 'unpaid' },
+    });
+  }
+  async function request(signal: AbortSignal) {
+    const current = ++attempt.current;
+    await new Promise<void>((resolve, reject) => {
+      const canceled = () => {
+        clearTimeout(timer);
+        reject(new Error('확인을 취소했어요'));
+      };
+      const timer = setTimeout(() => {
+        signal.removeEventListener('abort', canceled);
+        if (scenario === 'error' && current === 1) reject(new Error('확인용 저장 실패'));
+        else resolve();
+      }, 600);
+      signal.addEventListener('abort', canceled, { once: true });
+    });
+    if (!signal.aborted) setRequested(true);
+  }
+  return (
+    <View style={{ flex: 1, alignItems: 'center', backgroundColor: '#F3F4F7' }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 390 }}>
+        <Text
+          style={{
+            fontSize: 10,
+            lineHeight: 18,
+            textAlign: 'center',
+            backgroundColor: '#FFF8E9',
+            color: '#575A67',
+          }}
+        >
+          결제 화면 미리보기 · 실제 이체·입금 신청·저장이 아닙니다
+        </Text>
+        <PaymentGuideScreen
+          data={paymentGuidePreviewData}
+          initialRequested={requested}
+          onBack={diagnosis}
+          onLater={home}
+          onRequestDeposit={request}
+          copySuccessMessage="시안 계좌 문구를 복사했어요"
+          requestSuccessMessage="미리보기 · 입금 확인을 요청했어요 · 확인되면 알림이 와요"
+        />
+      </View>
+    </View>
+  );
+}
