@@ -1,6 +1,6 @@
 import './inputAutofill';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { TextInput as RNTextInput, StyleSheet, Text, View } from 'react-native';
 import type { TextInputProps as RNTextInputProps } from 'react-native';
 import { semantic } from '@/styles/colors';
@@ -8,6 +8,7 @@ import { gap, lineWeight, padding, radius } from '@/styles/measurement';
 import { fontSize, fontWeight, letterSpacing, lineHeight } from '@/styles/typography';
 
 export type TextInputProps = Omit<RNTextInputProps, 'style' | 'placeholderTextColor'> & {
+  ref?: Ref<ComponentRef<typeof RNTextInput>>;
   /** 입력 아래에 표시하는 보조 문구 */
   helperText?: string;
   /** 값이 있으면 오류 상태로 표시하고 helperText 대신 보여 줍니다. */

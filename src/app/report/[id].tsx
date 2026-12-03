@@ -43,7 +43,7 @@ export default function ReportDetailRoute() {
       onSaveComment={(text) => saveReportComment(id, text)}
       onSaveFee={async (edit, signal) => {
         const invoice = await adjustInvoice(state.data.invoiceId, edit.total, edit.reason, signal);
-        setFee({ reportId: id, value: invoiceFee(invoice) });
+        setFee({ reportId: id, value: { ...invoiceFee(invoice), editReason: edit.reason } });
       }}
       onSend={async (_comment, participantId) => {
         // TODO: 카카오톡 공유 준비 전에는 서버에 알리지 않고 화면에서만 발송 완료로 바꿉니다.
