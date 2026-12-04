@@ -1,5 +1,6 @@
+import { getInvoices } from '@/apis/billing';
 import type { ApiSettingsResponse } from '@/apis/models';
-import type { IntroductionStatus, SettingsView } from './types';
+import type { IntroductionStatus, PendingPayment, SettingsView } from './types';
 
 /** 서버 LocalDateTime(2026-10-10T00:00:00)의 날짜를 시간대 변환 없이 표시합니다. */
 function expiryLabel(value: string | null) {
@@ -37,4 +38,12 @@ export function toSettingsView(data: ApiSettingsResponse): SettingsView {
     pushEnabled: data.notification.pushEnabled,
     sentCount: data.notification.sentCount,
   };
+}
+
+/** 학부모가 입금했다고 알렸지만 아직 확인하지 않은 교육비 */
+export async function loadPendingPayments(signal: AbortSignal): Promise<PendingPayment[]> {
+  const { items } = await getInvoices(signal);
+  return items
+    .filter((item) => item.status === 'CONFIRM_REQUESTED')
+    .map((item) => ({ studentName: item.studentName, amount: item.balance }));
 }

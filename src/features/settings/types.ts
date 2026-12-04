@@ -14,3 +14,6 @@ export type SettingsView = {
   pushEnabled: boolean;
   sentCount: number;
 };
+
+/** 탈퇴 전에 알려 줄 입금 확인 대기 교육비 */
+export type PendingPayment = { studentName: string; amount: number };

@@ -4,13 +4,15 @@ import { logout } from '@/apis/auth';
 import { deleteAccount, getSettings } from '@/apis/users';
 import { ApiState } from '@/components/ApiState';
 import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
+import { setLoginNotice } from '@/features/auth/loginNotice';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
-import { toSettingsView } from '@/features/settings/apiData';
+import { loadPendingPayments, toSettingsView } from '@/features/settings/apiData';
 import { useApiResource } from '@/hooks/useApiResource';
 
 export default function Screen() {
   const router = useRouter();
   const { state, retry } = useApiResource(getSettings);
+  const { state: pendingPayments } = useApiResource(loadPendingPayments);
   const { setAgreed, setName, setSelected, setProfile, setEditing } = useOnboarding();
   const response = state.status === 'ready' ? state.data : null;
   const data = useMemo(() => response && toSettingsView(response), [response]);
@@ -40,6 +42,7 @@ export default function Screen() {
   return (
     <SettingsScreen
       data={data}
+      pendingPayments={pendingPayments}
       onBack={() => {
         if (router.canGoBack()) router.back();
         else router.replace('/home');
@@ -51,7 +54,12 @@ export default function Screen() {
         router.push('/profile');
       }}
       onLogout={() => leave(logout)}
-      onDelete={() => leave(deleteAccount)}
+      onDelete={() =>
+        leave(async () => {
+          await deleteAccount();
+          setLoginNotice('withdrawn');
+        })
+      }
     />
   );
 }
