@@ -56,7 +56,8 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: padding[8],
-    paddingHorizontal: padding[12],
+    // 피그마는 테두리를 너비에 넣지 않으므로 여백에서 테두리 두께를 뺍니다.
+    paddingHorizontal: padding[12] - lineWeight.regular,
     borderRadius: radius.full,
     borderWidth: lineWeight.regular,
   },
