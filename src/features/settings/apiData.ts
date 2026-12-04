@@ -1,5 +1,8 @@
 import { getInvoices } from '@/apis/billing';
-import type { ApiSettingsResponse } from '@/apis/models';
+import type { ApiReportDeliveryItem, ApiSettingsResponse } from '@/apis/models';
+import { getReportDeliveries } from '@/apis/reports';
+import { reportStatus } from '@/features/report/apiData';
+import type { SentRecord } from './sentRecords';
 import type { IntroductionStatus, PendingPayment, SettingsView } from './types';
 
 /** 서버 LocalDateTime(2026-10-10T00:00:00)의 날짜를 시간대 변환 없이 표시합니다. */
@@ -36,7 +39,6 @@ export function toSettingsView(data: ApiSettingsResponse): SettingsView {
     // 연장 사용 여부와 입금 내역은 응답에 없어 표시하지 않습니다.
     subscriptionLabel: subscriptionLabel(data.subscription),
     pushEnabled: data.notification.pushEnabled,
-    sentCount: data.notification.sentCount,
   };
 }
 
@@ -46,4 +48,29 @@ export async function loadPendingPayments(signal: AbortSignal): Promise<PendingP
   return items
     .filter((item) => item.status === 'CONFIRM_REQUESTED')
     .map((item) => ({ studentName: item.studentName, amount: item.balance }));
+}
+
+function toSentRecord(item: ApiReportDeliveryItem): SentRecord {
+  const record = {
+    id: String(item.reportId),
+    title: '정산 리포트 · 교육비 안내',
+    recipient: `${item.studentName} 학부모님`,
+  };
+  const status = reportStatus(item.status);
+  // 예약 시각은 응답에 없어 표시하지 않습니다.
+  if (status === 'scheduled') return { ...record, status: 'scheduled' };
+  if (status !== 'sent') return { ...record, status: 'unsent', at: item.createdAt };
+  // 서버는 리포트를 카카오톡 공유로만 보냄 처리합니다.
+  return {
+    ...record,
+    channel: 'kakao',
+    status: item.viewedAt ? 'viewed' : 'sent',
+    at: item.viewedAt ?? item.sentAt ?? undefined,
+  };
+}
+
+/** 공유 기록 전체를 조회하는 API가 없어 정산 리포트의 발송 현황만 불러옵니다. */
+export async function loadSentRecords(signal: AbortSignal): Promise<SentRecord[]> {
+  const { items } = await getReportDeliveries(signal);
+  return items.map(toSentRecord);
 }

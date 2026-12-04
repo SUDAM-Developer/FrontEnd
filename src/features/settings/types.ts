@@ -12,7 +12,8 @@ export type SettingsView = {
   /** 입금 요청이 있을 때만 표시합니다. */
   depositLabel?: string;
   pushEnabled: boolean;
-  sentCount: number;
+  /** 보낸 기록 수. 불러오지 못했으면 없습니다. */
+  sentCount?: number;
 };
 
 /** 탈퇴 전에 알려 줄 입금 확인 대기 교육비 */
