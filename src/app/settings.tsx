@@ -1,26 +1,57 @@
-import { useEffect } from 'react';
-import OnboardingApp from '@/features/onboarding/OnboardingApp';
-import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
-import { useApiResource } from '@/hooks/useApiResource';
-import { getSettings, deleteAccount } from '@/apis/users';
+import { useEffect, useMemo } from 'react';
+import { useRouter } from 'expo-router';
 import { logout } from '@/apis/auth';
+import { deleteAccount, getSettings } from '@/apis/users';
 import { ApiState } from '@/components/ApiState';
+import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
+import { SettingsScreen } from '@/features/settings/SettingsScreen';
+import { toSettingsView } from '@/features/settings/apiData';
+import { useApiResource } from '@/hooks/useApiResource';
+
 export default function Screen() {
+  const router = useRouter();
   const { state, retry } = useApiResource(getSettings);
-  const { setProfile } = useOnboarding();
+  const { setAgreed, setName, setSelected, setProfile, setEditing } = useOnboarding();
+  const response = state.status === 'ready' ? state.data : null;
+  const data = useMemo(() => response && toSettingsView(response), [response]);
+
   useEffect(() => {
-    if (state.status === 'ready')
-      setProfile({
-        name: state.data.profile.name,
-        subjects: state.data.profile.subjects.map((subject) => subject.name),
-      });
-  }, [state, setProfile]);
-  if (state.status !== 'ready')
+    if (data) setProfile({ name: data.name, subjects: data.subjects });
+  }, [data, setProfile]);
+
+  if (!data)
     return (
       <ApiState
         message={state.status === 'error' ? state.message : undefined}
         onRetry={state.status === 'error' ? retry : undefined}
       />
     );
-  return <OnboardingApp onLogout={logout} onDelete={deleteAccount} />;
+
+  async function leave(request: () => Promise<void>) {
+    await request();
+    setName('');
+    setSelected([]);
+    setProfile({ name: '', subjects: [] });
+    setAgreed([false, false, false]);
+    if (router.canDismiss()) router.dismissAll();
+    router.replace('/');
+  }
+
+  return (
+    <SettingsScreen
+      data={data}
+      onBack={() => {
+        if (router.canGoBack()) router.back();
+        else router.replace('/home');
+      }}
+      onEditProfile={() => {
+        setName(data.name);
+        setSelected(data.subjects);
+        setEditing(true);
+        router.push('/profile');
+      }}
+      onLogout={() => leave(logout)}
+      onDelete={() => leave(deleteAccount)}
+    />
+  );
 }
