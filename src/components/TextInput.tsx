@@ -14,12 +14,15 @@ export type TextInputProps = Omit<RNTextInputProps, 'style' | 'placeholderTextCo
   errorMessage?: string;
   /** 입력 오른쪽에 붙는 요소 (타이머, 지우기 버튼 등) */
   trailing?: ReactNode;
+  /** 글자와 보조 문구의 좌우 여백을 최신 시안(16·8)에 맞춥니다. */
+  inset?: boolean;
 };
 
 export function TextInput({
   helperText,
   errorMessage,
   trailing,
+  inset = false,
   value,
   onFocus,
   onBlur,
@@ -38,6 +41,7 @@ export function TextInput({
       <View
         style={[
           s.box,
+          inset && s.boxInset,
           filled && !focused && s.boxFilled,
           focused && s.boxFocused,
           error && s.boxError,
@@ -68,7 +72,9 @@ export function TextInput({
         />
         {trailing}
       </View>
-      {message ? <Text style={[s.message, error && s.messageError]}>{message}</Text> : null}
+      {message ? (
+        <Text style={[s.message, inset && s.messageInset, error && s.messageError]}>{message}</Text>
+      ) : null}
     </View>
   );
 }
@@ -86,6 +92,7 @@ const s = StyleSheet.create({
     borderColor: semantic.border.default,
     backgroundColor: semantic.surface.input,
   },
+  boxInset: { paddingHorizontal: padding[16] },
   boxFilled: { backgroundColor: semantic.surface.subtle },
   boxFocused: { borderColor: semantic.border.focused },
   boxError: { borderColor: semantic.border.warning, backgroundColor: semantic.surface.input },
@@ -109,5 +116,6 @@ const s = StyleSheet.create({
     letterSpacing: letterSpacing.none,
     color: semantic.text.default.weak,
   },
+  messageInset: { paddingHorizontal: padding[8] },
   messageError: { color: semantic.text.feedback.warning },
 });

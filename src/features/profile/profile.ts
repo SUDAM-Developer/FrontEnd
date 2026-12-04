@@ -6,3 +6,21 @@ export function isValidProfileName(value: string) {
   const length = value.trim().length;
   return length >= 2 && length <= 10;
 }
+
+const isPreset = (subject: string) => profileSubjects.some((preset) => preset === subject);
+
+/** 저장된 과목을 칩 선택과 '기타' 입력값으로 나눕니다. */
+export function splitSubjects(subjects: string[]) {
+  return {
+    chips: [...new Set(subjects.map((subject) => (isPreset(subject) ? subject : '기타')))],
+    other: subjects.filter((subject) => !isPreset(subject)).join(', '),
+  };
+}
+/** 칩 선택의 '기타'를 직접 입력한 과목으로 바꿉니다. */
+export const joinSubjects = (chips: string[], other: string) =>
+  chips.map((subject) => (subject === '기타' ? other.trim() : subject));
+
+export function isValidOtherSubject(value: string) {
+  const length = value.trim().length;
+  return length >= 1 && length <= 20;
+}

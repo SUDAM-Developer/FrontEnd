@@ -7,6 +7,7 @@
 - `src/features/settings/apiData.ts`: 서버 응답을 화면 문구로 변환
 - `src/features/home/InstallSheet.tsx`: 홈 배너와 함께 쓰는 홈 화면 추가·알림 켜기 시트
 - `src/features/home/NotificationOffSheet.tsx`: 알림이 켜진 상태의 안내·알림 끄기 시트
+- `src/app/settings/profile.tsx`, `src/features/settings/ProfileEditScreen.tsx`: T-38 내 정보 관리
 - `src/features/settings/WithdrawalSheet.tsx`: 탈퇴 확인 시트
 - `src/components/Toast.tsx`: 화면 아래쪽 완료 안내. 기본 3초 뒤 사라진다.
 - `src/components/BottomSheet.tsx`: `feat/36-report-update`, `feat/43-student-list`와 같은 파일
@@ -19,6 +20,14 @@
 - 커리큘럼 이용권: 보유 수량과 만료일이 있으면 `~ M월 D일`, 요청 중이면 승인 대기, 아니면 없음
 - 구독: 요청 중이면 승인 대기, `NONE`이면 학생 1명 무료, 다음 결제일이 있으면 이용 중
 - 이용권 연장 가능 여부와 입금 내역은 응답에 없어 실제 화면에서는 줄을 표시하지 않는다.
+
+## 내 정보 관리 (T-38)
+
+- 프로필 카드의 [수정]으로 연다. 설정 조회의 이름·과목을 채우고 `PUT /api/v1/users/me/profile`로 저장한다.
+- 이름은 2~10자, 과목은 한 개 이상, 기타 과목은 1~20자. 너무 긴 값은 바로, 모자란 값은 입력을 마친 뒤 오류를 표시한다.
+- 기타를 막 골라 입력칸이 비어 있으면 [저장하기]는 켜져 있고, 누르면 저장하지 않고 오류를 표시한다.
+- 저장하면 설정으로 돌아가 토스트를 한 번 표시한다. 실패하면 입력을 유지하고 다시 시도할 수 있다. 뒤로 가기는 바꾼 내용을 버린다.
+- 토스트는 `src/features/settings/settingsNotice.ts`의 메모리 값으로 전달한다.
 
 ## 회원 탈퇴
 
@@ -40,4 +49,5 @@
 - `/dev/settings`: 알림 꺼짐. 홈 화면 알림 → 알림 허용하기를 누르면 켜짐으로 바뀌고 배너를 표시
 - 회원 탈퇴: 입금 확인 대기 1건. `state=on`은 2건, `state=empty`는 없음. `withdraw=error`는 탈퇴 실패
 - `state=on`: 알림 켜짐. 홈 화면 알림 → 알림 끄기를 누르면 꺼짐으로 바뀌고 토스트를 표시
+- `state=edit`: 내 정보 관리. `save=error`를 붙이면 저장 실패
 - `state=empty`: 현재 서버 기본값과 같은 상태

@@ -3,6 +3,8 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { CAN_PREVIEW } from '@/config/review';
 import { setLoginNotice } from '@/features/auth/loginNotice';
 import { usePushBanner } from '@/features/notifications/PushBannerProvider';
+import { ProfileEditScreen } from './ProfileEditScreen';
+import { settingsNotices } from './settingsNotice';
 import { SettingsScreen } from './SettingsScreen';
 import type { PendingPayment, SettingsView } from './types';
 
@@ -46,20 +48,42 @@ const pendingSamples: Record<string, PendingPayment[]> = {
 export function SettingsPreview() {
   const router = useRouter();
   const { show, dismiss } = usePushBanner();
-  const { state = 'off', withdraw } = useLocalSearchParams<{ state?: string; withdraw?: string }>();
+  const {
+    state = 'off',
+    withdraw,
+    save,
+  } = useLocalSearchParams<{ state?: string; withdraw?: string; save?: string }>();
   const data = states[state] ?? states.off;
+  const [profile, setProfile] = useState({ name: data.name, subjects: data.subjects });
+  const [editing, setEditing] = useState(state === 'edit');
   const [pushEnabled, setPushEnabled] = useState(data.pushEnabled);
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
   if (!CAN_PREVIEW) return <Redirect href="/home" />;
+  if (editing)
+    return (
+      <ProfileEditScreen
+        initialProfile={profile}
+        onBack={() => setEditing(false)}
+        onSave={async () => {
+          await new Promise((resolve) => setTimeout(resolve, 650));
+          if (save === 'error') throw new Error('Preview save failure');
+        }}
+        onSaved={(value) => {
+          setProfile(value);
+          setEditing(false);
+          setToast(settingsNotices.profileSaved);
+        }}
+      />
+    );
   return (
     <SettingsScreen
-      data={{ ...data, pushEnabled }}
+      data={{ ...data, ...profile, pushEnabled }}
       pendingPayments={{ status: 'ready', data: pendingSamples[state] ?? pendingSamples.off }}
       onBack={() => {
         if (router.canGoBack()) router.back();
       }}
-      onEditProfile={() => {}}
+      onEditProfile={() => setEditing(true)}
       onLogout={async () => {}}
       onDelete={async () => {
         await new Promise((resolve) => setTimeout(resolve, 650));
