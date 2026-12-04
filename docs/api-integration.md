@@ -19,6 +19,7 @@
 | 약관 동의             | POST /api/v1/users/me/terms-agreements            |
 | 프로필 등록·수정      | POST / PUT /api/v1/users/me/profile               |
 | 설정의 프로필 조회    | GET /api/v1/users/me/settings                     |
+| 학생 목록             | GET /api/v1/tutorings?status=ACTIVE               |
 | 로그아웃·회원 탈퇴    | POST /api/v1/auth/logout, DELETE /api/v1/users/me |
 
 앱의 기본 리포트·수입 경로는 검토 빌드에서도 실제 API만 사용합니다. 조회 실패를 예시 데이터나 빈 목록으로 바꾸지 않습니다. 설정 조회 응답의 부가 구독·이용권 필드는 기존 화면에 없는 항목이라 새 화면을 만들지 않았습니다.
@@ -67,8 +68,9 @@
 1. Swagger에서 ReportDeliveryListResponse.items가 약관 Item(code/agreedAt)을 참조하는 문제는 공개 백엔드 dev 브랜치의 실제 DTO로 확인했습니다. 목록은 reportId, tutoringId, studentName, settlementMonth(YearMonth), status, sentAt, viewedAt, createdAt입니다. 기간은 상세 API로 조회합니다. 목록 건수만큼 상세 요청이 추가되므로 목록 API에 기간을 포함하면 요청을 줄일 수 있습니다.
 2. 리포트 상세의 발송·열람 시각도 목록 응답을 함께 조회해 표시합니다. 시각이 null이면 미발송·미열람 상태로 표시합니다.
 3. 약관 원문 문서·URL은 Swagger에 없습니다. 동의 저장 API는 연결했으나 확정 문서는 별도로 연결해야 합니다.
-4. 홈·일정·학생·과외 생성·휴강·보강 조회/저장 API는 현재 명세에 없습니다. 기존 미연동 화면까지 실제 저장된 화면으로 취급하지 않습니다.
-5. 수업 기록 저장 API는 있으나 화면에 주입할 실제 tutoringId, scheduleId, originalDate, textbookId 및 수업 조회 경로가 없습니다. 임시 ID나 화면 문자열을 변환해 저장하지 않습니다.
+4. 학생 목록에서 저장해 둔 과외(승인 대기·승인 완료)를 조회하는 API가 없어 실제 화면에는 수업 중인 학생만 표시합니다. 자세한 내용은 docs/students.md에 있습니다.
+5. 홈·일정·과외 생성·휴강·보강 조회/저장 API는 현재 명세에 없습니다. 기존 미연동 화면까지 실제 저장된 화면으로 취급하지 않습니다.
+6. 수업 기록 저장 API는 있으나 화면에 주입할 실제 tutoringId, scheduleId, originalDate, textbookId 및 수업 조회 경로가 없습니다. 임시 ID나 화면 문자열을 변환해 저장하지 않습니다.
 
 ## 검증
 

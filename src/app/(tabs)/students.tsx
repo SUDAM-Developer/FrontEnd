@@ -1,4 +1,14 @@
-import PlaceholderScreen from '@/features/main/PlaceholderScreen';
+import { Tabs } from 'expo-router';
+import { StudentsScreen } from '@/features/students/StudentsScreen';
+import { loadStudents } from '@/features/students/apiData';
+import { useApiResource } from '@/hooks/useApiResource';
+
 export default function Screen() {
-  return <PlaceholderScreen title="학생" />;
+  const { state, retry } = useApiResource(loadStudents);
+  return (
+    <>
+      <Tabs.Screen options={{ headerShown: false }} />
+      <StudentsScreen state={state} onRetry={retry} />
+    </>
+  );
 }
