@@ -84,6 +84,7 @@ export function SettingsPreview() {
         if (router.canGoBack()) router.back();
       }}
       onEditProfile={() => setEditing(true)}
+      onOpenSentRecords={() => router.push('/dev/sent-records')}
       onLogout={async () => {}}
       onDelete={async () => {
         await new Promise((resolve) => setTimeout(resolve, 650));

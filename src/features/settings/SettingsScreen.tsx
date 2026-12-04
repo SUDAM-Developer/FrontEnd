@@ -25,6 +25,7 @@ type SettingsScreenProps = {
   onEditProfile: () => void;
   onLogout: () => Promise<void>;
   onDelete: () => Promise<void>;
+  onOpenSentRecords: () => void;
   /** 알림 등록이 연결되기 전에는 전달하지 않습니다. 없으면 시트가 준비 중 안내를 표시합니다. */
   onAllowNotification?: () => void;
   /** 알림 해제가 연결되기 전에는 전달하지 않습니다. */
@@ -47,6 +48,7 @@ export function SettingsScreen({
   onEditProfile,
   onLogout,
   onDelete,
+  onOpenSentRecords,
   onAllowNotification,
   onTurnOffNotification,
   toast,
@@ -134,9 +136,9 @@ export function SettingsScreen({
             />
             <SettingsRow
               label="발송 기록"
-              value={`${data.sentCount}건`}
+              value={data.sentCount === undefined ? '보기' : `${data.sentCount}건`}
               valueTone="brand"
-              onPress={() => notReady('발송 기록')}
+              onPress={onOpenSentRecords}
             />
           </SettingsSection>
 

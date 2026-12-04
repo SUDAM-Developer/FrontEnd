@@ -6,7 +6,7 @@ import { ApiState } from '@/components/ApiState';
 import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
 import { setLoginNotice } from '@/features/auth/loginNotice';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
-import { loadPendingPayments, toSettingsView } from '@/features/settings/apiData';
+import { loadPendingPayments, loadSentRecords, toSettingsView } from '@/features/settings/apiData';
 import { takeSettingsNotice } from '@/features/settings/settingsNotice';
 import { useApiResource } from '@/hooks/useApiResource';
 
@@ -14,11 +14,17 @@ export default function Screen() {
   const router = useRouter();
   const { state, retry } = useApiResource(getSettings);
   const { state: pendingPayments } = useApiResource(loadPendingPayments);
+  const { state: sentRecords } = useApiResource(loadSentRecords);
   const { setAgreed, setName, setSelected, setProfile } = useOnboarding();
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
   const response = state.status === 'ready' ? state.data : null;
   const data = useMemo(() => response && toSettingsView(response), [response]);
+  // 설정 응답의 sentCount는 아직 항상 0이라 발송 기록에서 직접 셉니다.
+  const sentCount =
+    sentRecords.status === 'ready'
+      ? sentRecords.data.filter(({ status }) => status === 'sent' || status === 'viewed').length
+      : undefined;
 
   useFocusEffect(
     useCallback(() => {
@@ -51,13 +57,14 @@ export default function Screen() {
 
   return (
     <SettingsScreen
-      data={data}
+      data={{ ...data, sentCount }}
       pendingPayments={pendingPayments}
       onBack={() => {
         if (router.canGoBack()) router.back();
         else router.replace('/home');
       }}
       onEditProfile={() => router.push('/settings/profile')}
+      onOpenSentRecords={() => router.push('/settings/sent-records')}
       toast={toast}
       onToastHide={hideToast}
       onLogout={() => leave(logout)}
