@@ -5,19 +5,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Toast } from '@/components/Toast';
 import { InstallSheet } from '@/features/home/InstallSheet';
 import { NotificationOffSheet } from '@/features/home/NotificationOffSheet';
+import type { Resource } from '@/hooks/useApiResource';
 import { primitive, semantic } from '@/styles/colors';
 import { gap, grid, lineWeight, padding, radius } from '@/styles/measurement';
 import { typography } from '@/styles/typography';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import { SettingsDialog } from './SettingsDialog';
 import { SettingsRow, SettingsSection } from './SettingsRow';
-import type { SettingsView } from './types';
+import type { PendingPayment, SettingsView } from './types';
+import { WithdrawalSheet } from './WithdrawalSheet';
 
 const introductionAction = { none: '만들기', open: '다시 보기', unknown: '보기' };
 const introductionLabel = { none: '없음', open: '열림', unknown: '-' };
 
 type SettingsScreenProps = {
   data: SettingsView;
+  pendingPayments: Resource<PendingPayment[]>;
   onBack: () => void;
   onEditProfile: () => void;
   onLogout: () => Promise<void>;
@@ -39,6 +42,7 @@ type Dialog = { title: string; body: string; onConfirm?: () => Promise<void> };
 
 export function SettingsScreen({
   data,
+  pendingPayments,
   onBack,
   onEditProfile,
   onLogout,
@@ -50,6 +54,7 @@ export function SettingsScreen({
 }: SettingsScreenProps) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notificationSheet, setNotificationSheet] = useState<'on' | 'off' | null>(null);
+  const [withdrawing, setWithdrawing] = useState(false);
   const closeNotificationSheet = () => setNotificationSheet(null);
   const notReady = (title: string) =>
     setDialog({ title, body: '아직 준비 중이에요. 이용할 수 있게 되면 안내해 드릴게요.' });
@@ -146,16 +151,7 @@ export function SettingsScreen({
                 })
               }
             />
-            <SettingsRow
-              label="회원 탈퇴"
-              onPress={() =>
-                setDialog({
-                  title: '회원 탈퇴',
-                  body: '계정을 탈퇴할까요? 탈퇴하면 계정 정보가 삭제됩니다.',
-                  onConfirm: onDelete,
-                })
-              }
-            />
+            <SettingsRow label="회원 탈퇴" onPress={() => setWithdrawing(true)} />
           </SettingsSection>
           <Text style={s.footnote}>탈퇴하면 학부모 · 학생 연락처는 바로 삭제돼요.</Text>
         </ScrollView>
@@ -166,6 +162,13 @@ export function SettingsScreen({
       )}
       {notificationSheet === 'off' && (
         <NotificationOffSheet onClose={closeNotificationSheet} onTurnOff={onTurnOffNotification} />
+      )}
+      {withdrawing && (
+        <WithdrawalSheet
+          pendingPayments={pendingPayments}
+          onClose={() => setWithdrawing(false)}
+          onWithdraw={onDelete}
+        />
       )}
       {dialog && <SettingsDialog {...dialog} onClose={() => setDialog(null)} />}
     </SafeAreaView>

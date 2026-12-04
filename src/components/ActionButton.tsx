@@ -3,7 +3,7 @@ import loadingDotsBlueImage from '../../assets/images/loadingbtn_blue.svg';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import type { PressableProps } from 'react-native';
 import { Image } from 'expo-image';
-import { semantic } from '@/styles/colors';
+import { primitive, semantic } from '@/styles/colors';
 import { padding, radius } from '@/styles/measurement';
 import { fontSize, fontWeight, letterSpacing, lineHeight } from '@/styles/typography';
 
@@ -14,8 +14,8 @@ const unconfirmed = {
 };
 
 export type ActionButtonSize = 'L' | 'M' | 'S';
-/** primary: 파란 채움, secondary: 연한 배경, neutral: 회색 취소, text: 배경 없는 링크 */
-export type ActionButtonVariant = 'primary' | 'secondary' | 'neutral' | 'text';
+/** primary: 파란 채움, secondary: 연한 배경, neutral: 회색 취소, text: 배경 없는 링크, danger: 되돌릴 수 없는 동작 */
+export type ActionButtonVariant = 'primary' | 'secondary' | 'neutral' | 'text' | 'danger';
 
 export type ActionButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   label: string;
@@ -59,6 +59,15 @@ const variants = {
     text: semantic.text.brand.assistive,
     disabledText: semantic.text.default.weak,
     dots: loadingDotsBlueImage,
+  },
+  danger: {
+    background: primitive.red[250],
+    pressedBackground: primitive.red[300],
+    loadingBackground: primitive.red[250],
+    disabledBackground: semantic.action.disabled,
+    text: semantic.text.default.inverse,
+    disabledText: semantic.text.default.weak,
+    dots: loadingDotsImage,
   },
   secondary: {
     background: semantic.surface.default,

@@ -8,7 +8,7 @@ import { reissueAccessToken, setAccessToken } from '@/apis/client';
 import { Loading } from '@/components/Loading';
 import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
 import { semantic } from '@/styles/colors';
-import { flagLoginFailure } from './loginNotice';
+import { setLoginNotice } from './loginNotice';
 
 /** 주소 # 뒤의 값을 읽습니다. 웹에서만 의미가 있습니다. */
 function readHashParams() {
@@ -45,7 +45,7 @@ export function LoginSuccess() {
       router.replace(destination(me));
     })().catch(() => {
       if (controller.signal.aborted) return;
-      flagLoginFailure();
+      setLoginNotice('failed');
       router.replace('/login');
     });
 
@@ -65,7 +65,7 @@ export function LoginFailure() {
 
   useEffect(() => {
     // 서버가 #code=AUTH401_2 처럼 실패 사유를 보내지만, 화면 안내는 하나로 같습니다.
-    flagLoginFailure();
+    setLoginNotice('failed');
     router.replace('/login');
   }, [router]);
 

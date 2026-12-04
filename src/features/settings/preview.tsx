@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { CAN_PREVIEW } from '@/config/review';
+import { setLoginNotice } from '@/features/auth/loginNotice';
 import { usePushBanner } from '@/features/notifications/PushBannerProvider';
 import { SettingsScreen } from './SettingsScreen';
-import type { SettingsView } from './types';
+import type { PendingPayment, SettingsView } from './types';
 
 const sample: SettingsView = {
   name: '한서윤',
@@ -32,11 +33,20 @@ const states: Record<string, SettingsView> = {
   },
 };
 
+const pendingSamples: Record<string, PendingPayment[]> = {
+  off: [{ studentName: '윤서아', amount: 360000 }],
+  on: [
+    { studentName: '윤서아', amount: 360000 },
+    { studentName: '김민준', amount: 240000 },
+  ],
+  empty: [],
+};
+
 /** 시안 확인용. 로그아웃·탈퇴·알림 권한을 실제로 처리하지 않습니다. */
 export function SettingsPreview() {
   const router = useRouter();
   const { show, dismiss } = usePushBanner();
-  const { state = 'off' } = useLocalSearchParams<{ state?: string }>();
+  const { state = 'off', withdraw } = useLocalSearchParams<{ state?: string; withdraw?: string }>();
   const data = states[state] ?? states.off;
   const [pushEnabled, setPushEnabled] = useState(data.pushEnabled);
   const [toast, setToast] = useState<string | null>(null);
@@ -45,12 +55,18 @@ export function SettingsPreview() {
   return (
     <SettingsScreen
       data={{ ...data, pushEnabled }}
+      pendingPayments={{ status: 'ready', data: pendingSamples[state] ?? pendingSamples.off }}
       onBack={() => {
         if (router.canGoBack()) router.back();
       }}
       onEditProfile={() => {}}
       onLogout={async () => {}}
-      onDelete={async () => {}}
+      onDelete={async () => {
+        await new Promise((resolve) => setTimeout(resolve, 650));
+        if (withdraw === 'error') throw new Error('Preview withdrawal failure');
+        setLoginNotice('withdrawn');
+        router.replace('/dev/login');
+      }}
       onAllowNotification={() => {
         setPushEnabled(true);
         setToast(null);
