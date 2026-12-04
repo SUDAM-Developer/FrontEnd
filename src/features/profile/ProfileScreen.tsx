@@ -19,30 +19,23 @@ import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
 import { semantic } from '@/styles/colors';
 import { gap, grid, lineWeight, padding } from '@/styles/measurement';
 import { typography } from '@/styles/typography';
-import { isValidProfileName, profileSubjects } from './profile';
+import {
+  isValidOtherSubject,
+  isValidProfileName,
+  joinSubjects,
+  profileSubjects,
+  splitSubjects,
+} from './profile';
 import type { ProfileValue, SaveProfile } from './profile';
 
-type Props = { onSave?: SaveProfile; initialProfile?: ProfileValue; editingProfile?: boolean };
-export default function ProfileScreen({ onSave, initialProfile, editingProfile }: Props) {
+type Props = { onSave?: SaveProfile; initialProfile?: ProfileValue };
+export default function ProfileScreen({ onSave, initialProfile }: Props) {
   const router = useRouter();
-  const {
-    name,
-    setName,
-    selected,
-    setSelected,
-    setProfile,
-    editing: contextEditing,
-  } = useOnboarding();
-  const editing = editingProfile ?? contextEditing;
+  const { name, setName, selected, setSelected, setProfile } = useOnboarding();
   const [draftName, setDraftName] = useState(initialProfile?.name ?? name);
-  const initialSubjects = initialProfile?.subjects ?? selected;
-  const isPreset = (subject: string) => profileSubjects.some((preset) => preset === subject);
-  const [draftSubjects, setDraftSubjects] = useState(
-    Array.from(new Set(initialSubjects.map((subject) => (isPreset(subject) ? subject : '기타')))),
-  );
-  const [otherSubject, setOtherSubject] = useState(
-    initialSubjects.filter((subject) => !isPreset(subject)).join(', '),
-  );
+  const initialSubjects = splitSubjects(initialProfile?.subjects ?? selected);
+  const [draftSubjects, setDraftSubjects] = useState(initialSubjects.chips);
+  const [otherSubject, setOtherSubject] = useState(initialSubjects.other);
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -54,8 +47,7 @@ export default function ProfileScreen({ onSave, initialProfile, editingProfile }
   const canSubmit =
     validName &&
     draftSubjects.length > 0 &&
-    (!draftSubjects.includes('기타') ||
-      (otherSubject.trim().length > 0 && otherSubject.trim().length <= 20));
+    (!draftSubjects.includes('기타') || isValidOtherSubject(otherSubject));
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -73,9 +65,7 @@ export default function ProfileScreen({ onSave, initialProfile, editingProfile }
     controller.current = request;
     const value = {
       name: draftName.trim(),
-      subjects: draftSubjects.map((subject) =>
-        subject === '기타' ? otherSubject.trim() : subject,
-      ),
+      subjects: joinSubjects(draftSubjects, otherSubject),
     };
     try {
       if (onSave) {
@@ -87,13 +77,8 @@ export default function ProfileScreen({ onSave, initialProfile, editingProfile }
       setName(value.name);
       setSelected(value.subjects);
       setProfile(value);
-      if (editing) {
-        if (router.canGoBack()) router.back();
-        else router.replace('/settings');
-      } else {
-        if (router.canDismiss()) router.dismissAll();
-        router.replace('/tutoring/operation');
-      }
+      if (router.canDismiss()) router.dismissAll();
+      router.replace('/tutoring/operation');
     } catch {
       if (mounted.current && !request.signal.aborted) setFailed(true);
     } finally {
@@ -112,7 +97,7 @@ export default function ProfileScreen({ onSave, initialProfile, editingProfile }
       ),
     );
     if (router.canGoBack()) router.back();
-    else router.replace(editing ? '/settings' : '/terms');
+    else router.replace('/terms');
   }
 
   return (
@@ -204,7 +189,7 @@ export default function ProfileScreen({ onSave, initialProfile, editingProfile }
             </View>
           )}
           <ActionButton
-            label={editing ? '저장' : '완료'}
+            label="완료"
             disabled={!canSubmit}
             loading={saving}
             onPress={() => void submit()}

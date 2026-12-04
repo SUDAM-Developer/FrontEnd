@@ -2,20 +2,25 @@ import gradientImage from '../../../assets/images/login-gradient.svg';
 import kakaoSymbol from '../../../assets/images/kakao-symbol.svg';
 import logoSymbol from '../../../assets/images/login-logo-symbol.svg';
 import sudamWordmark from '../../../assets/images/login-sudam.svg';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { KAKAO_LOGIN_URL } from '@/apis/auth';
 import { Loading } from '@/components/Loading';
+import { Toast } from '@/components/Toast';
 import { semantic } from '@/styles/colors';
 import { gap, grid, padding, radius } from '@/styles/measurement';
 import { typography } from '@/styles/typography';
-import { clearLoginFailure, peekLoginFailure } from './loginNotice';
+import { clearLoginNotice, peekLoginNotice } from './loginNotice';
 
 /** 카카오 로그인 디자인 가이드의 브랜드 색입니다. 서비스 토큰이 아니라 고정값으로 둡니다. */
 const KAKAO_YELLOW = '#FEE500';
+
+// 좁은 화면에서 "요"만 다음 줄로 떨어지지 않도록 마지막 단어를 붙여 둡니다.
+const WITHDRAWN_MESSAGE =
+  '탈퇴했어요 · 계정과 기록, 학부모 · 학생 연락처를 삭\u2060제\u2060했\u2060어\u2060요';
 
 /**
  * 시안(390×844, 상태 표시줄 56 제외)의 세로 여백 비율입니다.
@@ -47,14 +52,16 @@ type Props = {
 export default function LoginScreen({ onLogin = startKakaoLogin }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(peekLoginFailure);
+  const [failed, setFailed] = useState(() => peekLoginNotice() === 'failed');
+  const [withdrawn, setWithdrawn] = useState(() => peekLoginNotice() === 'withdrawn');
+  const hideWithdrawn = useCallback(() => setWithdrawn(false), []);
   const inFlight = useRef(false);
   const mounted = useRef(true);
   const controller = useRef<AbortController | null>(null);
 
   useEffect(() => {
     mounted.current = true;
-    clearLoginFailure();
+    clearLoginNotice();
     // 카카오 화면에서 뒤로 가기로 돌아오면 브라우저가 이전 상태(로딩 중)를 그대로 복원하므로 풀어 줍니다.
     const restore = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
@@ -73,6 +80,7 @@ export default function LoginScreen({ onLogin = startKakaoLogin }: Props) {
     if (inFlight.current) return;
     inFlight.current = true;
     setFailed(false);
+    setWithdrawn(false);
     const request = new AbortController();
     controller.current = request;
     try {
@@ -115,6 +123,14 @@ export default function LoginScreen({ onLogin = startKakaoLogin }: Props) {
             <View style={[s.spacer, { flexGrow: SPACE.bottom }]} />
           </ScrollView>
           <View style={s.footer}>
+            {withdrawn && (
+              <Toast
+                tone="dark"
+                message={WITHDRAWN_MESSAGE}
+                onHide={hideWithdrawn}
+                style={s.withdrawn}
+              />
+            )}
             <Pressable
               role="button"
               accessibilityLabel="카카오로 시작하기"
@@ -185,6 +201,8 @@ const s = StyleSheet.create({
     paddingBottom: padding[20],
     gap: gap[12],
   },
+  // 시안의 토스트는 버튼보다 36 위에 있습니다. (버튼 영역의 위 여백 20 포함)
+  withdrawn: { bottom: '100%', marginBottom: gap[16] },
   kakao: {
     width: '100%',
     maxWidth: 334,

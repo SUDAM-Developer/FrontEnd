@@ -1,17 +1,19 @@
 /**
- * 로그인 실패를 로그인 화면에 한 번만 알리기 위한 메모리 값입니다.
+ * 로그인 화면에 한 번만 알릴 내용을 담는 메모리 값입니다.
  * 주소(?error=)에 싣지 않으므로 새로고침하면 안내가 다시 뜨지 않습니다.
  */
-let pendingFailure = false;
+export type LoginNotice = 'failed' | 'withdrawn';
 
-export function flagLoginFailure() {
-  pendingFailure = true;
+let pendingNotice: LoginNotice | null = null;
+
+export function setLoginNotice(notice: LoginNotice) {
+  pendingNotice = notice;
 }
 
-export function peekLoginFailure() {
-  return pendingFailure;
+export function peekLoginNotice() {
+  return pendingNotice;
 }
 
-export function clearLoginFailure() {
-  pendingFailure = false;
+export function clearLoginNotice() {
+  pendingNotice = null;
 }

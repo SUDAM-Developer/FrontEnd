@@ -111,15 +111,19 @@ export type ApiProfile = { name: string; subjects: ApiSubjectItem[] };
 
 export type ApiAccount = { provider: 'KAKAO' };
 
-export type ApiIntro = { status: string; unlockedAt: string };
+export type ApiIntro = { status: string; unlockedAt: string | null };
 
 export type ApiCurriculumPass = {
   availableCount: number;
-  nearestExpiresAt: string;
+  nearestExpiresAt: string | null;
   hasPendingRequest: boolean;
 };
 
-export type ApiSubscription = { status: string; nextBillingOn: string; hasPendingRequest: boolean };
+export type ApiSubscription = {
+  status: string;
+  nextBillingOn: string | null;
+  hasPendingRequest: boolean;
+};
 
 export type ApiNotification = { sentCount: number; pushEnabled: boolean };
 
