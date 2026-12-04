@@ -151,3 +151,19 @@ export type ApiReportDeliveryItem = {
   viewedAt: string | null;
   createdAt: string;
 };
+
+/** BackEnd dev의 TutoringListResponse.Item에서 확인한 학생 카드 응답입니다. */
+export type ApiTutoringItem = {
+  tutoringId: number;
+  studentName: string;
+  subjectName: string;
+  gradeLevel: number;
+  gradeLabel: string;
+  status: 'ACTIVE' | 'ENDED';
+  /** dayOfWeek: 1(월)~7(일), 시각은 HH:mm */
+  schedules: { dayOfWeek: number; startTime: string; endTime: string }[];
+  cycle: { cycleNo: number; recognizedCount: number; settlementSessionCount: number };
+  parentStatus: 'ACCEPTED' | 'PENDING';
+};
+
+export type ApiTutoringListResponse = { activeCount: number; items: ApiTutoringItem[] };
