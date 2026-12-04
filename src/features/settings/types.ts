@@ -1,0 +1,16 @@
+export type IntroductionStatus = 'none' | 'open' | 'unknown';
+
+/** 설정 화면 표시 모델. 값이 없는 선택 항목은 줄 자체를 표시하지 않습니다. */
+export type SettingsView = {
+  name: string;
+  subjects: string[];
+  introduction: IntroductionStatus;
+  curriculum: { label: string; active: boolean };
+  /** 이용권 1개월 연장을 아직 쓰지 않은 경우에만 true */
+  canExtendCurriculum?: boolean;
+  subscriptionLabel: string;
+  /** 입금 요청이 있을 때만 표시합니다. */
+  depositLabel?: string;
+  pushEnabled: boolean;
+  sentCount: number;
+};

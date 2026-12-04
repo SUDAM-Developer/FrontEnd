@@ -1,0 +1,72 @@
+import { useCallback, useState } from 'react';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { CAN_PREVIEW } from '@/config/review';
+import { usePushBanner } from '@/features/notifications/PushBannerProvider';
+import { SettingsScreen } from './SettingsScreen';
+import type { SettingsView } from './types';
+
+const sample: SettingsView = {
+  name: '한서윤',
+  subjects: ['영어'],
+  introduction: 'open',
+  curriculum: { label: '~ 10월 10일', active: true },
+  canExtendCurriculum: true,
+  subscriptionLabel: '학생 1명 무료',
+  depositLabel: '소개서 전문 + 커리큘럼 승인',
+  pushEnabled: false,
+  sentCount: 12,
+};
+
+const states: Record<string, SettingsView> = {
+  off: sample,
+  on: { ...sample, pushEnabled: true },
+  /** 현재 서버가 내려주는 기본값과 같은 상태 */
+  empty: {
+    name: '한서윤',
+    subjects: ['영어'],
+    introduction: 'none',
+    curriculum: { label: '없음', active: false },
+    subscriptionLabel: '학생 1명 무료',
+    pushEnabled: false,
+    sentCount: 0,
+  },
+};
+
+/** 시안 확인용. 로그아웃·탈퇴·알림 권한을 실제로 처리하지 않습니다. */
+export function SettingsPreview() {
+  const router = useRouter();
+  const { show, dismiss } = usePushBanner();
+  const { state = 'off' } = useLocalSearchParams<{ state?: string }>();
+  const data = states[state] ?? states.off;
+  const [pushEnabled, setPushEnabled] = useState(data.pushEnabled);
+  const [toast, setToast] = useState<string | null>(null);
+  const hideToast = useCallback(() => setToast(null), []);
+  if (!CAN_PREVIEW) return <Redirect href="/home" />;
+  return (
+    <SettingsScreen
+      data={{ ...data, pushEnabled }}
+      onBack={() => {
+        if (router.canGoBack()) router.back();
+      }}
+      onEditProfile={() => {}}
+      onLogout={async () => {}}
+      onDelete={async () => {}}
+      onAllowNotification={() => {
+        setPushEnabled(true);
+        setToast(null);
+        show({
+          id: 'notification-enabled',
+          title: '알림을 켰어요',
+          message: '수업이 끝나는 시각에 기록 알림이 와요',
+        });
+      }}
+      onTurnOffNotification={() => {
+        dismiss('notification-enabled');
+        setPushEnabled(false);
+        setToast('알림을 껐어요');
+      }}
+      toast={toast}
+      onToastHide={hideToast}
+    />
+  );
+}

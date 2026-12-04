@@ -18,10 +18,10 @@
 | 전액·일부 입금 확인   | POST /api/v1/invoices/{invoiceId}/payments        |
 | 약관 동의             | POST /api/v1/users/me/terms-agreements            |
 | 프로필 등록·수정      | POST / PUT /api/v1/users/me/profile               |
-| 설정의 프로필 조회    | GET /api/v1/users/me/settings                     |
+| 설정 조회             | GET /api/v1/users/me/settings                     |
 | 로그아웃·회원 탈퇴    | POST /api/v1/auth/logout, DELETE /api/v1/users/me |
 
-앱의 기본 리포트·수입 경로는 검토 빌드에서도 실제 API만 사용합니다. 조회 실패를 예시 데이터나 빈 목록으로 바꾸지 않습니다. 설정 조회 응답의 부가 구독·이용권 필드는 기존 화면에 없는 항목이라 새 화면을 만들지 않았습니다.
+앱의 기본 리포트·수입 경로는 검토 빌드에서도 실제 API만 사용합니다. 조회 실패를 예시 데이터나 빈 목록으로 바꾸지 않습니다. 설정 화면의 이용권·구독·알림 표시 기준은 `docs/settings.md`를 따릅니다.
 
 ## 인증
 

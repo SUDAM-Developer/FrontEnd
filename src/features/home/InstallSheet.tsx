@@ -1,108 +1,117 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
-import { primitive } from '@/styles/colors';
-export function InstallSheet({ onClose }: { onClose: () => void }) {
+import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
+import { semantic } from '@/styles/colors';
+import { gap, lineWeight, padding } from '@/styles/measurement';
+import { typography } from '@/styles/typography';
+import kebabImage from '../../../assets/images/kebab_16.svg';
+import shareImage from '../../../assets/images/share_16.svg';
+import { sheetStyles } from './notificationSheetStyles';
+
+const instructions = [
+  { browser: '아이폰 Safari', icon: shareImage, direction: '공유 버튼 → 홈 화면에 추가' },
+  { browser: '안드로이드 Chrome', icon: kebabImage, direction: '더보기 버튼 → 홈 화면에 추가' },
+];
+
+type InstallSheetProps = {
+  onClose: () => void;
+  /** 알림 등록 동작. 시트가 닫힌 뒤 호출하며, 없으면 준비 중 안내를 표시합니다. */
+  onAllow?: () => void;
+};
+
+/** 홈 배너와 설정의 홈 화면 알림에서 함께 사용하는 안내 시트입니다. */
+export function InstallSheet({ onClose, onAllow }: InstallSheetProps) {
   const insets = useSafeAreaInsets();
+  const sheet = useBottomSheet();
   const [notice, setNotice] = useState(false);
+
+  function allow() {
+    if (!onAllow) {
+      setNotice(true);
+      return;
+    }
+    sheet.close(() => {
+      onClose();
+      onAllow();
+    });
+  }
+
   return (
-    <Modal transparent visible animationType="slide" onRequestClose={onClose}>
-      <View style={s.overlay}>
-        <Pressable
-          role="button"
-          accessibilityLabel="홈 화면 추가 안내 닫기"
-          style={StyleSheet.absoluteFill}
-          onPress={onClose}
-        />
-        <View
-          accessibilityViewIsModal
-          style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 24) }]}
-        >
-          <View style={s.handle} />
-          <ScrollView contentContainerStyle={s.content} bounces={false}>
-            <Text role="heading" style={s.title}>
-              홈 화면 수담 추가하기
+    <BottomSheet
+      sheet={sheet}
+      accessibilityLabel="홈 화면에 수담 추가하기"
+      dismissLabel="홈 화면 추가 안내 닫기"
+      onDismiss={() => sheet.close(onClose)}
+      style={sheetStyles.sheet}
+    >
+      <View style={sheetStyles.handle} />
+      <ScrollView bounces={false}>
+        <View style={sheetStyles.content}>
+          <View style={sheetStyles.text}>
+            <Text role="heading" style={sheetStyles.title}>
+              홈 화면에 수담 추가하기
             </Text>
-            <Text style={s.description}>
+            <Text style={sheetStyles.description}>
               앱처럼 열리고 알림을 받을 수 있어요. 아이폰은 홈 화면에 추가해야 알림이 와요.(iOS 16.4
               이상)
             </Text>
-            <View style={s.instructions}>
-              <View style={s.instructionRow}>
-                <Text style={s.browser}>아이폰 Safari</Text>
-                <Text style={s.direction}>공유 버튼 → 홈 화면에 추가</Text>
+          </View>
+          <View style={s.instructions}>
+            {instructions.map(({ browser, icon, direction }, index) => (
+              <View key={browser} style={[s.instructionRow, index > 0 && s.divider]}>
+                <Text style={s.browser}>{browser}</Text>
+                <View style={s.direction}>
+                  <Image source={icon} style={s.icon} accessible={false} />
+                  <Text style={s.directionText}>{direction}</Text>
+                </View>
               </View>
-              <View style={[s.instructionRow, s.divider]}>
-                <Text style={s.browser}>안드로이드 Chrome</Text>
-                <Text style={s.direction}>⋮ 더보기 버튼 → 홈 화면에 추가</Text>
-              </View>
-            </View>
-            <Text style={s.hint}>추가한 뒤 알림 허용하기 버튼을 누르세요</Text>
-            {notice && (
-              <Text role="alert" accessibilityLiveRegion="polite" style={s.notice}>
-                알림 설정을 준비 중이에요. 이용 가능해지면 안내해 드릴게요.
-              </Text>
-            )}
-            <ActionButton label="알림 허용하기" onPress={() => setNotice(true)} />
-            <View style={s.later}>
-              <ActionButton label="나중에" variant="secondary" onPress={onClose} />
-            </View>
-          </ScrollView>
+            ))}
+          </View>
         </View>
-      </View>
-    </Modal>
+        <View
+          style={[sheetStyles.footer, { paddingBottom: Math.max(insets.bottom, 26) + padding[20] }]}
+        >
+          <Text style={s.hint}>추가한 뒤 알림 허용하기 버튼을 누르세요</Text>
+          {notice && (
+            <Text role="alert" accessibilityLiveRegion="polite" style={sheetStyles.notice}>
+              알림 설정을 준비 중이에요. 이용 가능해지면 안내해 드릴게요.
+            </Text>
+          )}
+          <ActionButton label="알림 허용하기" onPress={allow} />
+          <ActionButton label="나중에" variant="secondary" onPress={() => sheet.close(onClose)} />
+        </View>
+      </ScrollView>
+    </BottomSheet>
   );
 }
-const { gray, blue } = primitive;
+
 const s = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: '#0f111773',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
+  instructions: {
+    backgroundColor: semantic.surface.default,
+    paddingHorizontal: padding[12],
+    paddingVertical: padding[4],
   },
-  sheet: {
-    width: '100%',
-    maxWidth: 390,
-    maxHeight: '90%',
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-    backgroundColor: gray[0],
-  },
-  handle: {
-    width: 56,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: gray[100],
-    alignSelf: 'center',
-    marginTop: 12,
-    marginBottom: 24,
-  },
-  content: { paddingHorizontal: 24 },
-  title: { fontSize: 18, lineHeight: 26, fontWeight: '700', color: gray[650] },
-  description: { fontSize: 13, lineHeight: 18, color: gray[350], marginTop: 8 },
-  instructions: { backgroundColor: gray[50], marginTop: 16, paddingHorizontal: 12 },
   instructionRow: {
-    minHeight: 54,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
-    flexWrap: 'wrap',
-    paddingVertical: 12,
+    columnGap: gap[8],
+    rowGap: gap[4],
+    paddingVertical: padding[16],
   },
-  divider: { borderTopWidth: 1, borderTopColor: gray[100] },
-  browser: { fontSize: 13, lineHeight: 18, color: gray[650] },
-  direction: { fontSize: 12, lineHeight: 18, color: gray[600] },
+  divider: { borderTopWidth: lineWeight.regular, borderTopColor: semantic.border.default },
+  browser: { ...typography.body[4].medium, color: semantic.text.default.strong },
+  direction: { flexDirection: 'row', alignItems: 'center', gap: gap[2] },
+  icon: { width: 16, height: 16 },
+  directionText: { ...typography.body[4].medium, color: semantic.text.default.normal },
   hint: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: gray[350],
+    ...typography.caption[1].medium,
+    lineHeight: 16,
+    color: semantic.text.default.weak,
     textAlign: 'center',
-    marginTop: 32,
-    marginBottom: 8,
   },
-  notice: { fontSize: 12, lineHeight: 18, color: blue[550], marginBottom: 12 },
-  later: { marginTop: 8 },
 });
