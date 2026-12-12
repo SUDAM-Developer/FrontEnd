@@ -1,3 +1,4 @@
+import { ThumbnailCard, thumbnailCardTypes } from '@/components/ThumbnailCard';
 import { AppGraphic, appGraphicNames } from '@/components/AppGraphic';
 import {
   NotificationThumbnail,
@@ -65,6 +66,13 @@ export default function ComponentsPreview() {
           </Pressable>
         ))}
       </View>
+      <Text style={s.title}>카카오 공유 썸네일 카드</Text>
+      {thumbnailCardTypes.map((type) => (
+        <View key={type} style={{ gap: 8 }}>
+          <Text>{type}</Text>
+          <ThumbnailCard type={type} />
+        </View>
+      ))}
       <Text style={s.title}>TextInput</Text>
       <TextInput
         value={empty}
