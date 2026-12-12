@@ -40,6 +40,7 @@ type RequestOptions = {
   /** false면 Authorization 헤더를 붙이지 않고, 401이어도 토큰을 재발급하지 않습니다. */
   auth?: boolean;
   idempotencyKey?: string;
+  credentials?: 'include' | 'omit';
 };
 
 async function send<T>(path: string, options: RequestOptions): Promise<T> {
@@ -55,7 +56,7 @@ async function send<T>(path: string, options: RequestOptions): Promise<T> {
     body: body === undefined ? undefined : JSON.stringify(body),
     signal,
     // 리프레시 토큰 쿠키를 주고받습니다.
-    credentials: 'include',
+    credentials: options.credentials ?? 'include',
   });
 
   if (response.status === 204 && response.ok) return undefined as T;
