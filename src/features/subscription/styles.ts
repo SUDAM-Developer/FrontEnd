@@ -1,0 +1,55 @@
+import { StyleSheet } from 'react-native';
+import { primitive } from '@/styles/colors';
+const { gray, blue } = primitive;
+export const s = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    backgroundColor: '#0F11174D',
+  },
+  sheet: {
+    width: '100%',
+    maxWidth: 390,
+    height: 570,
+    maxHeight: '90%',
+    backgroundColor: gray[0],
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+  },
+  handle: {
+    width: 56,
+    height: 4,
+    backgroundColor: gray[100],
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginTop: 12,
+    marginBottom: 24,
+  },
+  content: { paddingHorizontal: 24, paddingBottom: 8 },
+  title: { fontSize: 18, lineHeight: 26, fontWeight: '700', color: gray[650] },
+  description: { fontSize: 13, lineHeight: 18, color: gray[350], marginTop: 8 },
+  card: { backgroundColor: gray[50], marginTop: 16, paddingHorizontal: 12 },
+  row: {
+    minHeight: 50,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  border: { borderTopWidth: 1, borderTopColor: gray[100] },
+  label: { fontSize: 13, lineHeight: 20, color: gray[650], fontWeight: '500' },
+  price: { fontSize: 14, lineHeight: 20, color: blue[500], fontWeight: '600' },
+  value: { flex: 1, textAlign: 'right', fontSize: 13, lineHeight: 20, color: gray[600] },
+  notice: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 3,
+    backgroundColor: blue[50],
+    marginTop: 16,
+  },
+  noticeText: { fontSize: 12, lineHeight: 16, color: blue[400] },
+  footer: { paddingHorizontal: 24, paddingTop: 24, gap: 8 },
+  error: { fontSize: 12, lineHeight: 18, color: '#D94400' },
+});
