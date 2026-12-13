@@ -36,7 +36,7 @@ export async function answerParentMakeup(
       ? { choice: answer.choice }
       : { choice: answer.choice, candidateIndex: answer.candidateIndex };
   const result = parseParentMakeup(
-    await request<unknown>(path(token, id), {
+    await request<unknown>(`${path(token, id)}/answer`, {
       method: 'PUT',
       body,
       auth: false,
