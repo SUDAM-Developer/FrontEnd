@@ -109,13 +109,6 @@ export const s = StyleSheet.create({
   cardPressed: { opacity: 0.8 },
 });
 export const sheet = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: '#2D303D80',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
-  dismiss: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   sheet: {
     width: '100%',
     maxWidth: 390,
