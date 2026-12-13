@@ -1,0 +1,174 @@
+import type { OperationPreferences } from './operation';
+export type StudentDraft = {
+  name: string;
+  grade: string | null;
+  otherGrade: string;
+  subjects: string[];
+  otherSubject: string;
+};
+export type ScheduleDraft = { dayOfWeek: number; startTime: string; endTime: string };
+export type TextbookDraft = {
+  title: string;
+  unit: string | null;
+  otherUnit: string;
+  currentProgress: string;
+  schedules: ScheduleDraft[];
+};
+export type SettlementDraft = {
+  count: number;
+  timing: 'PREPAID' | 'POSTPAID';
+  fee: string;
+  bank: { code: string | null; name: string };
+  otherBankName: string;
+  accountNumber: string;
+  holder: string;
+};
+export type ParentDraft = { phone: string; title: '어머님' | '아버님' | '보호자님' | null };
+export type CreationDraft = {
+  operation: OperationPreferences | null;
+  student: StudentDraft | null;
+  textbook: TextbookDraft | null;
+  settlement: SettlementDraft | null;
+};
+const subjects: Record<string, string> = {
+  국어: 'KOREAN',
+  영어: 'ENGLISH',
+  수학: 'MATH',
+  과학: 'SCIENCE',
+  사회: 'SOCIAL',
+  기타: 'OTHER',
+};
+const grades: Record<string, number> = {
+  초6: 6,
+  중1: 7,
+  중2: 8,
+  중3: 9,
+  고1: 10,
+  고2: 11,
+  고3: 12,
+  기타: 0,
+};
+const units: Record<string, string> = {
+  Unit: 'UNIT',
+  단원: 'SECTION',
+  Chapter: 'CHAPTER',
+  Page: 'PAGE',
+  회: 'ROUND',
+  기타: 'CUSTOM',
+};
+const frequency = {
+  EVERY_LESSON: 'EVERY_SESSION',
+  SETTLEMENT_ONLY: 'AT_SETTLEMENT',
+  NONE: 'NONE',
+} as const;
+export const validSchedule = (s: ScheduleDraft) =>
+  Number.isInteger(s.dayOfWeek) &&
+  s.dayOfWeek >= 1 &&
+  s.dayOfWeek <= 7 &&
+  /^([01]\d|2[0-3]):[0-5]\d$/.test(s.startTime) &&
+  /^([01]\d|2[0-3]):[0-5]\d$/.test(s.endTime) &&
+  s.startTime < s.endTime;
+export function buildTutoringRequest(
+  draft: CreationDraft,
+  parents: ParentDraft[],
+  studentPhone: string,
+) {
+  const { operation, student: s, textbook: t, settlement: a } = draft;
+  if (!s || !t || !a) throw new Error('앞 단계의 학생·교재·정산 정보를 먼저 입력해 주세요.');
+  if (
+    !s.name.trim() ||
+    s.name.trim().length > 10 ||
+    s.grade === null ||
+    !(s.grade in grades) ||
+    !s.subjects.length ||
+    s.subjects.some((v) => !subjects[v]) ||
+    (s.grade === '기타' && (!s.otherGrade.trim() || s.otherGrade.trim().length > 10)) ||
+    (s.subjects.includes('기타') && (!s.otherSubject.trim() || s.otherSubject.trim().length > 10))
+  )
+    throw new Error('학생 정보를 확인해 주세요.');
+  if (
+    !t.title.trim() ||
+    t.title.trim().length > 20 ||
+    !t.unit ||
+    !units[t.unit] ||
+    (t.unit === '기타' && (!t.otherUnit.trim() || t.otherUnit.trim().length > 5)) ||
+    !/^\d+$/.test(t.currentProgress) ||
+    !Number.isSafeInteger(Number(t.currentProgress))
+  )
+    throw new Error('교재와 숫자 진도를 확인해 주세요.');
+  if (
+    !t.schedules.length ||
+    !t.schedules.every(validSchedule) ||
+    new Set(t.schedules.map((v) => v.dayOfWeek)).size !== t.schedules.length
+  )
+    throw new Error('수업 요일과 시작·종료 시간을 확인해 주세요.');
+  if (
+    !Number.isInteger(a.count) ||
+    a.count < 1 ||
+    a.count > 20 ||
+    !/^\d+$/.test(a.fee) ||
+    Number(a.fee) < 10000 ||
+    Number(a.fee) > 10000000 ||
+    !['PREPAID', 'POSTPAID'].includes(a.timing) ||
+    !/^\d{10,14}$/.test(a.accountNumber.replaceAll('-', '')) ||
+    !a.holder.trim() ||
+    a.holder.trim().length > 20 ||
+    !(a.bank.code ? /^\d{3}$/.test(a.bank.code) && a.bank.name.trim() : a.otherBankName.trim()) ||
+    (a.bank.code ? a.bank.name : a.otherBankName).trim().length > 20
+  )
+    throw new Error('정산 조건과 계좌를 확인해 주세요.');
+  const phone = (v: string) => /^010-?\d{4}-?\d{4}$/.test(v);
+  const selectedParents = parents.filter((p, i) => i === 0 || p.phone.length > 0);
+  if (
+    !selectedParents.length ||
+    selectedParents.length > 2 ||
+    !selectedParents.every((p) => phone(p.phone)) ||
+    (studentPhone && !phone(studentPhone))
+  )
+    throw new Error('휴대폰 번호를 확인해 주세요.');
+  const f = operation ? frequency[operation.reportFrequency] : 'NONE';
+  return {
+    preset: operation ? { skipped: false, parentUpdateAnswer: f } : { skipped: true },
+    student: {
+      name: s.name.trim(),
+      gradeLevel: grades[s.grade],
+      ...(s.grade === '기타' ? { gradeOther: s.otherGrade.trim() } : {}),
+      subjects: s.subjects.map((v) => subjects[v]),
+      ...(s.subjects.includes('기타') ? { subjectOther: s.otherSubject.trim() } : {}),
+    },
+    textbooks: [
+      {
+        name: t.title.trim(),
+        progressUnit: units[t.unit],
+        ...(t.unit === '기타' ? { customUnitLabel: t.otherUnit.trim() } : {}),
+        startPosition: Number(t.currentProgress),
+      },
+    ],
+    schedules: t.schedules,
+    policy: { settlementSessionCount: a.count, paymentTiming: a.timing, tuitionFee: Number(a.fee) },
+    account: {
+      ...(a.bank.code ? { bankCode: a.bank.code } : {}),
+      bankName: (a.bank.code ? a.bank.name : a.otherBankName).trim(),
+      accountNumber: a.accountNumber.replaceAll('-', ''),
+      accountHolder: a.holder.trim(),
+    },
+    settings: {
+      parentUpdateFrequency: f,
+      homeworkNotifyEnabled: operation?.homeworkReminder ?? false,
+    },
+    invite: {
+      parents: selectedParents.map((p) => ({
+        phone: p.phone.replaceAll('-', ''),
+        ...(p.title
+          ? {
+              label: ({ 어머님: 'MOTHER', 아버님: 'FATHER', 보호자님: 'GUARDIAN' } as const)[
+                p.title
+              ],
+            }
+          : {}),
+      })),
+      ...(studentPhone ? { studentPhone: studentPhone.replaceAll('-', '') } : {}),
+    },
+  };
+}
+export type TutoringCreateRequest = ReturnType<typeof buildTutoringRequest>;

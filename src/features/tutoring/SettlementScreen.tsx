@@ -46,33 +46,36 @@ export type SettlementScreenProps = {
 export function SettlementScreen({ prefillSource }: SettlementScreenProps) {
   // 호출부 호환 옵션이며 조회 성공 전에는 안내를 표시하지 않습니다.
   void prefillSource;
-  const { operation } = useTutoringDraft();
+  const { operation, settlement, setSettlement } = useTutoringDraft();
+  const savedCount = settlement?.count ?? operation?.settlementSessionCount;
   const [cycle, setCycle] = useState<Cycle | null>(() =>
-    operation
-      ? [4, 8, 12].includes(operation.settlementSessionCount)
-        ? (`${operation.settlementSessionCount}회차` as Cycle)
-        : '직접'
-      : null,
+    savedCount ? ([4, 8, 12].includes(savedCount) ? (`${savedCount}회차` as Cycle) : '직접') : null,
   );
-  const [customCycle, setCustomCycle] = useState(
-    operation ? String(operation.settlementSessionCount) : '',
-  );
+  const [customCycle, setCustomCycle] = useState(savedCount ? String(savedCount) : '');
   const [timing, setTiming] = useState<Timing | null>(
-    operation ? (operation.paymentTiming === 'PREPAID' ? '선불' : '후불') : null,
+    settlement
+      ? settlement.timing === 'PREPAID'
+        ? '선불'
+        : '후불'
+      : operation
+        ? operation.paymentTiming === 'PREPAID'
+          ? '선불'
+          : '후불'
+        : null,
   );
-  const [fee, setFee] = useState('');
-  const [bank, setBank] = useState<Bank | null>(null);
-  const [otherBankName, setOtherBankName] = useState('');
+  const [fee, setFee] = useState(settlement?.fee ?? '');
+  const [bank, setBank] = useState<Bank | null>(settlement?.bank ?? null);
+  const [otherBankName, setOtherBankName] = useState(settlement?.otherBankName ?? '');
   const [bankOpen, setBankOpen] = useState(false);
   /** 하이픈 입력을 허용합니다. 저장할 때는 숫자만 씁니다(accountDigits). */
-  const [accountNumber, setAccountNumber] = useState('');
-  const [holder, setHolder] = useState('');
+  const [accountNumber, setAccountNumber] = useState(settlement?.accountNumber ?? '');
+  const [holder, setHolder] = useState(settlement?.holder ?? '');
   /** 범위 오류는 입력을 마친 뒤(포커스가 빠진 뒤)에 보여 줍니다. */
   const [touched, setTouched] = useState({ cycle: false, fee: false, account: false });
   const touch = (field: keyof typeof touched) =>
     setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
 
-  const accountEdited = useRef(false);
+  const accountEdited = useRef(Boolean(settlement));
   const [accountLoaded, setAccountLoaded] = useState(false);
   const [accountErrorMessage, setAccountErrorMessage] = useState('');
   const [accountVersion, setAccountVersion] = useState(0);
@@ -140,9 +143,19 @@ export function SettlementScreen({ prefillSource }: SettlementScreenProps) {
   const canProceed =
     cycleValid && timing !== null && feeValid && bankValid && accountValid && holderValid;
 
-  // TODO: 입력한 정산 조건과 계좌를 다음 단계로 넘기거나 저장합니다.
-  // 계좌번호는 숫자만(accountDigits), 은행이 '기타'면 otherBankName.trim()을 저장합니다.
-  const handleNext = () => router.push('/tutoring/invite');
+  const handleNext = () => {
+    if (!canProceed || !bank || !timing || !cycle) return;
+    setSettlement({
+      count: cycle === '직접' ? Number(customCycle) : Number(cycle.replace('회차', '')),
+      timing: timing === '선불' ? 'PREPAID' : 'POSTPAID',
+      fee,
+      bank,
+      otherBankName,
+      accountNumber: accountDigits,
+      holder,
+    });
+    router.push('/tutoring/invite');
+  };
 
   return (
     <TutoringFormLayout

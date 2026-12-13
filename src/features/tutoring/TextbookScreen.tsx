@@ -1,3 +1,7 @@
+import { View } from 'react-native';
+import { useTutoringDraft } from './TutoringDraftProvider';
+import { validSchedule } from './createModel';
+import type { ScheduleDraft } from './createModel';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { ChipSelectField, TOO_LONG_MESSAGE, TextField, isTooLong } from './FormFields';
@@ -19,21 +23,28 @@ export type TextbookScreenProps = {
 /** T-05 과외 만들기 · 교재 (3/5 단계) */
 export function TextbookScreen({ prefillSource }: TextbookScreenProps) {
   // TODO: 디자인 라벨은 "학생당 1~5권"이지만, 여러 권을 추가하는 화면이 아직 없어 한 권만 받습니다.
-  const [title, setTitle] = useState('');
-  const [unit, setUnit] = useState<ProgressUnit | null>(null);
-  const [otherUnit, setOtherUnit] = useState('');
-  const [currentProgress, setCurrentProgress] = useState('');
+  const { textbook, setTextbook } = useTutoringDraft();
+  const [schedules, setSchedules] = useState<ScheduleDraft[]>(textbook?.schedules ?? []);
+  const [title, setTitle] = useState(textbook?.title ?? '');
+  const [unit, setUnit] = useState<ProgressUnit | null>((textbook?.unit as ProgressUnit) ?? null);
+  const [otherUnit, setOtherUnit] = useState(textbook?.otherUnit ?? '');
+  const [currentProgress, setCurrentProgress] = useState(textbook?.currentProgress ?? '');
 
   const titleTooLong = isTooLong(title, TITLE_MAX_LENGTH);
   const canProceed =
     title.trim().length > 0 &&
     !titleTooLong &&
     unit !== null &&
-    (unit !== '기타' || otherUnit.trim().length > 0) &&
-    currentProgress.trim().length > 0;
+    (unit !== '기타' || (otherUnit.trim().length > 0 && otherUnit.trim().length <= 5)) &&
+    /^\d+$/.test(currentProgress) &&
+    Number.isSafeInteger(Number(currentProgress)) &&
+    schedules.length > 0 &&
+    schedules.every(validSchedule);
 
-  // TODO: 입력한 교재 정보를 다음 단계로 넘기거나 저장합니다.
+  // 실제 입력한 교재·정규 일정을 최종 생성 요청에 전달합니다.
   const handleNext = () => {
+    if (!canProceed) return;
+    setTextbook({ title, unit, otherUnit, currentProgress, schedules });
     router.push({
       pathname: '/tutoring/settlement',
       params: prefillSource ? { source: prefillSource } : {},
@@ -65,13 +76,57 @@ export function TextbookScreen({ prefillSource }: TextbookScreenProps) {
       />
       <TextField
         label="지금 진도"
-        required={false}
+        required
         value={currentProgress}
-        onChangeText={setCurrentProgress}
-        keyboardType="default"
+        onChangeText={(value) => setCurrentProgress(value.replace(/[^0-9]/g, ''))}
+        keyboardType="number-pad"
         placeholder="지금 진도"
         helperText="교재 내용은 저장하지 않고, 이름과 진도 단위만 써요."
       />
+      <ChipSelectField
+        label="수업 요일"
+        options={['월', '화', '수', '목', '금', '토', '일'] as const}
+        isSelected={(day) =>
+          schedules.some(
+            (v) => v.dayOfWeek === ['월', '화', '수', '목', '금', '토', '일'].indexOf(day) + 1,
+          )
+        }
+        onPress={(day) => {
+          const d = ['월', '화', '수', '목', '금', '토', '일'].indexOf(day) + 1;
+          setSchedules((prev) =>
+            prev.some((v) => v.dayOfWeek === d)
+              ? prev.filter((v) => v.dayOfWeek !== d)
+              : [...prev, { dayOfWeek: d, startTime: '', endTime: '' }].sort(
+                  (a, b) => a.dayOfWeek - b.dayOfWeek,
+                ),
+          );
+        }}
+      />
+      {schedules.map((item) => (
+        <View key={item.dayOfWeek} style={{ gap: 12 }}>
+          <TextField
+            label={`${['월', '화', '수', '목', '금', '토', '일'][item.dayOfWeek - 1]}요일 시작 시간`}
+            placeholder="HH:mm (예: 18:00)"
+            value={item.startTime}
+            onChangeText={(value) =>
+              setSchedules((prev) =>
+                prev.map((v) => (v.dayOfWeek === item.dayOfWeek ? { ...v, startTime: value } : v)),
+              )
+            }
+          />
+          <TextField
+            label={`${['월', '화', '수', '목', '금', '토', '일'][item.dayOfWeek - 1]}요일 종료 시간`}
+            placeholder="HH:mm (예: 19:30)"
+            value={item.endTime}
+            onChangeText={(value) =>
+              setSchedules((prev) =>
+                prev.map((v) => (v.dayOfWeek === item.dayOfWeek ? { ...v, endTime: value } : v)),
+              )
+            }
+            helperText="같은 날의 시작 시간보다 늦은 시간을 입력해 주세요."
+          />
+        </View>
+      ))}
     </TutoringFormLayout>
   );
 }

@@ -1,3 +1,4 @@
+import { useTutoringDraft } from './TutoringDraftProvider';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { ChipSelectField, TOO_LONG_MESSAGE, TextField, isTooLong } from './FormFields';
@@ -20,11 +21,12 @@ export type StudentInfoScreenProps = {
 
 /** T-05 과외 만들기 · 학생 정보 (2/5 단계) */
 export function StudentInfoScreen({ prefillSource }: StudentInfoScreenProps) {
-  const [name, setName] = useState('');
-  const [grade, setGrade] = useState<Grade | null>(null);
-  const [otherGrade, setOtherGrade] = useState('');
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [otherSubject, setOtherSubject] = useState('');
+  const { student, setStudent } = useTutoringDraft();
+  const [name, setName] = useState(student?.name ?? '');
+  const [grade, setGrade] = useState<Grade | null>((student?.grade as Grade) ?? null);
+  const [otherGrade, setOtherGrade] = useState(student?.otherGrade ?? '');
+  const [subjects, setSubjects] = useState<Subject[]>((student?.subjects as Subject[]) ?? []);
+  const [otherSubject, setOtherSubject] = useState(student?.otherSubject ?? '');
 
   const toggleSubject = (subject: Subject) =>
     setSubjects((prev) =>
@@ -37,12 +39,14 @@ export function StudentInfoScreen({ prefillSource }: StudentInfoScreenProps) {
     name.trim().length > 0 &&
     !nameTooLong &&
     grade !== null &&
-    (grade !== '기타' || otherGrade.trim().length > 0) &&
+    (grade !== '기타' || (otherGrade.trim().length > 0 && otherGrade.trim().length <= 10)) &&
     subjects.length > 0 &&
-    (!otherSubjectSelected || otherSubject.trim().length > 0);
+    (!otherSubjectSelected || (otherSubject.trim().length > 0 && otherSubject.trim().length <= 10));
 
-  // TODO: 입력한 학생 정보를 다음 단계로 넘기거나 저장합니다.
+  // 최종 생성 전까지 입력값은 메모리에만 보관합니다.
   const handleNext = () => {
+    if (!canProceed) return;
+    setStudent({ name, grade, otherGrade, subjects, otherSubject });
     router.push({
       pathname: '/tutoring/textbook',
       params: prefillSource ? { source: prefillSource } : {},
