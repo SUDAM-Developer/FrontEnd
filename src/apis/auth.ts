@@ -1,3 +1,4 @@
+import { clearShareRecipients } from '@/features/sharing/recipients';
 import { API_URL } from '@/config/api';
 import { request, setAccessToken } from './client';
 
@@ -23,6 +24,7 @@ export function getMe(signal?: AbortSignal) {
 }
 
 export async function logout() {
+  clearShareRecipients();
   try {
     await request<null>('/api/v1/auth/logout', { method: 'POST' });
   } finally {

@@ -40,6 +40,7 @@ type Props = {
   lesson: LessonContext;
   allowBookEditing?: boolean;
   sharingAvailable?: boolean;
+  homeworkToParent?: boolean;
   numericProgress?: boolean;
   saveBlocked?: boolean;
   saveError?: string;
@@ -60,6 +61,7 @@ export function SessionRecordScreen({
   lesson,
   allowBookEditing = true,
   sharingAvailable = true,
+  homeworkToParent = false,
   numericProgress = false,
   saveBlocked = false,
   saveError,
@@ -181,6 +183,7 @@ export function SessionRecordScreen({
       <RecordComplete
         lesson={lesson}
         sharingAvailable={sharingAvailable}
+        homeworkToParent={homeworkToParent}
         record={saved.record}
         result={saved.result}
         onShare={onShare}

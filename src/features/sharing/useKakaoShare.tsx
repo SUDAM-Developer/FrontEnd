@@ -1,0 +1,240 @@
+import { useEffect, useRef, useState } from 'react';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActionButton } from '@/components/ActionButton';
+import { createShare } from '@/apis/shares';
+import type { ShareKind } from '@/apis/shares';
+import type { ApiShareResponse } from '@/apis/models';
+import { prepareKakaoShare, openKakaoShare } from '@/utils/kakaoShare';
+import { loadShareRecipients, recipientLabel } from './recipients';
+import type { ShareRecipient } from './recipients';
+import { shareMessage } from './message';
+type Options = {
+  kind: ShareKind;
+  sourceId?: number;
+  tutoringId?: number;
+  recipients?: ShareRecipient[];
+};
+type Dialog = {
+  options: Options;
+  recipients: ShareRecipient[];
+  selected: number | null;
+  payload?: ApiShareResponse;
+  busy: boolean;
+  error?: string;
+  opened?: boolean;
+};
+export function useKakaoShare() {
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const preparing = useRef(false);
+  const pending = useRef<{
+    resolve: () => void;
+    reject: (e: Error) => void;
+    controller: AbortController;
+  } | null>(null);
+  useEffect(
+    () => () => {
+      pending.current?.controller.abort();
+      pending.current?.reject(new Error('공유 화면을 닫았어요.'));
+      pending.current = null;
+    },
+    [],
+  );
+  function close() {
+    const p = pending.current;
+    pending.current = null;
+    p?.controller.abort();
+    p?.reject(new Error('공유를 취소했어요. 메시지는 보내지 않았습니다.'));
+    setDialog(null);
+  }
+  function share(options: Options): Promise<void> {
+    if (pending.current) return Promise.reject(new Error('진행 중인 공유를 먼저 확인해 주세요.'));
+    return new Promise((resolve, reject) => {
+      const controller = new AbortController();
+      const current = { resolve, reject, controller };
+      pending.current = current;
+      setDialog({ options, recipients: [], selected: null, busy: true });
+      (async () => {
+        if (['INVITE', 'INVITE_RESEND'].includes(options.kind))
+          throw new Error(
+            '초대에 포함할 수업 계획서 조회 API를 준비 중이에요. 과외는 저장됐지만 초대는 아직 보내지 않았습니다.',
+          );
+        if (options.kind === 'PAYMENT_RESEND')
+          throw new Error(
+            '학부모 교육비 안내 화면의 조회 API를 준비 중이에요. 아직 발송하지 않았습니다.',
+          );
+        const recipients =
+          options.recipients ??
+          (options.tutoringId
+            ? await loadShareRecipients(options.tutoringId, controller.signal)
+            : []);
+        if (
+          !recipients.length ||
+          recipients.some((v) => !Number.isSafeInteger(v.participantId) || v.participantId <= 0)
+        )
+          throw new Error('공유할 학부모가 연결되어 있지 않아요.');
+        if (pending.current === current)
+          setDialog({
+            options,
+            recipients,
+            selected: recipients.length === 1 ? recipients[0].participantId : null,
+            busy: false,
+          });
+      })().catch((error) => {
+        if (pending.current === current)
+          setDialog({
+            options,
+            recipients: [],
+            selected: null,
+            busy: false,
+            error: error instanceof Error ? error.message : '공유를 준비하지 못했어요.',
+          });
+      });
+    });
+  }
+  async function prepare() {
+    if (!dialog?.selected || dialog.busy || !pending.current || preparing.current) return;
+    preparing.current = true;
+    const current = pending.current;
+    const snapshot = dialog;
+    setDialog({ ...snapshot, busy: true, error: undefined });
+    try {
+      await prepareKakaoShare();
+      if (current.controller.signal.aborted) return;
+      const payload = await createShare(
+        snapshot.options.kind,
+        snapshot.options.sourceId,
+        snapshot.selected!,
+        current.controller.signal,
+      );
+      const message = shareMessage(
+        payload,
+        snapshot.options.kind,
+        process.env.EXPO_PUBLIC_SHARE_ORIGIN || 'https://sudam.app',
+      );
+      const image = await fetch(message.content.imageUrl, {
+        method: 'HEAD',
+        credentials: 'omit',
+        signal: current.controller.signal,
+      });
+      if (!image.ok || !image.headers.get('content-type')?.startsWith('image/'))
+        throw new Error(
+          '공유 이미지를 아직 열 수 없어요. 최신 배포가 완료된 뒤 다시 시도해 주세요.',
+        );
+      if (pending.current === current)
+        setDialog({ ...snapshot, payload, busy: false, error: undefined });
+    } catch (error) {
+      if (pending.current === current)
+        setDialog({
+          ...snapshot,
+          busy: false,
+          error: error instanceof Error ? error.message : '공유를 준비하지 못했어요.',
+        });
+    } finally {
+      preparing.current = false;
+    }
+  }
+  function open() {
+    if (!dialog?.payload || !pending.current) return;
+    try {
+      // 비동기 조회를 마친 뒤 사용자가 다시 누른 클릭에서 SDK를 동기 호출합니다.
+      openKakaoShare(dialog.payload, dialog.options.kind);
+      const p = pending.current;
+      pending.current = null;
+      setDialog({ ...dialog, opened: true, error: undefined });
+      p.resolve();
+    } catch (error) {
+      setDialog({
+        ...dialog,
+        error: error instanceof Error ? error.message : '카카오톡 공유 창을 열지 못했어요.',
+      });
+    }
+  }
+  const sheet = dialog && (
+    <Modal transparent visible animationType="fade" onRequestClose={close}>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: 'center',
+          alignItems: 'center',
+          backgroundColor: '#0006',
+          padding: 24,
+        }}
+      >
+        <ScrollView
+          style={{
+            width: '100%',
+            maxWidth: 390,
+            maxHeight: '80%',
+            backgroundColor: '#fff',
+            borderRadius: 16,
+          }}
+          contentContainerStyle={{ padding: 24, gap: 16 }}
+        >
+          <Text role="heading" style={{ fontSize: 20, fontWeight: '700' }}>
+            카카오톡 공유
+          </Text>
+          {dialog.opened ? (
+            <Text>
+              공유 창을 열었어요. 받는 사람을 선택하고 실제 전송 여부는 카카오톡에서 확인해 주세요.
+            </Text>
+          ) : (
+            <>
+              <Text>
+                학부모별로 연결되는 링크가 달라요. 아래에서 대상 링크를 고른 뒤 카카오톡에서 같은
+                받는 사람을 선택해 주세요.
+              </Text>
+              {dialog.recipients.map((v, i) => (
+                <Pressable
+                  key={v.participantId}
+                  role="radio"
+                  aria-checked={dialog.selected === v.participantId}
+                  accessibilityLabel={recipientLabel(v, i)}
+                  disabled={dialog.busy}
+                  onPress={() =>
+                    setDialog({
+                      ...dialog,
+                      selected: v.participantId,
+                      payload: undefined,
+                      error: undefined,
+                    })
+                  }
+                  style={{
+                    padding: 12,
+                    borderWidth: 1,
+                    borderColor: dialog.selected === v.participantId ? '#209AFF' : '#E7E9F1',
+                    borderRadius: 8,
+                  }}
+                >
+                  <Text>{recipientLabel(v, i)}</Text>
+                </Pressable>
+              ))}
+              {dialog.payload && (
+                <>
+                  <Text style={{ fontWeight: '700' }}>{dialog.payload.title}</Text>
+                  <Text>{dialog.payload.description}</Text>
+                </>
+              )}
+              {dialog.error && <Text role="alert">{dialog.error}</Text>}
+              {dialog.payload ? (
+                <ActionButton label="카카오톡 공유 창 열기" onPress={open} />
+              ) : (
+                <ActionButton
+                  label="공유 내용 준비하기"
+                  disabled={!dialog.selected}
+                  loading={dialog.busy}
+                  onPress={prepare}
+                />
+              )}
+            </>
+          )}
+          <ActionButton
+            label={dialog.opened ? '닫기' : '공유 취소'}
+            variant="secondary"
+            onPress={close}
+          />
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+  return { share, dialog: sheet };
+}

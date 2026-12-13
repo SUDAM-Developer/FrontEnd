@@ -134,7 +134,7 @@ export function ReportDetailScreen({
     try {
       await onSend(comment, recipient);
       // TODO: 시안의 "다음 사이클은 O월 O일부터 시작돼요"는 서버가 날짜를 주면 덧붙입니다.
-      if (mounted.current) setToast('공유했어요');
+      if (mounted.current) setToast('공유 창을 열었어요');
     } catch (error) {
       if (mounted.current) setNotice(apiMessage(error));
     } finally {

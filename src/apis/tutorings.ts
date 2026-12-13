@@ -9,7 +9,12 @@ export type CreatedTutoring = {
   tutoringId: number;
   cycleId: number;
   studentInviteQueued: boolean;
-  participants: { participantId: number; role: 'PARENT' | 'STUDENT'; linkUrl: string }[];
+  participants: {
+    participantId: number;
+    role: 'PARENT' | 'STUDENT';
+    label?: 'MOTHER' | 'FATHER' | 'GUARDIAN';
+    linkUrl: string;
+  }[];
 };
 export async function createTutoring(
   body: import('@/features/tutoring/createModel').TutoringCreateRequest,

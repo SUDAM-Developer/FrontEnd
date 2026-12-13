@@ -1,3 +1,4 @@
+import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { useCallback, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Modal, View } from 'react-native';
@@ -21,6 +22,8 @@ export default function LiveRecord() {
   const router = useRouter();
   const tutoringId = Number(params.tutoringId);
   const mutation = useLessonMutation();
+  const sharing = useKakaoShare();
+  const savedSession = useRef<number | null>(null);
   const [validationError, setValidationError] = useState('');
   const reportId = useRef<number | null>(null);
   const [canceled, setCanceled] = useState<{ ref: LessonRef; allowed: boolean } | null>(null);
@@ -61,7 +64,8 @@ export default function LiveRecord() {
         lesson={toLesson(form, teacher)}
         allowBookEditing={false}
         numericProgress
-        sharingAvailable={false}
+        sharingAvailable
+        homeworkToParent
         saveBlocked={mutation.blocked}
         saveError={mutation.message || validationError || undefined}
         onBack={() => router.back()}
@@ -85,6 +89,7 @@ export default function LiveRecord() {
               typeof result.settlement?.settled !== 'boolean'
             )
               throw new Error('기록 결과를 확인해 주세요.');
+            savedSession.current = result.sessionId;
             reportId.current = positiveId(result.settlement.reportId)
               ? result.settlement.reportId
               : null;
@@ -131,11 +136,21 @@ export default function LiveRecord() {
         onCoordinate={() => {
           if (canceled?.allowed) setMakeup(true);
         }}
-        onShare={() => {}}
+        onShare={(target) => {
+          if (!savedSession.current) return;
+          void sharing
+            .share({
+              kind: target === 'parent-summary' ? 'LESSON_UPDATE' : 'HOMEWORK',
+              sourceId: savedSession.current,
+              tutoringId,
+            })
+            .catch(() => {});
+        }}
         onReport={() => {
           if (reportId.current) router.push(`/report/${reportId.current}`);
         }}
       />
+      {sharing.dialog}
       {makeup && canceled && (
         <Modal transparent visible animationType="slide" onRequestClose={() => setMakeup(false)}>
           <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' }}>

@@ -1,3 +1,4 @@
+import { rememberShareRecipients } from '@/features/sharing/recipients';
 import { useTutoringDraft } from './TutoringDraftProvider';
 import { buildTutoringRequest } from './createModel';
 import { createTutoring } from '@/apis/tutorings';
@@ -117,6 +118,7 @@ export function InviteScreen() {
       controller.current = request;
       const result = await createTutoring(body, request.signal);
       if (!active.current) return;
+      rememberShareRecipients(result.tutoringId, result.participants ?? []);
       setSavedId(result.tutoringId);
       // 과외 저장 성공은 카카오 초대 발송 완료가 아닙니다.
       draft.reset();
@@ -148,6 +150,11 @@ export function InviteScreen() {
         ctaLabel="학생 목록으로"
       >
         <Text role="heading">과외를 저장했어요</Text>
+        <ActionButton
+          label="학부모 초대 보내기"
+          disabled
+          accessibilityHint="수업 계획서 조회 연결 후 이용할 수 있어요"
+        />
         <Text>
           학부모 카카오 초대 발송은 아직 연결되지 않았어요. 과외 저장과 초대 발송은 별도입니다.
         </Text>

@@ -10,6 +10,7 @@ import type { LessonContext, RecordShareTarget, SessionRecord, SessionRecordResu
 type Props = {
   lesson: LessonContext;
   sharingAvailable?: boolean;
+  homeworkToParent?: boolean;
   record: SessionRecord;
   result: SessionRecordResult;
   onShare: (target: RecordShareTarget) => void;
@@ -24,6 +25,7 @@ export function RecordComplete({
   onReport,
   onHome,
   sharingAvailable = true,
+  homeworkToParent = false,
 }: Props) {
   const hasHomework = Boolean(record.nextHomework.trim());
   return (
@@ -58,14 +60,18 @@ export function RecordComplete({
             <View style={v.shareDescription}>
               <Text style={v.cardTitle}>다음 숙제</Text>
               <Text style={v.recipient}>
-                {hasHomework ? `${lesson.studentName} 학생` : '등록된 다음 숙제가 없어요'}
+                {hasHomework
+                  ? `${lesson.studentName} ${homeworkToParent ? '학부모님' : '학생'}`
+                  : '등록된 다음 숙제가 없어요'}
               </Text>
             </View>
             <ActionButton
               label="카톡 보내기"
               size="M"
               disabled={!hasHomework || !sharingAvailable}
-              accessibilityHint="학생용 다음 숙제 카드 공유"
+              accessibilityHint={
+                homeworkToParent ? '학부모용 다음 숙제 카드 공유' : '학생용 다음 숙제 카드 공유'
+              }
               onPress={() => onShare('student-homework')}
             />
           </View>
@@ -92,7 +98,7 @@ export function RecordComplete({
               <Text style={v.detailText}>
                 {hasHomework
                   ? sharingAvailable
-                    ? `학생에게 보낼 숙제 알림 카드를 만들었어요\n· ${record.nextHomework}`
+                    ? `${homeworkToParent ? '학부모님' : '학생'}에게 보낼 숙제 알림 카드를 만들었어요\n· ${record.nextHomework}`
                     : `다음 숙제를 기록했어요\n· ${record.nextHomework}`
                   : '다음 숙제는 등록하지 않았어요'}
               </Text>

@@ -1,4 +1,5 @@
-import { useCallback, useRef } from 'react';
+import { useKakaoShare } from '@/features/sharing/useKakaoShare';
+import { useCallback, useRef, useState } from 'react';
 import { useApiResource } from '@/hooks/useApiResource';
 import { getTutorings } from '@/apis/tutorings';
 import { createMakeup } from '@/apis/lessons';
@@ -25,6 +26,8 @@ export function LiveMakeup(props: Props) {
   );
   const mutation = useLessonMutation();
   const saved = useRef(false);
+  const [requestId, setRequestId] = useState<number | null>(null);
+  const sharing = useKakaoShare();
   if (state.status !== 'ready')
     return (
       <View style={{ padding: 24 }}>
@@ -43,6 +46,23 @@ export function LiveMakeup(props: Props) {
       <View style={{ padding: 24, gap: 16 }}>
         <Text>학부모 수신 동의를 확인할 수 없어 보강 후보를 등록할 수 없어요.</Text>
         <ActionButton label="닫기" onPress={props.onClose} />
+      </View>
+    );
+  if (requestId)
+    return (
+      <View style={{ padding: 24, gap: 16, backgroundColor: '#fff' }}>
+        <Text role="heading">보강 후보를 저장했어요</Text>
+        <Text>아래 버튼으로 카카오톡 공유 창을 열고 학부모님께 보내 주세요.</Text>
+        <ActionButton
+          label="학부모님께 카톡 보내기"
+          onPress={() => {
+            void sharing
+              .share({ kind: 'MAKEUP', sourceId: requestId, tutoringId: props.tutoringId })
+              .catch(() => {});
+          }}
+        />
+        <ActionButton label="닫기" variant="secondary" onPress={props.onClose} />
+        {sharing.dialog}
       </View>
     );
   return (
@@ -79,6 +99,7 @@ export function LiveMakeup(props: Props) {
             if (!positiveId(result.makeupRequestId) || !positiveId(result.canceledSessionId))
               throw new Error('보강 등록 결과를 확인해 주세요.');
             saved.current = true;
+            setRequestId(result.makeupRequestId);
           });
           return 'saved';
         },

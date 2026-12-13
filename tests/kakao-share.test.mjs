@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { shareMessage } from '../src/features/sharing/message.ts';
+const report = () => ({
+  shareId: 501,
+  url: 'https://sudam.app/l/link-token/reports/9',
+  title: '정산 리포트',
+  description: '서버가 만든 설명',
+  buttonTitle: '링크로 보기',
+});
+test('서버 링크와 제목·설명·공유 ID로 2:1 리포트 피드를 만든다', () => {
+  const s = report();
+  const m = shareMessage(s, 'SETTLEMENT_REPORT', 'https://sudam.app');
+  assert.equal(m.objectType, 'feed');
+  assert.equal(m.content.imageUrl, 'https://sudam.app/share-thumbnails/report.png');
+  assert.equal(m.content.imageWidth / m.content.imageHeight, 2);
+  assert.equal(m.content.description, s.description);
+  assert.equal(m.buttons[0].link.webUrl, s.url);
+  assert.deepEqual(m.serverCallbackArgs, { shareId: '501' });
+});
+test('보강 링크는 보강 ID 경로를 유지하고 숙제·근황은 본문용으로 버튼을 만들지 않는다', () => {
+  const s = report();
+  s.url = 'https://sudam.app/l/token/makeup-requests/101';
+  assert.equal(
+    shareMessage(s, 'MAKEUP', 'https://sudam.app').content.imageUrl,
+    'https://sudam.app/share-thumbnails/dayoff.png',
+  );
+  s.url = 'https://sudam.app/l/token';
+  s.buttonTitle = null;
+  assert.deepEqual(shareMessage(s, 'HOMEWORK', 'https://sudam.app').buttons, []);
+  const m = shareMessage(s, 'LESSON_UPDATE', 'https://sudam.app');
+  assert.equal(m.content.imageWidth, 320);
+  assert.equal(m.content.imageHeight, 320);
+});
+test('다른 호스트·HTTP·잘못된 종류 경로·미준비 문서는 SDK 호출 전에 차단한다', () => {
+  for (const url of [
+    'https://elsewhere.example/l/token/reports/9',
+    'http://sudam.app/l/token/reports/9',
+    'https://sudam.app/login',
+    'https://user:password@sudam.app/l/token/reports/9',
+  ])
+    assert.throws(() =>
+      shareMessage({ ...report(), url }, 'SETTLEMENT_REPORT', 'https://sudam.app'),
+    );
+  for (const kind of ['INVITE', 'INVITE_RESEND', 'PAYMENT_RESEND'])
+    assert.throws(() => shareMessage(report(), kind, 'https://sudam.app'));
+  assert.throws(() =>
+    shareMessage({ ...report(), shareId: 0 }, 'SETTLEMENT_REPORT', 'https://sudam.app'),
+  );
+});
