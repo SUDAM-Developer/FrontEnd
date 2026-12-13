@@ -10,6 +10,10 @@ export function incomeInvoice(item: ApiInvoiceItemResponse): IncomeInvoice {
     parents: item.parents ?? [],
     billedAmount: item.amount,
     receivedAmount: item.paidAmount,
+    status: item.status,
+    balance: item.balance,
+    statusLineType: note?.type,
+    statusAt: note?.at ?? null,
     canceled: item.status === 'CANCELED',
     statusLine:
       note?.type === 'PARENT_CONFIRMED'
