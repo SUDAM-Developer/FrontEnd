@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { Modal, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { CAN_PREVIEW } from '@/config/review';
-import { ActionButton } from '@/components/ActionButton';
 import { IntroductionDiagnosisScreen } from './IntroductionDiagnosisScreen';
 import { diagnosisPreviewData } from './previewData';
 import type { DiagnosisResource } from './types';
@@ -25,7 +24,6 @@ function PreviewContent({ state, payment }: { state?: string; payment?: string }
         ? { status: 'loading' }
         : { status: 'ready', data: diagnosisPreviewData },
   );
-  const [notice, setNotice] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = payment === 'pending';
   useEffect(() => {
@@ -73,50 +71,9 @@ function PreviewContent({ state, payment }: { state?: string; payment?: string }
           onBack={home}
           onLater={home}
           onRetry={retry}
-          onPurchase={() =>
-            setNotice(
-              '소개서 전문 받기 화면은 연결 준비 중이에요. 이 미리보기에서는 결제나 입금 신청을 실행하지 않아요.',
-            )
-          }
-          onPaymentStatus={() =>
-            setNotice(
-              '입금 확인 중 상태의 화면 미리보기예요. 실제 입금·승인 상태는 API 연결 후 확인할 수 있어요.',
-            )
-          }
+          onPurchase={() => router.push('/dev/payment-guide')}
+          onPaymentStatus={() => router.push('/dev/deposit-status?state=pending')}
         />
-        <Modal
-          visible={notice !== null}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setNotice(null)}
-        >
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: '#0006',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 24,
-            }}
-          >
-            <View
-              style={{
-                width: '100%',
-                maxWidth: 342,
-                borderRadius: 12,
-                backgroundColor: '#FFF',
-                padding: 24,
-                gap: 16,
-              }}
-            >
-              <Text role="heading" style={{ fontSize: 18, lineHeight: 26, fontWeight: '700' }}>
-                안내
-              </Text>
-              <Text style={{ fontSize: 14, lineHeight: 22 }}>{notice}</Text>
-              <ActionButton label="확인" onPress={() => setNotice(null)} />
-            </View>
-          </View>
-        </Modal>
       </View>
     </View>
   );
