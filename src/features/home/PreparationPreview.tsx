@@ -91,7 +91,17 @@ export function PreparationPreview() {
           data={{ teacherLabel: '한서윤 선생님 · 영어', dateLabel: '', lessons: [], tasks: [] }}
           firstTutoring
           preparation={value}
-          onPreparationStep={setDialog}
+          onPreparationStep={(step) => {
+            if (
+              step === 'introduction' &&
+              (value.introduction === 'saved' || value.introduction === 'pending')
+            ) {
+              router.push({
+                pathname: '/dev/introduction-diagnosis',
+                params: { payment: value.introduction === 'pending' ? 'pending' : 'unpaid' },
+              });
+            } else setDialog(step);
+          }}
           onProfile={() => setDialog('profile')}
           onStudents={() => {}}
           onRecord={() => {}}
