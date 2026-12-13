@@ -225,15 +225,16 @@ export function SettlementScreen({ prefillSource }: SettlementScreenProps) {
           </View>
         </View>
       </View>
-      <BankSheet
-        visible={bankOpen}
-        selected={bank}
-        onSelect={(next) => {
-          setBank(next);
-          setBankOpen(false);
-        }}
-        onClose={() => setBankOpen(false)}
-      />
+      {bankOpen && (
+        <BankSheet
+          selected={bank}
+          onSelect={(next) => {
+            setBank(next);
+            setBankOpen(false);
+          }}
+          onClose={() => setBankOpen(false)}
+        />
+      )}
     </TutoringFormLayout>
   );
 }

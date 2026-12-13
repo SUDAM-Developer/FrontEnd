@@ -21,9 +21,10 @@ import shinhanLogo from '../../../assets/images/banks/shinhan.png';
 import suhyupLogo from '../../../assets/images/banks/suhyup.png';
 import tossbankLogo from '../../../assets/images/banks/tossbank.png';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
 import { SearchBar } from '@/components/SearchBar';
 import { semantic } from '@/styles/colors';
 import { gap, padding, radius } from '@/styles/measurement';
@@ -87,16 +88,16 @@ const BANK_KEYS = new Map<string, string>(
 );
 
 export type BankSheetProps = {
-  visible: boolean;
   selected: Bank | null;
   onSelect: (bank: Bank) => void;
   onClose: () => void;
 };
 
 /** T-07 은행 선택 바텀시트 */
-export function BankSheet({ visible, selected, onSelect, onClose }: BankSheetProps) {
+export function BankSheet({ selected, onSelect, onClose }: BankSheetProps) {
   const [query, setQuery] = useState('');
   const insets = useSafeAreaInsets();
+  const sheet = useBottomSheet();
 
   const keyword = normalize(query);
   const typed = searchKey(query);
@@ -104,93 +105,81 @@ export function BankSheet({ visible, selected, onSelect, onClose }: BankSheetPro
   // "국민은행"처럼 은행 이름을 그대로 입력하고 완료를 누르면 그 은행을 고릅니다.
   const exactMatch = keyword ? BANKS.find((bank) => normalize(bank.name) === keyword) : undefined;
 
-  const close = () => {
-    setQuery('');
-    onClose();
-  };
-
-  const select = (name: Bank) => {
-    setQuery('');
-    onSelect(name);
-  };
+  const select = (name: Bank) => sheet.close(() => onSelect(name));
 
   const submitSearch = () => {
     if (exactMatch) select(exactMatch.name);
   };
 
   return (
-    <Modal transparent visible={visible} animationType="slide" onRequestClose={close}>
-      <View style={s.backdrop}>
-        <Pressable
-          role="button"
-          accessibilityLabel="은행 선택 닫기"
-          onPress={close}
-          style={StyleSheet.absoluteFill}
+    <BottomSheet
+      sheet={sheet}
+      accessibilityLabel="은행 선택"
+      dismissLabel="은행 선택 닫기"
+      onDismiss={() => sheet.close(onClose)}
+      style={s.sheet}
+    >
+      <View style={s.handleArea}>
+        <View style={s.handle} />
+      </View>
+      <View style={s.header}>
+        <Text role="heading" style={s.heading}>
+          은행 선택
+        </Text>
+        <SearchBar
+          value={query}
+          onChangeText={setQuery}
+          placeholder="은행을 검색하세요"
+          accessibilityLabel="은행 이름"
+          returnKeyType="done"
+          onSubmitEditing={submitSearch}
         />
-        <View role="dialog" accessibilityLabel="은행 선택" accessibilityViewIsModal style={s.sheet}>
-          <View style={s.handleArea}>
-            <View style={s.handle} />
-          </View>
-          <View style={s.header}>
-            <Text role="heading" style={s.heading}>
-              은행 선택
-            </Text>
-            <SearchBar
-              value={query}
-              onChangeText={setQuery}
-              placeholder="은행을 검색하세요"
-              accessibilityLabel="은행 이름"
-              returnKeyType="done"
-              onSubmitEditing={submitSearch}
-            />
-          </View>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={[s.list, { paddingBottom: padding[12] + insets.bottom }]}
-          >
-            <View role="list" accessibilityLabel="은행 목록" style={s.grid}>
-              {toRows(banks).map((row) => (
-                <View key={row[0].name} style={s.row}>
-                  {row.map((bank) => (
-                    <Pressable
-                      key={bank.name}
-                      role="option"
-                      aria-selected={selected === bank.name}
-                      accessibilityLabel={bank.name}
-                      onPress={() => select(bank.name)}
-                      style={({ pressed }) => [s.cell, s.bank, pressed && s.bankPressed]}
-                    >
-                      <View style={[s.logoBox, !('logo' in bank) && s.logoFallback]}>
-                        {'logo' in bank ? (
-                          <Image
-                            source={bank.logo}
-                            contentFit={'fit' in bank ? bank.fit : 'cover'}
-                            style={s.logo}
-                          />
-                        ) : (
-                          <Text style={s.logoFallbackText}>{bank.name.slice(0, 1)}</Text>
-                        )}
-                      </View>
-                      <Text
-                        numberOfLines={1}
-                        style={[s.bankName, selected === bank.name && s.bankNameSelected]}
-                      >
-                        {bank.name}
-                      </Text>
-                    </Pressable>
-                  ))}
-                  {/* 마지막 줄이 3칸보다 적으면 빈 칸으로 채워 칸 너비를 맞춥니다. */}
-                  {Array.from({ length: COLUMNS - row.length }, (_, i) => (
-                    <View key={`empty-${i}`} style={s.cell} />
-                  ))}
-                </View>
+      </View>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[s.list, { paddingBottom: padding[12] + insets.bottom }]}
+      >
+        <View role="list" accessibilityLabel="은행 목록" style={s.grid}>
+          {toRows(banks).map((row) => (
+            <View key={row[0].name} style={s.row}>
+              {row.map((bank) => (
+                <Pressable
+                  key={bank.name}
+                  role="option"
+                  aria-selected={selected === bank.name}
+                  accessibilityLabel={bank.name}
+                  onPress={() => select(bank.name)}
+                  style={({ pressed }) => [s.cell, s.bank, pressed && s.bankPressed]}
+                >
+                  <View style={[s.logoBox, !('logo' in bank) && s.logoFallback]}>
+                    {'logo' in bank ? (
+                      <Image
+                        source={bank.logo}
+                        contentFit={'fit' in bank ? bank.fit : 'cover'}
+                        style={s.logo}
+                      />
+                    ) : (
+                      <Text style={s.logoFallbackText}>{bank.name.slice(0, 1)}</Text>
+                    )}
+                  </View>
+                  <Text
+                    numberOfLines={1}
+                    style={[s.bankName, selected === bank.name && s.bankNameSelected]}
+                  >
+                    {bank.name}
+                  </Text>
+                </Pressable>
+              ))}
+              {/* 마지막 줄이 3칸보다 적으면 빈 칸으로 채워 칸 너비를 맞춥니다. */}
+              {Array.from({ length: COLUMNS - row.length }, (_, i) => (
+                <View key={`empty-${i}`} style={s.cell} />
               ))}
             </View>
-            {banks.length === 0 ? <Text style={s.empty}>검색 결과가 없어요</Text> : null}
-          </ScrollView>
+          ))}
         </View>
-      </View>
-    </Modal>
+        {banks.length === 0 ? <Text style={s.empty}>검색 결과가 없어요</Text> : null}
+      </ScrollView>
+    </BottomSheet>
   );
 }
 
@@ -203,12 +192,6 @@ const toRows = <T,>(items: readonly T[]) =>
   );
 
 const s = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: '#2D303D80',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
   sheet: {
     width: '100%',
     maxWidth: 390,

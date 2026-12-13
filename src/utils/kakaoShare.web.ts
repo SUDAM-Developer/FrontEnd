@@ -10,6 +10,13 @@ declare global {
   }
 }
 let loading: Promise<void> | null = null;
+/** 공유 키와 학부모 링크 화면이 모두 준비됐는지. 준비 전에는 실제 발송을 하지 않습니다. */
+export function isKakaoShareReady() {
+  return (
+    Boolean(process.env.EXPO_PUBLIC_KAKAO_JAVASCRIPT_KEY) &&
+    process.env.EXPO_PUBLIC_PARENT_LINKS_READY === 'true'
+  );
+}
 export function prepareKakaoShare(): Promise<void> {
   const key = process.env.EXPO_PUBLIC_KAKAO_JAVASCRIPT_KEY;
   if (!key)

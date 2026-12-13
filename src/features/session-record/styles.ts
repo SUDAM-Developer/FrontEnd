@@ -116,12 +116,6 @@ export const s = StyleSheet.create({
   },
   hint: { ...t.caption[1].medium, color: c.text.default.weak, textAlign: 'center' },
   warning: { ...t.caption[1].regular, color: c.text.feedback.warning },
-  backdrop: {
-    flex: 1,
-    backgroundColor: '#2D303D80',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
   sheet: {
     width: '100%',
     maxWidth: 390,
