@@ -1,0 +1,183 @@
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActionButton } from '@/components/ActionButton';
+import { useSubmission } from '@/features/session-record/useSubmission';
+import { copyText } from '@/utils/copyText';
+import type { PaymentGuideData } from './types';
+import { s } from './styles';
+type Props = {
+  data: PaymentGuideData;
+  onBack: () => void;
+  onLater: () => void;
+  onRequestDeposit?: (signal: AbortSignal) => Promise<void>;
+  initialRequested?: boolean;
+  copySuccessMessage?: string;
+  requestSuccessMessage?: string;
+};
+export function PaymentGuideScreen({
+  data,
+  onBack,
+  onLater,
+  onRequestDeposit,
+  initialRequested = false,
+  copySuccessMessage = '계좌를 복사했어요',
+  requestSuccessMessage = '입금 확인을 요청했어요 · 확인되면 알림이 와요',
+}: Props) {
+  const [toast, setToast] = useState<string | null>(null);
+  const [requested, setRequested] = useState(initialRequested);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copying = useSubmission();
+  const submission = useSubmission();
+  const insets = useSafeAreaInsets();
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  function notify(text: string) {
+    setToast(text);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast(null), 3500);
+  }
+  function copyAccount() {
+    const value = data.account.clipboardText;
+    if (!value) return;
+    void copying.run(
+      () => copyText(value),
+      () => notify(copySuccessMessage),
+    );
+  }
+  function requestDeposit() {
+    if (!onRequestDeposit || requested || submission.pending) return;
+    void submission.run(onRequestDeposit, () => {
+      setRequested(true);
+      notify(requestSuccessMessage);
+    });
+  }
+  return (
+    <SafeAreaView edges={['top']} style={s.safe}>
+      <View style={s.header}>
+        <Pressable
+          role="button"
+          accessibilityLabel="뒤로 가기"
+          disabled={submission.pending}
+          onPress={onBack}
+          style={s.back}
+        >
+          <Text accessible={false} style={s.backText}>
+            ←
+          </Text>
+        </Pressable>
+        <Text role="heading" style={s.headerTitle}>
+          결제
+        </Text>
+        <View style={s.headerSpacer} />
+      </View>
+      <ScrollView contentContainerStyle={s.content} style={{ flex: 1 }}>
+        <View style={s.section}>
+          <Text role="heading" style={s.title}>
+            {data.title}
+          </Text>
+          <View style={s.card}>
+            {data.products.map((product, index) => (
+              <View key={product.id} style={[s.product, index > 0 && s.border]}>
+                <Text accessible={false} style={s.check}>
+                  ✓
+                </Text>
+                <View style={s.productCopy}>
+                  <Text style={s.productTitle}>{product.title}</Text>
+                  <Text style={s.productDescription}>{product.description}</Text>
+                </View>
+              </View>
+            ))}
+            <View style={[s.priceRow, s.border]}>
+              <Text style={s.label}>결제 금액</Text>
+              <Text style={s.price}>{data.productPrice.toLocaleString('ko-KR')}원</Text>
+            </View>
+          </View>
+        </View>
+        <View style={s.divider} />
+        <View style={s.section}>
+          <View style={s.accountHeader}>
+            <Text style={s.accountTitle}>계좌이체로 보내 주세요</Text>
+            <Pressable
+              role="button"
+              accessibilityLabel="계좌 복사"
+              disabled={!data.account.clipboardText || copying.pending}
+              onPress={copyAccount}
+              style={s.copy}
+            >
+              <Text
+                style={[
+                  s.copyText,
+                  (!data.account.clipboardText || copying.pending) && s.disabledText,
+                ]}
+              >
+                계좌 복사
+              </Text>
+            </Pressable>
+          </View>
+          <View style={s.accountCard}>
+            <View style={s.totalRow}>
+              <Text style={s.totalLabel}>총 교육비</Text>
+              <Text style={s.total}>{data.transferAmount.toLocaleString('ko-KR')}원</Text>
+            </View>
+            <View style={[s.accountRow, s.border]}>
+              <Text style={s.accountLabel}>입금자명</Text>
+              <Text selectable style={s.accountValue}>
+                {data.payerName}
+              </Text>
+            </View>
+            <View style={[s.accountRow, s.border]}>
+              <Text style={s.accountLabel}>입금 계좌</Text>
+              <Text selectable style={s.accountValue}>
+                {data.account.bankName} {data.account.displayNumber} {data.account.holderName}
+              </Text>
+            </View>
+          </View>
+          <Text style={s.instructions}>{data.instructions}</Text>
+        </View>
+      </ScrollView>
+      <View style={[s.footer, { paddingBottom: Math.max(16, insets.bottom) }]}>
+        {toast && (
+          <View pointerEvents="none" style={s.toastSlot}>
+            <View style={s.toast}>
+              <Text role="status" style={s.toastText}>
+                {toast}
+              </Text>
+            </View>
+          </View>
+        )}
+        {copying.error && (
+          <Text role="alert" style={s.error}>
+            계좌를 복사하지 못했어요. 계좌 문구를 직접 선택해 복사해 주세요.
+          </Text>
+        )}
+        {submission.error && (
+          <Text role="alert" style={s.error}>
+            입금 확인 요청을 보내지 못했어요. 다시 시도해 주세요.
+          </Text>
+        )}
+        {!onRequestDeposit && <Text style={s.error}>입금 확인 요청 API 연결을 준비 중이에요.</Text>}
+        <ActionButton
+          label="입금했어요"
+          fullWidth
+          loading={submission.pending}
+          disabled={!onRequestDeposit || requested}
+          tone={requested ? 'strong' : 'default'}
+          disabledAppearance={requested ? 'brand' : 'muted'}
+          onPress={requestDeposit}
+        />
+        <ActionButton
+          label="나중에 할게요"
+          fullWidth
+          variant="secondary"
+          disabled={submission.pending}
+          onPress={onLater}
+        />
+      </View>
+    </SafeAreaView>
+  );
+}
