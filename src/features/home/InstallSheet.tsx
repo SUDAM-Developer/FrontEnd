@@ -44,6 +44,7 @@ export function InstallSheet({ onClose, onAllow }: InstallSheetProps) {
       sheet={sheet}
       accessibilityLabel="홈 화면에 수담 추가하기"
       dismissLabel="홈 화면 추가 안내 닫기"
+      backdropColor="#0f111773"
       onDismiss={() => sheet.close(onClose)}
       style={sheetStyles.sheet}
     >
