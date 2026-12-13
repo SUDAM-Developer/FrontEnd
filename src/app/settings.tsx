@@ -1,26 +1,79 @@
-import { useEffect } from 'react';
-import OnboardingApp from '@/features/onboarding/OnboardingApp';
-import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
-import { useApiResource } from '@/hooks/useApiResource';
-import { getSettings, deleteAccount } from '@/apis/users';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { logout } from '@/apis/auth';
+import { deleteAccount, getSettings } from '@/apis/users';
 import { ApiState } from '@/components/ApiState';
+import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
+import { setLoginNotice } from '@/features/auth/loginNotice';
+import { SettingsScreen } from '@/features/settings/SettingsScreen';
+import { loadPendingPayments, loadSentRecords, toSettingsView } from '@/features/settings/apiData';
+import { takeSettingsNotice } from '@/features/settings/settingsNotice';
+import { useApiResource } from '@/hooks/useApiResource';
+
 export default function Screen() {
+  const router = useRouter();
   const { state, retry } = useApiResource(getSettings);
-  const { setProfile } = useOnboarding();
+  const { state: pendingPayments } = useApiResource(loadPendingPayments);
+  const { state: sentRecords } = useApiResource(loadSentRecords);
+  const { setAgreed, setName, setSelected, setProfile } = useOnboarding();
+  const [toast, setToast] = useState<string | null>(null);
+  const hideToast = useCallback(() => setToast(null), []);
+  const response = state.status === 'ready' ? state.data : null;
+  const data = useMemo(() => response && toSettingsView(response), [response]);
+  // 설정 응답의 sentCount는 아직 항상 0이라 발송 기록에서 직접 셉니다.
+  const sentCount =
+    sentRecords.status === 'ready'
+      ? sentRecords.data.filter(({ status }) => status === 'sent' || status === 'viewed').length
+      : undefined;
+
+  useFocusEffect(
+    useCallback(() => {
+      const notice = takeSettingsNotice();
+      if (notice) setToast(notice);
+    }, []),
+  );
+
   useEffect(() => {
-    if (state.status === 'ready')
-      setProfile({
-        name: state.data.profile.name,
-        subjects: state.data.profile.subjects.map((subject) => subject.name),
-      });
-  }, [state, setProfile]);
-  if (state.status !== 'ready')
+    if (data) setProfile({ name: data.name, subjects: data.subjects });
+  }, [data, setProfile]);
+
+  if (!data)
     return (
       <ApiState
         message={state.status === 'error' ? state.message : undefined}
         onRetry={state.status === 'error' ? retry : undefined}
       />
     );
-  return <OnboardingApp onLogout={logout} onDelete={deleteAccount} />;
+
+  async function leave(request: () => Promise<void>) {
+    await request();
+    setName('');
+    setSelected([]);
+    setProfile({ name: '', subjects: [] });
+    setAgreed([false, false, false]);
+    if (router.canDismiss()) router.dismissAll();
+    router.replace('/');
+  }
+
+  return (
+    <SettingsScreen
+      data={{ ...data, sentCount }}
+      pendingPayments={pendingPayments}
+      onBack={() => {
+        if (router.canGoBack()) router.back();
+        else router.replace('/home');
+      }}
+      onEditProfile={() => router.push('/settings/profile')}
+      onOpenSentRecords={() => router.push('/settings/sent-records')}
+      toast={toast}
+      onToastHide={hideToast}
+      onLogout={() => leave(logout)}
+      onDelete={() =>
+        leave(async () => {
+          await deleteAccount();
+          setLoginNotice('withdrawn');
+        })
+      }
+    />
+  );
 }

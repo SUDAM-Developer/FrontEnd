@@ -1,0 +1,222 @@
+import { useState } from 'react';
+import { Image } from 'expo-image';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Toast } from '@/components/Toast';
+import { InstallSheet } from '@/features/home/InstallSheet';
+import { NotificationOffSheet } from '@/features/home/NotificationOffSheet';
+import type { Resource } from '@/hooks/useApiResource';
+import { primitive, semantic } from '@/styles/colors';
+import { gap, grid, lineWeight, padding, radius } from '@/styles/measurement';
+import { typography } from '@/styles/typography';
+import arrowBackImage from '../../../assets/images/arrow_back.svg';
+import { SettingsDialog } from './SettingsDialog';
+import { SettingsRow, SettingsSection } from './SettingsRow';
+import type { PendingPayment, SettingsView } from './types';
+import { WithdrawalSheet } from './WithdrawalSheet';
+
+const introductionAction = { none: '만들기', open: '다시 보기', unknown: '보기' };
+const introductionLabel = { none: '없음', open: '열림', unknown: '-' };
+
+type SettingsScreenProps = {
+  data: SettingsView;
+  pendingPayments: Resource<PendingPayment[]>;
+  onBack: () => void;
+  onEditProfile: () => void;
+  onLogout: () => Promise<void>;
+  onDelete: () => Promise<void>;
+  onOpenSentRecords: () => void;
+  /** 알림 등록이 연결되기 전에는 전달하지 않습니다. 없으면 시트가 준비 중 안내를 표시합니다. */
+  onAllowNotification?: () => void;
+  /** 알림 해제가 연결되기 전에는 전달하지 않습니다. */
+  onTurnOffNotification?: () => void;
+  toast?: string | null;
+  onToastHide?: () => void;
+};
+
+const noop = () => {};
+
+// 좁은 화면에서 "1"과 "회" 사이가 끊기지 않도록 붙여 둡니다.
+const extendLabel = '1개월 연장 (1\u2060회)';
+
+type Dialog = { title: string; body: string; onConfirm?: () => Promise<void> };
+
+export function SettingsScreen({
+  data,
+  pendingPayments,
+  onBack,
+  onEditProfile,
+  onLogout,
+  onDelete,
+  onOpenSentRecords,
+  onAllowNotification,
+  onTurnOffNotification,
+  toast,
+  onToastHide = noop,
+}: SettingsScreenProps) {
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [notificationSheet, setNotificationSheet] = useState<'on' | 'off' | null>(null);
+  const [withdrawing, setWithdrawing] = useState(false);
+  const closeNotificationSheet = () => setNotificationSheet(null);
+  const notReady = (title: string) =>
+    setDialog({ title, body: '아직 준비 중이에요. 이용할 수 있게 되면 안내해 드릴게요.' });
+
+  return (
+    <SafeAreaView style={s.page}>
+      <View style={s.phone}>
+        <View style={s.header}>
+          <Pressable
+            role="button"
+            accessibilityLabel="뒤로 가기"
+            hitSlop={10}
+            onPress={onBack}
+            style={s.headerSide}
+          >
+            <Image source={arrowBackImage} style={s.headerSide} accessible={false} />
+          </Pressable>
+          <Text role="heading" style={s.headerTitle}>
+            설정
+          </Text>
+          <View style={s.headerSide} />
+        </View>
+        <ScrollView style={s.scroll} contentContainerStyle={s.content}>
+          <View style={s.profile}>
+            <View style={s.profileText}>
+              <Text style={s.profileName}>{data.name} 선생님</Text>
+              <Text style={s.profileSubjects}>{data.subjects.join(' · ') || '과목 미설정'}</Text>
+            </View>
+            <Pressable
+              role="button"
+              accessibilityLabel="이름과 과목 수정"
+              hitSlop={10}
+              onPress={onEditProfile}
+              style={s.edit}
+            >
+              <Text style={s.editText}>수정</Text>
+            </Pressable>
+          </View>
+
+          <SettingsSection title="내 과외 소개서">
+            <SettingsRow
+              label="내 과외 소개서"
+              value={introductionAction[data.introduction]}
+              valueTone="neutral"
+              onPress={() => notReady('내 과외 소개서')}
+            />
+          </SettingsSection>
+
+          <SettingsSection title="결제 · 이용권">
+            <SettingsRow
+              label="소개서 전문"
+              value={introductionLabel[data.introduction]}
+              tag={data.introduction === 'open'}
+            />
+            <SettingsRow
+              label="커리큘럼 이용권"
+              value={data.curriculum.label}
+              valueTone={data.curriculum.active ? 'brand' : 'weak'}
+            />
+            {data.canExtendCurriculum && (
+              <SettingsRow
+                label="학생 문의가 아직 없다면"
+                value={extendLabel}
+                valueTone="brand"
+                onPress={() => notReady('이용권 1개월 연장')}
+              />
+            )}
+            <SettingsRow label="구독" value={data.subscriptionLabel} />
+            {data.depositLabel && <SettingsRow label="입금 내역" value={data.depositLabel} />}
+          </SettingsSection>
+
+          <SettingsSection title="알림">
+            <SettingsRow
+              label="홈 화면 알림"
+              value={data.pushEnabled ? '켜짐' : '꺼짐'}
+              onPress={() => setNotificationSheet(data.pushEnabled ? 'off' : 'on')}
+            />
+            <SettingsRow
+              label="발송 기록"
+              value={data.sentCount === undefined ? '보기' : `${data.sentCount}건`}
+              valueTone="brand"
+              onPress={onOpenSentRecords}
+            />
+          </SettingsSection>
+
+          <SettingsSection title="계정">
+            <SettingsRow
+              label="로그아웃"
+              onPress={() =>
+                setDialog({
+                  title: '로그아웃',
+                  body: '로그아웃하고 시작 화면으로 돌아갈까요?',
+                  onConfirm: onLogout,
+                })
+              }
+            />
+            <SettingsRow label="회원 탈퇴" onPress={() => setWithdrawing(true)} />
+          </SettingsSection>
+          <Text style={s.footnote}>탈퇴하면 학부모 · 학생 연락처는 바로 삭제돼요.</Text>
+        </ScrollView>
+        {toast && <Toast message={toast} onHide={onToastHide} />}
+      </View>
+      {notificationSheet === 'on' && (
+        <InstallSheet onClose={closeNotificationSheet} onAllow={onAllowNotification} />
+      )}
+      {notificationSheet === 'off' && (
+        <NotificationOffSheet onClose={closeNotificationSheet} onTurnOff={onTurnOffNotification} />
+      )}
+      {withdrawing && (
+        <WithdrawalSheet
+          pendingPayments={pendingPayments}
+          onClose={() => setWithdrawing(false)}
+          onWithdraw={onDelete}
+        />
+      )}
+      {dialog && <SettingsDialog {...dialog} onClose={() => setDialog(null)} />}
+    </SafeAreaView>
+  );
+}
+
+const s = StyleSheet.create({
+  page: { flex: 1, alignItems: 'center', backgroundColor: semantic.surface.input },
+  phone: { flex: 1, width: '100%', maxWidth: 390 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: grid.margin,
+    paddingVertical: padding[12],
+  },
+  headerSide: { width: 24, height: 24 },
+  headerTitle: { ...typography.body[1].bold, color: semantic.text.default.strong },
+  scroll: { flex: 1 },
+  content: {
+    paddingHorizontal: grid.margin,
+    paddingTop: padding[12],
+    paddingBottom: padding[24],
+    gap: gap[20],
+  },
+  profile: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    padding: padding[16],
+    // 시안의 프로필 카드 아래 간격은 24입니다.
+    marginBottom: gap[4],
+    borderWidth: lineWeight.subtle,
+    borderColor: primitive.blue[200],
+    borderRadius: radius.medium,
+    backgroundColor: semantic.surface.focused,
+  },
+  profileText: { flex: 1, gap: gap[8] },
+  profileName: { ...typography.body[1].semiBold, color: semantic.text.default.neutral },
+  profileSubjects: { ...typography.body[4].semiBold, color: semantic.text.default.neutral },
+  edit: { height: 24, justifyContent: 'center', paddingHorizontal: padding[12] },
+  editText: { ...typography.body[4].semiBold, color: semantic.action.default },
+  footnote: {
+    ...typography.caption[1].medium,
+    lineHeight: 16,
+    color: '#737373',
+    paddingHorizontal: padding[4],
+  },
+});
