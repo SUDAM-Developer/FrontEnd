@@ -20,7 +20,11 @@ import scLogo from '../../../assets/images/banks/sc.png';
 import shinhanLogo from '../../../assets/images/banks/shinhan.png';
 import suhyupLogo from '../../../assets/images/banks/suhyup.png';
 import tossbankLogo from '../../../assets/images/banks/tossbank.png';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { getBanks } from '@/apis/banks';
+import type { Bank } from '@/apis/banks';
+import { useApiResource } from '@/hooks/useApiResource';
+import { ActionButton } from '@/components/ActionButton';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,49 +35,35 @@ import { gap, padding, radius } from '@/styles/measurement';
 import { typography } from '@/styles/typography';
 import { toJamo } from '@/utils/hangul';
 
-type BankInfo = {
-  name: string;
-  /** 로고가 없으면 이름 첫 글자를 대신 보여 줍니다. */
-  logo?: number;
-  /** 디자인에서 로고를 칸에 맞추는 방식입니다. 대부분 cover, 일부 로고는 contain입니다. */
-  fit?: 'cover' | 'contain';
+type BankLogo = { logo: number; fit?: 'cover' | 'contain' };
+// 이름과 순서는 서버가 관리하고 프론트는 코드별 로고만 연결합니다.
+const BANK_LOGOS: Record<string, BankLogo> = {
+  '004': { logo: kookminLogo, fit: 'contain' },
+  '088': { logo: shinhanLogo },
+  '081': { logo: hanaLogo },
+  '011': { logo: nonghyupLogo },
+  '003': { logo: ibkLogo },
+  '023': { logo: scLogo, fit: 'contain' },
+  '027': { logo: citiLogo },
+  '090': { logo: kakaobankLogo },
+  '092': { logo: tossbankLogo },
+  '089': { logo: kbankLogo },
+  '031': { logo: imbankLogo },
+  '032': { logo: busanLogo },
+  '039': { logo: kyongnamLogo },
+  '034': { logo: gwangjuLogo, fit: 'contain' },
+  '037': { logo: gwangjuLogo },
+  '035': { logo: jejuLogo },
+  '007': { logo: suhyupLogo, fit: 'contain' },
+  '002': { logo: kdbLogo },
+  '045': { logo: kfccLogo, fit: 'contain' },
+  '048': { logo: cuLogo, fit: 'contain' },
+  '071': { logo: postLogo },
+  '050': { logo: savingsLogo },
+  '064': { logo: nfcfLogo },
 };
-
-/**
- * 입력값 규칙의 은행 목록 순서입니다. 전북은 디자인에서 광주 로고를 씁니다.
- * TODO: 기타는 디자인에 없어 로고 대신 이름 첫 글자를 보여 줍니다. 로고가 나오면 바꿉니다.
- */
-export const BANKS = [
-  { name: '국민', logo: kookminLogo, fit: 'contain' },
-  { name: '신한', logo: shinhanLogo },
-  { name: '하나', logo: hanaLogo },
-  { name: '농협', logo: nonghyupLogo },
-  { name: '기업', logo: ibkLogo },
-  { name: 'SC제일', logo: scLogo, fit: 'contain' },
-  { name: '씨티', logo: citiLogo },
-  { name: '카카오뱅크', logo: kakaobankLogo },
-  { name: '토스뱅크', logo: tossbankLogo },
-  { name: '케이뱅크', logo: kbankLogo },
-  { name: 'iM뱅크(대구)', logo: imbankLogo },
-  { name: '부산', logo: busanLogo },
-  { name: '경남', logo: kyongnamLogo },
-  { name: '광주', logo: gwangjuLogo, fit: 'contain' },
-  { name: '전북', logo: gwangjuLogo },
-  { name: '제주', logo: jejuLogo },
-  { name: '수협', logo: suhyupLogo, fit: 'contain' },
-  { name: '산업', logo: kdbLogo },
-  { name: '새마을금고', logo: kfccLogo, fit: 'contain' },
-  { name: '신협', logo: cuLogo, fit: 'contain' },
-  { name: '우체국', logo: postLogo },
-  { name: '저축은행', logo: savingsLogo },
-  { name: '산림조합', logo: nfcfLogo },
-  { name: '기타' },
-] as const satisfies readonly BankInfo[];
-
-export type Bank = (typeof BANKS)[number]['name'];
-
-/** '기타'를 고르면 은행 이름을 직접 입력합니다. */
-export const OTHER_BANK = '기타' satisfies Bank;
+export const OTHER_BANK = '기타';
+export type { Bank } from '@/apis/banks';
 
 /** "국민은행"처럼 "은행"을 붙여 검색해도 찾을 수 있게 공백과 "은행"을 빼고 비교합니다. */
 const normalize = (text: string) => text.replace(/\s|은행/g, '').toLowerCase();
@@ -83,10 +73,6 @@ const normalize = (text: string) => text.replace(/\s|은행/g, '').toLowerCase()
  * 이름 뒤에 "은행"을 붙여 두어 "신한은행"까지 이어서 쳐도 계속 보입니다.
  */
 const searchKey = (text: string) => toJamo(text.replace(/\s/g, '').toLowerCase());
-const BANK_KEYS = new Map<string, string>(
-  BANKS.map((bank) => [bank.name, searchKey(`${bank.name}은행`)]),
-);
-
 export type BankSheetProps = {
   selected: Bank | null;
   onSelect: (bank: Bank) => void;
@@ -96,19 +82,31 @@ export type BankSheetProps = {
 /** T-07 은행 선택 바텀시트 */
 export function BankSheet({ selected, onSelect, onClose }: BankSheetProps) {
   const [query, setQuery] = useState('');
+  const { state, retry } = useApiResource(
+    useCallback((signal: AbortSignal) => getBanks(signal), []),
+  );
+  const choices =
+    state.status === 'ready'
+      ? [...state.data, { code: null, name: OTHER_BANK }].map((bank) => ({
+          ...bank,
+          ...(bank.code ? BANK_LOGOS[bank.code] : undefined),
+        }))
+      : [];
   const insets = useSafeAreaInsets();
   const sheet = useBottomSheet();
 
   const keyword = normalize(query);
   const typed = searchKey(query);
-  const banks = keyword ? BANKS.filter((bank) => BANK_KEYS.get(bank.name)?.includes(typed)) : BANKS;
+  const banks = keyword
+    ? choices.filter((bank) => searchKey(`${bank.name}은행`).includes(typed))
+    : choices;
   // "국민은행"처럼 은행 이름을 그대로 입력하고 완료를 누르면 그 은행을 고릅니다.
-  const exactMatch = keyword ? BANKS.find((bank) => normalize(bank.name) === keyword) : undefined;
+  const exactMatch = keyword ? choices.find((bank) => normalize(bank.name) === keyword) : undefined;
 
-  const select = (name: Bank) => sheet.close(() => onSelect(name));
+  const select = (bank: Bank) => sheet.close(() => onSelect(bank));
 
   const submitSearch = () => {
-    if (exactMatch) select(exactMatch.name);
+    if (exactMatch) select(exactMatch);
   };
 
   return (
@@ -139,6 +137,15 @@ export function BankSheet({ selected, onSelect, onClose }: BankSheetProps) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[s.list, { paddingBottom: padding[12] + insets.bottom }]}
       >
+        {state.status === 'loading' && <Text style={s.empty}>은행 목록을 불러오는 중이에요</Text>}
+        {state.status === 'error' && (
+          <View>
+            <Text role="alert" style={s.empty}>
+              {state.message}
+            </Text>
+            <ActionButton label="다시 시도" onPress={retry} />
+          </View>
+        )}
         <View role="list" accessibilityLabel="은행 목록" style={s.grid}>
           {toRows(banks).map((row) => (
             <View key={row[0].name} style={s.row}>
@@ -146,25 +153,21 @@ export function BankSheet({ selected, onSelect, onClose }: BankSheetProps) {
                 <Pressable
                   key={bank.name}
                   role="option"
-                  aria-selected={selected === bank.name}
+                  aria-selected={selected?.code === bank.code}
                   accessibilityLabel={bank.name}
-                  onPress={() => select(bank.name)}
+                  onPress={() => select(bank)}
                   style={({ pressed }) => [s.cell, s.bank, pressed && s.bankPressed]}
                 >
-                  <View style={[s.logoBox, !('logo' in bank) && s.logoFallback]}>
-                    {'logo' in bank ? (
-                      <Image
-                        source={bank.logo}
-                        contentFit={'fit' in bank ? bank.fit : 'cover'}
-                        style={s.logo}
-                      />
+                  <View style={[s.logoBox, !bank.logo && s.logoFallback]}>
+                    {bank.logo ? (
+                      <Image source={bank.logo} contentFit={bank.fit ?? 'cover'} style={s.logo} />
                     ) : (
                       <Text style={s.logoFallbackText}>{bank.name.slice(0, 1)}</Text>
                     )}
                   </View>
                   <Text
                     numberOfLines={1}
-                    style={[s.bankName, selected === bank.name && s.bankNameSelected]}
+                    style={[s.bankName, selected?.code === bank.code && s.bankNameSelected]}
                   >
                     {bank.name}
                   </Text>
@@ -177,7 +180,9 @@ export function BankSheet({ selected, onSelect, onClose }: BankSheetProps) {
             </View>
           ))}
         </View>
-        {banks.length === 0 ? <Text style={s.empty}>검색 결과가 없어요</Text> : null}
+        {state.status === 'ready' && banks.length === 0 ? (
+          <Text style={s.empty}>검색 결과가 없어요</Text>
+        ) : null}
       </ScrollView>
     </BottomSheet>
   );
