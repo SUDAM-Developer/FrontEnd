@@ -1,14 +1,55 @@
+import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
 import { ReportCard } from './ReportCard';
 import { ReportEmpty } from './ReportEmpty';
+import { ReportFilterTabs } from './ReportFilterTabs';
 import { ReportSkeleton } from './ReportSkeleton';
 import { s } from './styles';
-import type { ReportState } from './types';
+import type { ReportFilter, ReportItem, ReportState } from './types';
+
+function ReportSections({ reports, filter }: { reports: ReportItem[]; filter: ReportFilter }) {
+  if (reports.length === 0) return <ReportEmpty filter="all" />;
+  // 발송 예약·발송 실패도 아직 학부모에게 보내지 않은 리포트입니다.
+  const sections = [
+    {
+      key: 'unsent',
+      title: '발송 전 건',
+      items: reports.filter((report) => report.status !== 'sent'),
+    },
+    {
+      key: 'sent',
+      title: '발송 완료된 건',
+      items: reports.filter((report) => report.status === 'sent'),
+    },
+  ].filter(({ key, items }) => items.length > 0 && (filter === 'all' || filter === key));
+  if (sections.length === 0) return <ReportEmpty filter={filter} />;
+  return (
+    <View style={s.sections}>
+      {sections.map((section) => (
+        <View key={section.key} style={s.section}>
+          <Text role="heading" style={s.sectionTitle}>
+            {section.title}
+          </Text>
+          <View style={s.list}>
+            {section.items.map((report) => (
+              <ReportCard
+                key={report.id}
+                report={report}
+                onPress={() => router.push({ pathname: '/report/[id]', params: { id: report.id } })}
+              />
+            ))}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 export function ReportScreen({ state, onRetry }: { state: ReportState; onRetry?: () => void }) {
+  const [filter, setFilter] = useState<ReportFilter>('all');
   return (
     <SafeAreaView edges={['top']} style={s.safe}>
       <View style={s.phone}>
@@ -17,23 +58,13 @@ export function ReportScreen({ state, onRetry }: { state: ReportState; onRetry?:
             리포트
           </Text>
         </View>
+        <View style={s.divider} />
         <ScrollView style={s.scroll} contentContainerStyle={s.content}>
+          <ReportFilterTabs value={filter} onChange={setFilter} />
           {state.status === 'loading' ? (
             <ReportSkeleton />
-          ) : state.status === 'ready' && state.data.reports.length === 0 ? (
-            <ReportEmpty firstSettlementSession={state.data.firstSettlementSession} />
           ) : state.status === 'ready' ? (
-            <View style={s.list}>
-              {state.data.reports.map((report) => (
-                <ReportCard
-                  key={report.id}
-                  report={report}
-                  onPress={() =>
-                    router.push({ pathname: '/report/[id]', params: { id: report.id } })
-                  }
-                />
-              ))}
-            </View>
+            <ReportSections reports={state.data.reports} filter={filter} />
           ) : (
             <View style={s.error}>
               <Text role="alert" style={s.errorText}>
