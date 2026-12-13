@@ -4,7 +4,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ListFooter } from '@/components/ListFooter';
 import { Chip } from '@/components/Chip';
 import { TextInput } from '@/components/TextInput';
-import { primitive } from '@/styles/colors';
+import { semantic } from '@/styles/colors';
+import { gap, padding, radius } from '@/styles/measurement';
+import { typography } from '@/styles/typography';
 import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
 import { TutoringFormLayout } from './TutoringFormLayout';
 import { OperationTypeModal } from './OperationTypeModal';
@@ -74,7 +76,7 @@ export function OperationScreen() {
             {(Object.keys(reportLabels) as ReportFrequency[]).map((frequency) => (
               <Choice
                 key={frequency}
-                label={frequency === 'SETTLEMENT_ONLY' ? '정산 때만' : reportLabels[frequency]}
+                label={reportLabels[frequency]}
                 selected={draft.reportFrequency === frequency}
                 onPress={() => setDraft({ ...draft, reportFrequency: frequency })}
               />
@@ -152,7 +154,7 @@ export function OperationScreen() {
               onPress={() => setDraft({ ...draft, homeworkReminder: true })}
             />
             <Choice
-              label="안 보내기"
+              label="안보내기"
               selected={!draft.homeworkReminder}
               onPress={() => setDraft({ ...draft, homeworkReminder: false })}
             />
@@ -192,33 +194,33 @@ function Choice({
     </Pressable>
   );
 }
-const { gray, blue } = primitive;
 const s = StyleSheet.create({
-  intro: { marginTop: 4, marginBottom: 12 },
-  title: { fontSize: 20, lineHeight: 28, fontWeight: '600', color: gray[550] },
-  description: { fontSize: 12, lineHeight: 18, color: gray[350], marginTop: 4 },
+  intro: { gap: gap[4], paddingVertical: padding[12] },
+  title: { ...typography.heading[1].bold, lineHeight: 26, color: semantic.text.default.neutral },
+  description: { ...typography.body[5].medium, color: semantic.text.default.weak },
   label: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '600',
-    color: gray[550],
-    marginLeft: 4,
-    marginBottom: 8,
+    ...typography.body[5].semiBold,
+    color: semantic.text.default.neutral,
+    paddingHorizontal: padding[4],
+    marginBottom: gap[8],
   },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: gap[4] },
   choice: {
-    minHeight: 46,
-    paddingHorizontal: 16,
+    paddingHorizontal: padding[16],
+    paddingVertical: padding[12],
     borderWidth: 1,
-    borderColor: gray[100],
-    borderRadius: 8,
-    backgroundColor: gray[50],
+    borderColor: semantic.border.default,
+    borderRadius: radius.medium,
+    backgroundColor: semantic.surface.default,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  choiceSelected: { borderColor: blue[450], backgroundColor: blue[50] },
-  choiceText: { fontSize: 13, lineHeight: 18, color: gray[350] },
-  choiceTextSelected: { color: blue[500] },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  custom: { marginTop: 12, gap: 8 },
+  choiceSelected: {
+    borderColor: semantic.border.focused,
+    backgroundColor: semantic.surface.focused,
+  },
+  choiceText: { ...typography.body[3].medium, lineHeight: 20, color: semantic.text.default.weak },
+  choiceTextSelected: { color: semantic.text.brand.assistive },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: gap[8] },
+  custom: { marginTop: gap[12], gap: gap[8] },
 });
