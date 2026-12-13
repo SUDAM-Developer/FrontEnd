@@ -1,0 +1,202 @@
+import { useRef, useState } from 'react';
+import { Redirect, useLocalSearchParams } from 'expo-router';
+import { Modal, Text, View } from 'react-native';
+import { CAN_PREVIEW } from '@/config/review';
+import { ActionButton } from '@/components/ActionButton';
+import type { DailySchedule, MonthlySchedule, ScheduleLesson } from '@/apis/schedules';
+import { ScheduleScreen } from './ScheduleScreen';
+import { moveMonth } from './dates';
+import type { ScheduleEventInput } from './AddScheduleSheet';
+const students = [
+  { tutoringId: 1, studentName: '윤서아' },
+  { tutoringId: 2, studentName: '이도윤' },
+  { tutoringId: 3, studentName: '박지후' },
+];
+const baseLesson: ScheduleLesson = {
+  sessionId: null,
+  scheduleId: 1,
+  originalDate: '2026-10-14',
+  date: '2026-10-14',
+  startTime: '18:00',
+  endTime: '19:30',
+  tutoringId: 1,
+  studentName: '윤서아',
+  subjectName: '영어',
+  sessionType: 'REGULAR',
+  status: 'SCHEDULED',
+  hasRecord: false,
+  timeChanged: true,
+  pendingTimeChange: false,
+  cancelReason: null,
+  makeup: null,
+  cycle: {
+    cycleNo: 1,
+    noInCycle: 4,
+    recognizedCount: 3,
+    settlementSessionCount: 8,
+    startsNewCycle: false,
+    isPredicted: true,
+  },
+  action: 'RECORD',
+};
+const lessons: ScheduleLesson[] = [
+  baseLesson,
+  {
+    ...baseLesson,
+    sessionId: 2,
+    scheduleId: 2,
+    tutoringId: 2,
+    studentName: '이도윤',
+    hasRecord: true,
+    status: 'COMPLETED',
+    timeChanged: false,
+    action: 'NONE',
+    cycle: { ...baseLesson.cycle, noInCycle: 3, recognizedCount: 3, settlementSessionCount: 4 },
+  },
+];
+const upcoming: ScheduleLesson[] = ['2026-10-16', '2026-10-17', '2026-10-21'].map((date, i) => ({
+  ...baseLesson,
+  scheduleId: i + 10,
+  date,
+  originalDate: date,
+  tutoringId: i === 1 ? 3 : 1,
+  studentName: i === 1 ? '박지후' : '윤서아',
+  startTime: i === 1 ? '17:00' : '18:00',
+  action: 'ADJUST',
+  timeChanged: false,
+  cycle: { ...baseLesson.cycle, noInCycle: i + 5 },
+}));
+export function SchedulePreview() {
+  const { links, scenario } = useLocalSearchParams<{ links?: string; scenario?: string }>();
+  const [month, setMonth] = useState('2026-10');
+  const [date, setDate] = useState('2026-10-14');
+  const [events, setEvents] = useState<ScheduleEventInput[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const attempts = useRef(0);
+  if (!CAN_PREVIEW) return <Redirect href="/schedule" />;
+  const empty = scenario === 'empty';
+  const monthly: MonthlySchedule = {
+    yearMonth: month,
+    today: '2026-10-14',
+    students: empty ? [] : students,
+    days:
+      month === '2026-10' && !empty
+        ? Array.from({ length: 31 }, (_, i) => i + 1)
+            .filter((day) => day % 3 !== 1 || day === 14)
+            .map((day) => ({
+              date: `2026-10-${String(day).padStart(2, '0')}`,
+              lessons: [
+                { tutoringId: (day % 3) + 1, canceled: day === 23, makeup: day === 28 },
+                ...(day === 14 ? [{ tutoringId: 2, canceled: false, makeup: false }] : []),
+              ],
+              lessonCount: day === 14 ? 2 : 1,
+              eventCategories: events
+                .filter((event) => event.date === `2026-10-${String(day).padStart(2, '0')}`)
+                .map((event) => event.category),
+            }))
+        : [],
+  };
+  for (const event of events.filter((item) => item.date.startsWith(month))) {
+    if (!monthly.days.some((day) => day.date === event.date))
+      monthly.days.push({
+        date: event.date,
+        lessons: [],
+        lessonCount: 0,
+        eventCategories: [event.category],
+      });
+  }
+  const daily: DailySchedule = {
+    date,
+    isToday: date === '2026-10-14',
+    events: [
+      ...(!empty && date === '2026-10-14' ? [{ category: '교재비', memo: '교재 2권' }] : []),
+      ...events
+        .filter((event) => event.date === date)
+        .map((event) => ({
+          ...event,
+          studentName: students.find((student) => student.tutoringId === event.tutoringId)
+            ?.studentName,
+        })),
+    ],
+    sessions: !empty && date === '2026-10-14' ? lessons : [],
+    upcoming: !empty && date === '2026-10-14' ? upcoming : [],
+  };
+  return (
+    <View style={{ flex: 1 }}>
+      <Text style={{ padding: 8, textAlign: 'center', backgroundColor: '#FFF4DE', fontSize: 12 }}>
+        일정 화면 미리보기 · 실제 데이터가 아닙니다
+      </Text>
+      <ScheduleScreen
+        month={month}
+        selectedDate={date}
+        monthly={{ status: 'ready', data: monthly }}
+        daily={{ status: 'ready', data: daily }}
+        students={(empty ? [] : students).map((student) => ({
+          ...student,
+          hasParentLink: links !== 'no',
+        }))}
+        onMonth={(delta) => {
+          const next = moveMonth(month, delta);
+          setMonth(next);
+          setDate(`${next}-01`);
+        }}
+        onDate={setDate}
+        onRetryMonth={() => {}}
+        onRetryDay={() => {}}
+        onExport={async () => setNotice('미리보기에서는 캘린더 파일을 내보내지 않아요.')}
+        onRecord={(lesson) =>
+          setNotice(`${lesson.studentName} 수업 기록 화면으로 연결할 자리예요.`)
+        }
+        onAdjust={(lesson) =>
+          setNotice(`${lesson.studentName} 휴강·보강 조율 화면으로 연결할 자리예요.`)
+        }
+        onSaveEvent={async (_value, signal) => {
+          const attempt = ++attempts.current;
+          await new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(resolve, scenario === 'loading' ? 1500 : 150);
+            signal.addEventListener(
+              'abort',
+              () => {
+                clearTimeout(timer);
+                reject(new Error('취소됨'));
+              },
+              { once: true },
+            );
+          });
+          if (scenario === 'error' && attempt === 1) throw new Error('미리보기 저장 실패');
+        }}
+        onEventSaved={(value) => {
+          setEvents((current) => [...current, value]);
+          setDate(value.date);
+          setMonth(value.date.slice(0, 7));
+        }}
+      />
+      {notice && (
+        <Modal transparent animationType="fade" onRequestClose={() => setNotice(null)}>
+          <View
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: '#0006',
+              padding: 24,
+            }}
+          >
+            <View
+              style={{
+                padding: 24,
+                gap: 16,
+                backgroundColor: '#fff',
+                width: '100%',
+                borderRadius: 12,
+              }}
+            >
+              <Text>{notice}</Text>
+              <ActionButton label="확인" onPress={() => setNotice(null)} />
+            </View>
+          </View>
+        </Modal>
+      )}
+    </View>
+  );
+}
