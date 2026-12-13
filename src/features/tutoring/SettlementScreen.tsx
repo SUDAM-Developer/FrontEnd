@@ -1,7 +1,9 @@
 import { useTutoringDraft } from './TutoringDraftProvider';
 import { SETTLEMENT_MIN, SETTLEMENT_MAX } from './operation';
 import arrowDownImage from '../../../assets/images/arrow_down.svg';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { getLastAccount } from '@/apis/banks';
+import { ActionButton } from '@/components/ActionButton';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -42,6 +44,8 @@ export type SettlementScreenProps = {
 
 /** T-07 과외 만들기 · 정산 조건 · 입금 계좌 (4/5 단계) */
 export function SettlementScreen({ prefillSource }: SettlementScreenProps) {
+  // 호출부 호환 옵션이며 조회 성공 전에는 안내를 표시하지 않습니다.
+  void prefillSource;
   const { operation } = useTutoringDraft();
   const [cycle, setCycle] = useState<Cycle | null>(() =>
     operation
@@ -68,6 +72,40 @@ export function SettlementScreen({ prefillSource }: SettlementScreenProps) {
   const touch = (field: keyof typeof touched) =>
     setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
 
+  const accountEdited = useRef(false);
+  const [accountLoaded, setAccountLoaded] = useState(false);
+  const [accountErrorMessage, setAccountErrorMessage] = useState('');
+  const [accountVersion, setAccountVersion] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    getLastAccount(controller.signal)
+      .then((account) => {
+        if (controller.signal.aborted) return;
+        setAccountErrorMessage('');
+        if (accountEdited.current || !account) return;
+        setBank(
+          account.bankCode
+            ? { code: account.bankCode, name: account.bankName }
+            : { code: null, name: OTHER_BANK },
+        );
+        setOtherBankName(account.bankCode ? '' : account.bankName);
+        setAccountNumber(account.accountNumber);
+        setHolder(account.accountHolder);
+        setAccountLoaded(true);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setAccountErrorMessage(
+            '지난 과외 계좌를 불러오지 못했어요. 직접 입력하거나 다시 시도해 주세요.',
+          );
+      });
+    return () => controller.abort();
+  }, [accountVersion]);
+  function editAccount() {
+    accountEdited.current = true;
+    setAccountLoaded(false);
+  }
+
   const changeFee = (text: string) => setFee(nextWonDigits(fee, text));
 
   const cycleValid =
@@ -79,7 +117,7 @@ export function SettlementScreen({ prefillSource }: SettlementScreenProps) {
   const otherBankNameTooLong = isTooLong(otherBankName, BANK_NAME_MAX);
   const bankValid =
     bank !== null &&
-    (bank !== OTHER_BANK || (otherBankName.trim().length > 0 && !otherBankNameTooLong));
+    (bank?.code !== null || (otherBankName.trim().length > 0 && !otherBankNameTooLong));
   const accountDigits = onlyDigits(accountNumber);
   const accountValid = inRange(accountDigits.length, ACCOUNT_DIGITS_MIN, ACCOUNT_DIGITS_MAX);
   const holderTooLong = isTooLong(holder, HOLDER_MAX);
@@ -176,7 +214,16 @@ export function SettlementScreen({ prefillSource }: SettlementScreenProps) {
             <FieldLabel label="입금 계좌 · 교육비 안내에 보여요" required={false} />
           </View>
           <View style={s.accountFields}>
-            {prefillSource === 'lastTutoring' ? <PrefillNotice source="lastTutoring" /> : null}
+            {accountLoaded ? <PrefillNotice source="lastTutoring" /> : null}
+            {accountErrorMessage ? (
+              <View>
+                <Text role="alert">{accountErrorMessage}</Text>
+                <ActionButton
+                  label="지난 계좌 다시 불러오기"
+                  onPress={() => setAccountVersion((value) => value + 1)}
+                />
+              </View>
+            ) : null}
 
             <View style={s.field}>
               <View style={s.fieldLabel}>
@@ -190,14 +237,17 @@ export function SettlementScreen({ prefillSource }: SettlementScreenProps) {
                 style={[s.select, bankOpen && s.selectOpen]}
               >
                 <Text style={[s.selectText, bank && s.selectTextFilled]}>
-                  {bank ?? '은행을 선택해주세요'}
+                  {bank?.name ?? '은행을 선택해주세요'}
                 </Text>
                 <Image source={arrowDownImage} style={s.arrow} />
               </Pressable>
-              {bank === OTHER_BANK ? (
+              {bank?.code === null ? (
                 <TextInput
                   value={otherBankName}
-                  onChangeText={setOtherBankName}
+                  onChangeText={(value) => {
+                    editAccount();
+                    setOtherBankName(value);
+                  }}
                   placeholder="은행 이름을 입력해 주세요"
                   accessibilityLabel="은행 이름"
                   returnKeyType="done"
@@ -209,7 +259,10 @@ export function SettlementScreen({ prefillSource }: SettlementScreenProps) {
             <TextField
               label="계좌번호"
               value={accountNumber}
-              onChangeText={(text) => setAccountNumber(text.replace(/[^0-9-]/g, ''))}
+              onChangeText={(text) => {
+                editAccount();
+                setAccountNumber(text.replace(/[^0-9-]/g, ''));
+              }}
               onBlur={() => touch('account')}
               keyboardType="number-pad"
               placeholder="계좌 번호를 입력해 주세요"
@@ -218,7 +271,10 @@ export function SettlementScreen({ prefillSource }: SettlementScreenProps) {
             <TextField
               label="예금주"
               value={holder}
-              onChangeText={setHolder}
+              onChangeText={(value) => {
+                editAccount();
+                setHolder(value);
+              }}
               placeholder="예금주를 입력해 주세요"
               errorMessage={holderTooLong ? TOO_LONG_MESSAGE : undefined}
             />
@@ -229,6 +285,7 @@ export function SettlementScreen({ prefillSource }: SettlementScreenProps) {
         <BankSheet
           selected={bank}
           onSelect={(next) => {
+            editAccount();
             setBank(next);
             setBankOpen(false);
           }}
