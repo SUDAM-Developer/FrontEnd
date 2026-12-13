@@ -15,17 +15,26 @@ import type {
 } from './types';
 type Props = {
   lesson: LessonContext;
+  blockedMessage?: string;
+  errorMessage?: string;
   onClose: () => void;
   onSave: SaveCancellation;
   onComplete: (result: CancellationResult) => void;
 };
-export function CancellationSheet({ lesson, onClose, onSave, onComplete }: Props) {
+export function CancellationSheet({
+  lesson,
+  onClose,
+  onSave,
+  onComplete,
+  blockedMessage,
+  errorMessage,
+}: Props) {
   const [reason, setReason] = useState<CancellationReason | null>(null);
   const submit = useSubmission();
   const insets = useSafeAreaInsets();
   const sheet = useBottomSheet();
   function save() {
-    if (!reason || submit.pending) return;
+    if (!reason || submit.pending || blockedMessage) return;
     const input = { lessonId: lesson.lessonId, reason };
     void submit.run(
       (signal) => onSave(input, signal),
@@ -67,14 +76,18 @@ export function CancellationSheet({ lesson, onClose, onSave, onComplete }: Props
             onChange={setReason}
           />
         </View>
-        {submit.error && (
+        {(submit.error || blockedMessage) && (
           <View role="alert" style={{ marginBottom: 12 }}>
-            <Text style={s.warning}>저장하지 못했어요. 사유를 유지했으니 다시 시도해 주세요.</Text>
+            <Text style={s.warning}>
+              {blockedMessage ??
+                errorMessage ??
+                '저장하지 못했어요. 사유를 유지했으니 다시 시도해 주세요.'}
+            </Text>
           </View>
         )}
         <ActionButton
           label={submit.error ? '다시 저장' : '완료'}
-          disabled={!reason}
+          disabled={!reason || Boolean(blockedMessage)}
           loading={submit.pending}
           onPress={save}
         />

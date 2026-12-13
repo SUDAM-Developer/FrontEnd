@@ -9,13 +9,22 @@ import success from '../../../assets/images/record-success.svg';
 import type { LessonContext, RecordShareTarget, SessionRecord, SessionRecordResult } from './types';
 type Props = {
   lesson: LessonContext;
+  sharingAvailable?: boolean;
   record: SessionRecord;
   result: SessionRecordResult;
   onShare: (target: RecordShareTarget) => void;
   onReport: () => void;
   onHome: () => void;
 };
-export function RecordComplete({ lesson, record, result, onShare, onReport, onHome }: Props) {
+export function RecordComplete({
+  lesson,
+  record,
+  result,
+  onShare,
+  onReport,
+  onHome,
+  sharingAvailable = true,
+}: Props) {
   const hasHomework = Boolean(record.nextHomework.trim());
   return (
     <SafeAreaView style={s.safe}>
@@ -24,19 +33,24 @@ export function RecordComplete({ lesson, record, result, onShare, onReport, onHo
           <View style={v.hero}>
             <Image source={success} style={v.success} accessibilityLabel="기록 완료" />
             <Text role="heading" style={v.title}>
-              {lesson.sessionNumber}회차 기록 완료
+              {result.sessionNumber ?? lesson.sessionNumber}회차 기록 완료
             </Text>
           </View>
           <Text style={v.sectionLabel}>카톡으로 보내기</Text>
           <View style={v.shareCard}>
             <View style={v.shareDescription}>
               <Text style={v.cardTitle}>{lesson.studentName} 학생 오늘 근황</Text>
-              <Text style={v.recipient}>{lesson.studentName} 어머님</Text>
+              <Text style={v.recipient}>
+                {sharingAvailable
+                  ? `${lesson.studentName} 학부모님`
+                  : '카카오 공유를 준비 중이에요'}
+              </Text>
             </View>
             <ActionButton
               label="카톡 보내기"
               size="M"
               accessibilityHint="학부모용 오늘 근황 카드 공유"
+              disabled={!sharingAvailable}
               onPress={() => onShare('parent-summary')}
             />
           </View>
@@ -50,7 +64,7 @@ export function RecordComplete({ lesson, record, result, onShare, onReport, onHo
             <ActionButton
               label="카톡 보내기"
               size="M"
-              disabled={!hasHomework}
+              disabled={!hasHomework || !sharingAvailable}
               accessibilityHint="학생용 다음 숙제 카드 공유"
               onPress={() => onShare('student-homework')}
             />
@@ -58,20 +72,28 @@ export function RecordComplete({ lesson, record, result, onShare, onReport, onHo
           <View style={v.info}>
             <Text style={v.infoIcon}>ⓘ</Text>
             <Text style={v.infoText}>
-              카카오톡 공유 창에서 받는 사람을 고르면 보내져요.{'\n'}안 보내면 홈 알림에 남아요.
+              {sharingAvailable
+                ? '카카오톡 공유 창에서 받는 사람을 고르면 보내져요.'
+                : '기록은 저장했어요. 카카오 발송은 아직 연결되지 않았어요.'}
             </Text>
           </View>
           <Text style={v.detailsLabel}>완료 내역</Text>
           <View style={v.details}>
             <View style={v.detailRow}>
               <Text style={v.tick}>✓</Text>
-              <Text style={v.detailText}>학부모님께 보낼 오늘 근황 카드를 만들었어요</Text>
+              <Text style={v.detailText}>
+                {sharingAvailable
+                  ? '학부모님께 보낼 오늘 근황 카드를 만들었어요'
+                  : '수업 기록을 저장했어요'}
+              </Text>
             </View>
             <View style={v.detailRow}>
               <Text style={v.tick}>✓</Text>
               <Text style={v.detailText}>
                 {hasHomework
-                  ? `학생에게 보낼 숙제 알림 카드를 만들었어요\n· ${record.nextHomework}`
+                  ? sharingAvailable
+                    ? `학생에게 보낼 숙제 알림 카드를 만들었어요\n· ${record.nextHomework}`
+                    : `다음 숙제를 기록했어요\n· ${record.nextHomework}`
                   : '다음 숙제는 등록하지 않았어요'}
               </Text>
             </View>

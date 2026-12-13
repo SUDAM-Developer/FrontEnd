@@ -1,0 +1,148 @@
+import type { LessonContext, SessionRecord } from '../session-record/types';
+export type LessonRef = { sessionId: number } | { scheduleId: number; originalDate: string };
+export const positiveId = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
+export function lessonRef(value: {
+  sessionId?: unknown;
+  scheduleId?: unknown;
+  originalDate?: unknown;
+}): LessonRef {
+  if (positiveId(value.sessionId)) return { sessionId: value.sessionId };
+  if (
+    positiveId(value.scheduleId) &&
+    typeof value.originalDate === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value.originalDate) &&
+    new Date(`${value.originalDate}T00:00:00Z`).toISOString().slice(0, 10) === value.originalDate
+  )
+    return { scheduleId: value.scheduleId, originalDate: value.originalDate };
+  throw new Error('수업 정보를 확인할 수 없어요. 일정에서 다시 선택해 주세요.');
+}
+export type RecordForm = {
+  sessionId: number | null;
+  scheduleId: number | null;
+  originalDate: string | null;
+  sessionDate: string;
+  startTime: string;
+  endTime: string;
+  studentName: string;
+  sameDayCancelRecognized: boolean;
+  noInCycle: number;
+  cycle: { cycleNo: number; recognizedCount: number; settlementSessionCount: number };
+  textbooks: {
+    textbookId: number;
+    name: string;
+    progressUnit: string;
+    customUnitLabel: string | null;
+    lastPosition: number;
+  }[];
+  previousHomework: string | null;
+  record: unknown;
+};
+export function parseRecordForm(v: RecordForm): RecordForm {
+  if (
+    !v ||
+    !v.studentName ||
+    !/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(v.startTime) ||
+    !/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(v.endTime) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(v.sessionDate) ||
+    !v.cycle ||
+    !Number.isInteger(v.noInCycle) ||
+    v.noInCycle < 1 ||
+    !Number.isInteger(v.cycle.recognizedCount) ||
+    v.cycle.recognizedCount < 0 ||
+    !Number.isInteger(v.cycle.settlementSessionCount) ||
+    v.cycle.settlementSessionCount < 1 ||
+    v.cycle.settlementSessionCount > 20 ||
+    typeof v.sameDayCancelRecognized !== 'boolean' ||
+    !Array.isArray(v.textbooks) ||
+    v.textbooks.length > 5 ||
+    v.textbooks.some(
+      (b) =>
+        !positiveId(b.textbookId) ||
+        !b.name ||
+        !['UNIT', 'SECTION', 'CHAPTER', 'PAGE', 'ROUND', 'CUSTOM'].includes(b.progressUnit) ||
+        (b.progressUnit === 'CUSTOM' && !b.customUnitLabel?.trim()) ||
+        !Number.isInteger(b.lastPosition) ||
+        b.lastPosition < 0,
+    ) ||
+    new Set(v.textbooks.map((b) => b.textbookId)).size !== v.textbooks.length
+  )
+    throw new Error('수업 기록 정보를 확인할 수 없어요. 다시 조회해 주세요.');
+  lessonRef(v);
+  if (v.record !== null)
+    throw new Error('이미 작성된 기록은 일정에서 확인해 주세요. 기록 수정은 아직 지원하지 않아요.');
+  return v;
+}
+const units: Record<string, string> = {
+  UNIT: 'Unit',
+  SECTION: '단원',
+  CHAPTER: 'Chapter',
+  PAGE: 'Page',
+  ROUND: '회',
+};
+export function toLesson(form: RecordForm, teacherLabel: string): LessonContext {
+  return {
+    lessonId: String(form.sessionId ?? form.scheduleId),
+    studentName: form.studentName,
+    dateLabel: form.sessionDate,
+    sessionNumber: form.noInCycle,
+    completedCount: form.cycle.recognizedCount,
+    totalCount: form.cycle.settlementSessionCount,
+    sameDayCancellationCounts: form.sameDayCancelRecognized,
+    parentConsented: false,
+    teacherLabel,
+    textbooks: form.textbooks.map((b) => ({
+      id: String(b.textbookId),
+      name: b.name,
+      unit: units[b.progressUnit] ?? b.customUnitLabel ?? '',
+      previousProgress: `${units[b.progressUnit] ?? b.customUnitLabel ?? ''} ${b.lastPosition}`,
+      suggestions: [1, 2, 3].map((n) => String(b.lastPosition + n)),
+    })),
+    homeworkSuggestions: [],
+    previousHomework: form.previousHomework,
+  };
+}
+export function recordBody(ref: LessonRef, form: RecordForm, record: SessionRecord) {
+  const seen = new Set<string>();
+  const progress = record.progress.flatMap((p) => {
+    const book = form.textbooks.find((b) => String(b.textbookId) === p.book.id);
+    if (!book || seen.has(p.book.id)) throw new Error('교재 정보를 다시 확인해 주세요.');
+    seen.add(p.book.id);
+    if (p.skipped) return [];
+    if (
+      !/^\d+$/.test(p.value) ||
+      !Number.isSafeInteger(Number(p.value)) ||
+      Number(p.value) < book.lastPosition + 1
+    )
+      throw new Error('진도는 지난 진도보다 큰 숫자로 입력해 주세요.');
+    return [
+      {
+        textbookId: book.textbookId,
+        startPosition: book.lastPosition + 1,
+        endPosition: Number(p.value),
+      },
+    ];
+  });
+  if (record.nextHomework.length > 100 || record.observation.length > 100)
+    throw new Error('숙제와 관찰 메모는 각각 100자 이내로 입력해 주세요.');
+  return {
+    ...ref,
+    progress,
+    understanding: ({ 상: 'HIGH', 중: 'MEDIUM', 하: 'LOW' } as const)[record.understanding],
+    ...(form.previousHomework
+      ? {
+          previousHomeworkResult: ({ 완료: 'DONE', 일부: 'PARTIAL', 안함: 'NOT_DONE' } as const)[
+            record.previousHomework
+          ],
+        }
+      : {}),
+    nextHomework: record.nextHomework,
+    observationMemo: record.observation,
+  };
+}
+export const cancelCodes = {
+  '학생 당일 취소': 'STUDENT_SAME_DAY',
+  '학생 사전 취소': 'STUDENT_ADVANCE',
+  '선생님 사정': 'TEACHER',
+  공휴일: 'HOLIDAY',
+} as const;

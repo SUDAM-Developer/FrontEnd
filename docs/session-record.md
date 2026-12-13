@@ -15,7 +15,7 @@
 
 ## API와 다른 화면 연결
 
-실제 API·저장·알림 발송·보강 일정 생성은 연결하지 않았습니다. 서비스에서 사용할 때 `LessonContext`, `onSaveRecord`, `onSaveCancellation`, `onHome`, `onCoordinate`를 전달합니다. 저장 콜백은 필수이며 암묵적으로 성공을 반환하지 않습니다. `CancellationResult`의 회차 인정·누적 회차는 백엔드 응답을 연결하도록 구분했습니다.
+운영 `/session-record`는 일정에서 전달한 회차 참조로 조회·기록·휴강 API에 연결되어 있습니다. 완료 후 보강 후보 등록과 서버가 생성한 정산 리포트 이동도 지원합니다. 카카오 공유와 교재 추가는 미연결입니다. `/dev` 미리보기는 계속 예시 데이터만 사용합니다. 상세 내용은 `lesson-api.md`를 참고합니다. 서비스에서 사용할 때 `LessonContext`, `onSaveRecord`, `onSaveCancellation`, `onHome`, `onCoordinate`를 전달합니다. 저장 콜백은 필수이며 암묵적으로 성공을 반환하지 않습니다. `CancellationResult`의 회차 인정·누적 회차는 백엔드 응답을 연결하도록 구분했습니다.
 
 화면 모델은 백엔드 계약이 아닙니다. `preview.tsx`만 확인용 학생·교재·날짜와 지연/실패를 생성합니다. 회차 인정 예시는 SVG 문구에 따라 학생 당일 취소 + 인정 정책인 경우만 증가합니다. 실제 정책은 백엔드 확인이 필요합니다. 시안의 숫자는 예시이므로 완료 화면의 숫자는 전달받은 결과를 표시합니다.
 

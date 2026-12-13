@@ -17,7 +17,7 @@
 
 ## API 연결 경계
 
-`MakeupSheet`에 `MakeupLesson`과 `MakeupActions`를 전달합니다. API·카카오 SDK·실제 수신자 선택/전송은 미확정으로 연결하지 않았습니다. `previewActions.ts`만 지연·실패 예시를 생성합니다.
+`MakeupSheet`에 `MakeupLesson`과 `MakeupActions`를 전달합니다. 운영 일정과 휴강 완료에서는 `LiveMakeup`이 후보 생성 API를 연결합니다. 실제 카카오 공유와 시간 변경은 아직 연결하지 않았습니다. 운영 화면의 버튼은 후보 저장으로 표시하며 실제 메시지를 보낸 것으로 처리하지 않습니다. 상세 내용은 `lesson-api.md`를 참고합니다. `previewActions.ts`만 지연·실패 예시를 생성합니다.
 
 카카오 공유 창 열림과 실제 전송 완료는 구분합니다. 공유 결과는 opened/cancelled/unavailable로 처리하며 미리보기는 실제 메시지를 보냈다고 표시하지 않습니다. 실제 서버가 휴강 등록을 완료한 후 후보 선택을 취소해도 이미 등록된 휴강을 자동으로 취소하지 않습니다.
 
