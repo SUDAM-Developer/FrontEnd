@@ -10,8 +10,6 @@ type State = {
   setSelected: Dispatch<SetStateAction<string[]>>;
   profile: Profile;
   setProfile: Dispatch<SetStateAction<Profile>>;
-  editing: boolean;
-  setEditing: Dispatch<SetStateAction<boolean>>;
 };
 const Context = createContext<State | null>(null);
 export function OnboardingProvider({ children }: { children: ReactNode }) {
@@ -22,7 +20,6 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     name: '',
     subjects: [],
   });
-  const [editing, setEditing] = useState(false);
   return (
     <Context.Provider
       value={{
@@ -34,8 +31,6 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         setSelected,
         profile,
         setProfile,
-        editing,
-        setEditing,
       }}
     >
       {children}
