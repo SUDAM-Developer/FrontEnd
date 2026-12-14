@@ -44,6 +44,10 @@ export function toSettingsView(data: ApiSettingsResponse): SettingsView {
     subjects: data.profile.subjects.map((subject) => subject.name),
     introduction: introductionStatus(data.intro),
     curriculum: curriculumView(data.curriculumPass),
+    canExtendCurriculum:
+      data.curriculumPass.items?.some(
+        (item) => item.status === 'AVAILABLE' && item.extendable && !item.extended,
+      ) ?? false,
     // 이용권 연장은 후속 범위이며 입금 내역은 별도 API 화면에서 조회합니다.
     subscriptionLabel: subscriptionLabel(data.subscription),
     pushEnabled: data.notification.pushEnabled,

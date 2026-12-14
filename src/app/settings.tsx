@@ -67,7 +67,8 @@ export default function Screen() {
       onOpenSentRecords={() => router.push('/settings/sent-records')}
       onOpenIntroduction={() => router.push('/introduction')}
       onOpenPaymentHistory={() => router.push('/payment/history')}
-      onPurchaseCurriculum={() => router.push('/payment?product=CURRICULUM_PASS')}
+      onPurchaseCurriculum={() => router.push('/curriculum')}
+      onExtendCurriculum={() => router.push('/curriculum')}
       onOpenSubscription={() => router.push('/payment?product=SUBSCRIPTION')}
       toast={toast}
       onToastHide={hideToast}

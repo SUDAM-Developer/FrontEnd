@@ -41,6 +41,7 @@ type SettingsScreenProps = {
   onOpenIntroduction?: () => void;
   onOpenPaymentHistory?: () => void;
   onPurchaseCurriculum?: () => void;
+  onExtendCurriculum?: () => void;
   onOpenSubscription?: () => void;
   /** 알림 등록이 연결되기 전에는 전달하지 않습니다. 없으면 시트가 준비 중 안내를 표시합니다. */
   onAllowNotification?: () => void;
@@ -68,6 +69,7 @@ export function SettingsScreen({
   onOpenIntroduction,
   onOpenPaymentHistory,
   onPurchaseCurriculum,
+  onExtendCurriculum,
   onOpenSubscription,
   onAllowNotification,
   onTurnOffNotification,
@@ -142,7 +144,7 @@ export function SettingsScreen({
                 label="학생 문의가 아직 없다면"
                 value={extendLabel}
                 valueTone="brand"
-                onPress={() => notReady('이용권 1개월 연장')}
+                onPress={onExtendCurriculum ?? (() => notReady('이용권 1개월 연장'))}
               />
             )}
             <SettingsRow label="구독" value={data.subscriptionLabel} onPress={onOpenSubscription} />

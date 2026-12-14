@@ -17,6 +17,7 @@ type Props = {
   onRetry?: () => void;
   grouping?: StudentGrouping;
   onInvite?: (id: string) => void;
+  onOpenStudent?: (id: string) => void;
 };
 
 function Section({
@@ -54,10 +55,12 @@ function StudentList({
   data,
   grouping,
   onInvite,
+  onOpenStudent,
 }: {
   data: StudentsData;
   grouping: StudentGrouping;
   onInvite?: (id: string) => void;
+  onOpenStudent?: (id: string) => void;
 }) {
   const { drafts, students } = data;
   const hasDrafts = drafts.length > 0;
@@ -90,6 +93,7 @@ function StudentList({
                 key={student.id}
                 student={student}
                 onInvite={onInvite ? () => onInvite(student.id) : undefined}
+                onOpen={onOpenStudent ? () => onOpenStudent(student.id) : undefined}
               />
             ))}
           </Section>
@@ -100,7 +104,13 @@ function StudentList({
 }
 
 /** T-16 학생 목록 */
-export function StudentsScreen({ state, onRetry, onInvite, grouping = 'origin' }: Props) {
+export function StudentsScreen({
+  state,
+  onRetry,
+  onInvite,
+  onOpenStudent,
+  grouping = 'origin',
+}: Props) {
   const [startOpen, setStartOpen] = useState(false);
   const empty =
     state.status === 'ready' && state.data.drafts.length + state.data.students.length === 0;
@@ -152,7 +162,12 @@ export function StudentsScreen({ state, onRetry, onInvite, grouping = 'origin' }
               <Text style={s.emptyText}>과외를 만들면 학생이 표시돼요.</Text>
             </View>
           ) : (
-            <StudentList data={state.data} grouping={grouping} onInvite={onInvite} />
+            <StudentList
+              data={state.data}
+              grouping={grouping}
+              onInvite={onInvite}
+              onOpenStudent={onOpenStudent}
+            />
           )}
         </ScrollView>
       </View>
