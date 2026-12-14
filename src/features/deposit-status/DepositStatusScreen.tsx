@@ -1,3 +1,4 @@
+import { padding } from '@/styles/measurement';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
@@ -100,7 +101,7 @@ export function DepositStatusScreen({
           </View>
         )}
       </ScrollView>
-      <View style={[s.footer, { paddingBottom: Math.max(16, insets.bottom) }]}>
+      <View style={[s.footer, { paddingBottom: Math.max(padding[16], insets.bottom) }]}>
         {approved ? (
           <>
             <ActionButton label="소개서 전문 보기" fullWidth onPress={onOpenIntroduction} />

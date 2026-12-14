@@ -1,3 +1,4 @@
+import { primitive, semantic } from '@/styles/colors';
 import { useEffect, useRef, useState } from 'react';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
@@ -62,15 +63,15 @@ function Content({ scenario, state }: { scenario?: string; state?: string }) {
     }
   }
   return (
-    <View style={{ flex: 1, alignItems: 'center', backgroundColor: '#F3F4F7' }}>
+    <View style={{ flex: 1, alignItems: 'center', backgroundColor: primitive.gray[50] }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 390 }}>
         <Text
           style={{
             fontSize: 10,
             lineHeight: 18,
             textAlign: 'center',
-            backgroundColor: '#FFF8E9',
-            color: '#575A67',
+            backgroundColor: semantic.surface.warning,
+            color: primitive.gray[450],
           }}
         >
           결제 화면 미리보기 · 실제 이체·입금 신청·저장이 아닙니다

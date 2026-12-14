@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { padding, gap, unit } from '@/styles/measurement';
+import { primitive, semantic } from '@/styles/colors';
+import { useCallback, useState } from 'react';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { CAN_PREVIEW } from '@/config/review';
 import { ActionButton } from '@/components/ActionButton';
@@ -30,30 +32,32 @@ export function DepositStatusPreview() {
       },
     });
   }
-  useEffect(() => {
-    if (!CAN_PREVIEW || (banner !== 'approved' && banner !== 'subscription')) return;
-    const notification =
-      banner === 'approved'
-        ? depositApprovedNotification(() =>
-            router.replace({ pathname: '/dev/deposit-status', params: { state: 'approved' } }),
-          )
-        : subscriptionStartedNotification('OO', () =>
-            router.replace({ pathname: '/dev/preparation-home', params: { state: 'step3' } }),
-          );
-    const id = show({ ...notification, id: `preview-deposit-${banner}`, durationMs: 5000 });
-    return () => dismiss(id);
-  }, [banner, show, dismiss, router]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!CAN_PREVIEW || (banner !== 'approved' && banner !== 'subscription')) return;
+      const notification =
+        banner === 'approved'
+          ? depositApprovedNotification(() =>
+              router.replace({ pathname: '/dev/deposit-status', params: { state: 'approved' } }),
+            )
+          : subscriptionStartedNotification('OO', () =>
+              router.replace({ pathname: '/dev/preparation-home', params: { state: 'step3' } }),
+            );
+      const id = show({ ...notification, id: `preview-deposit-${banner}`, durationMs: 5000 });
+      return () => dismiss(id);
+    }, [banner, show, dismiss, router]),
+  );
   if (!CAN_PREVIEW) return <Redirect href="/home" />;
   return (
-    <View style={{ flex: 1, alignItems: 'center', backgroundColor: '#F3F4F7' }}>
+    <View style={{ flex: 1, alignItems: 'center', backgroundColor: primitive.gray[50] }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 390 }}>
         <Text
           style={{
             fontSize: 10,
             lineHeight: 18,
             textAlign: 'center',
-            backgroundColor: '#FFF8E9',
-            color: '#575A67',
+            backgroundColor: semantic.surface.warning,
+            color: primitive.gray[450],
           }}
         >
           입금 확인 미리보기 · 실제 입금·승인·알림 수신이 아닙니다
@@ -62,7 +66,7 @@ export function DepositStatusPreview() {
           <ScrollView
             horizontal
             style={{ flexGrow: 0 }}
-            contentContainerStyle={{ gap: 14, padding: 10 }}
+            contentContainerStyle={{ gap: gap[12] + unit[2], padding: unit[10] }}
           >
             {(['pending', 'approved', 'rejected'] as const).map((value) => (
               <Pressable
@@ -131,7 +135,7 @@ export function DepositStatusPreview() {
           <View
             style={{
               flex: 1,
-              padding: 24,
+              padding: padding[24],
               backgroundColor: '#0006',
               alignItems: 'center',
               justifyContent: 'center',
@@ -141,10 +145,10 @@ export function DepositStatusPreview() {
               style={{
                 width: '100%',
                 maxWidth: 342,
-                backgroundColor: '#FFF',
+                backgroundColor: primitive.white[0],
                 borderRadius: 12,
-                padding: 24,
-                gap: 16,
+                padding: padding[24],
+                gap: gap[16],
               }}
             >
               <Text role="heading" style={{ fontSize: 18, lineHeight: 26, fontWeight: '700' }}>

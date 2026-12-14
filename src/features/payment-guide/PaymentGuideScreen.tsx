@@ -1,3 +1,4 @@
+import { padding } from '@/styles/measurement';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -140,7 +141,7 @@ export function PaymentGuideScreen({
           <Text style={s.instructions}>{data.instructions}</Text>
         </View>
       </ScrollView>
-      <View style={[s.footer, { paddingBottom: Math.max(16, insets.bottom) }]}>
+      <View style={[s.footer, { paddingBottom: Math.max(padding[16], insets.bottom) }]}>
         {toast && (
           <View pointerEvents="none" style={s.toastSlot}>
             <View style={s.toast}>
