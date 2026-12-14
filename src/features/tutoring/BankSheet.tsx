@@ -85,13 +85,13 @@ export function BankSheet({ selected, onSelect, onClose }: BankSheetProps) {
   const { state, retry } = useApiResource(
     useCallback((signal: AbortSignal) => getBanks(signal), []),
   );
-  const choices =
-    state.status === 'ready'
-      ? [...state.data, { code: null, name: OTHER_BANK }].map((bank) => ({
-          ...bank,
-          ...(bank.code ? BANK_LOGOS[bank.code] : undefined),
-        }))
-      : [];
+  const choices = [
+    ...(state.status === 'ready' ? state.data : []),
+    { code: null, name: OTHER_BANK },
+  ].map((bank) => ({
+    ...bank,
+    ...(bank.code ? BANK_LOGOS[bank.code] : undefined),
+  }));
   const insets = useSafeAreaInsets();
   const sheet = useBottomSheet();
 

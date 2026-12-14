@@ -55,6 +55,7 @@ type Props = {
   initialDirect?: boolean;
   initialSheet?: boolean;
   initialCompletion?: CancellationResult;
+  initialSaved?: { record: SessionRecord; result: SessionRecordResult };
   onRecorded?: (record: SessionRecord) => void;
 };
 export function SessionRecordScreen({
@@ -76,6 +77,7 @@ export function SessionRecordScreen({
   initialDirect = false,
   initialSheet = false,
   initialCompletion,
+  initialSaved,
   onRecorded,
 }: Props) {
   const [books, setBooks] = useState<Textbook[]>(lesson.textbooks);
@@ -99,7 +101,7 @@ export function SessionRecordScreen({
   const [sheet, setSheet] = useState(initialSheet);
   const [completion, setCompletion] = useState<CancellationResult | undefined>(initialCompletion);
   const [saved, setSaved] = useState<{ record: SessionRecord; result: SessionRecordResult } | null>(
-    null,
+    initialSaved ?? null,
   );
   const [discard, setDiscard] = useState(false);
   const nextBookId = useRef(0);

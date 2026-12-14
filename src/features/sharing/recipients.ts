@@ -1,7 +1,9 @@
+import { subscribeSession } from '@/apis/session';
 import { getInvoices } from '@/apis/billing';
 import { getReportDeliveries, getReport } from '@/apis/reports';
 export type ShareRecipient = { participantId: number; label?: 'MOTHER' | 'FATHER' | 'GUARDIAN' };
 const createdParents = new Map<number, ShareRecipient[]>();
+subscribeSession(() => createdParents.clear());
 export function rememberShareRecipients(
   id: number,
   participants: {

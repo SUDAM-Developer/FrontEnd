@@ -1,4 +1,5 @@
-import { createContext, useContext, useState } from 'react';
+import { sessionRevision, subscribeSession } from '@/apis/session';
+import { createContext, useContext, useState, useSyncExternalStore } from 'react';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import type { StudentDraft, TextbookDraft, SettlementDraft } from './createModel';
 import type { OperationPreferences } from './operation';
@@ -15,6 +16,10 @@ type Draft = {
 };
 const Context = createContext<Draft | null>(null);
 export function TutoringDraftProvider({ children }: { children: ReactNode }) {
+  const revision = useSyncExternalStore(subscribeSession, sessionRevision, sessionRevision);
+  return <DraftSession key={revision}>{children}</DraftSession>;
+}
+function DraftSession({ children }: { children: ReactNode }) {
   const [operation, setOperation] = useState<OperationPreferences | null>(null);
   const [student, setStudent] = useState<StudentDraft | null>(null);
   const [textbook, setTextbook] = useState<TextbookDraft | null>(null);

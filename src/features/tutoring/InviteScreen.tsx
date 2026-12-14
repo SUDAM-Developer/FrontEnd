@@ -2,6 +2,7 @@ import { rememberShareRecipients } from '@/features/sharing/recipients';
 import { useTutoringDraft } from './TutoringDraftProvider';
 import { buildTutoringRequest } from './createModel';
 import { createTutoring } from '@/apis/tutorings';
+import { isUncertain, markUncertain } from '@/features/lesson-api/recovery';
 import { ApiError } from '@/apis/client';
 import { ActionButton } from '@/components/ActionButton';
 import { useEffect, useRef } from 'react';
@@ -59,8 +60,12 @@ export function InviteScreen() {
   const router = useRouter();
   const draft = useTutoringDraft();
   const [submitting, setSubmitting] = useState(false);
-  const [message, setMessage] = useState('');
-  const [uncertain, setUncertain] = useState(false);
+  const [message, setMessage] = useState(() =>
+    isUncertain('tutoring-create')
+      ? '이전 저장 결과를 확인하지 못했어요. 다시 제출하지 말고 담당자에게 저장 여부를 확인해 주세요.'
+      : '',
+  );
+  const [uncertain, setUncertain] = useState(() => isUncertain('tutoring-create'));
   const [savedId, setSavedId] = useState<number | null>(null);
   const locked = useRef(false);
   const active = useRef(true);
@@ -130,10 +135,11 @@ export function InviteScreen() {
         error.status < 500 &&
         ![408, 409, 429].includes(error.status);
       setUncertain(!knownFailure);
+      if (!knownFailure) markUncertain('tutoring-create');
       setMessage(
         knownFailure
           ? error.message
-          : '저장 결과를 확인하지 못했어요. 중복 생성을 막기 위해 학생 목록에서 먼저 확인해 주세요.',
+          : '저장 결과를 확인하지 못했어요. 학생 목록에 없어도 다시 제출하지 말고 담당자에게 저장 여부를 확인해 주세요.',
       );
     } finally {
       locked.current = false;
@@ -195,6 +201,7 @@ export function InviteScreen() {
             />
             <View>
               <ChipSelectField
+                disabled={submitting}
                 label={index === 0 ? '호칭' : `호칭 ${index + 1}`}
                 required={false}
                 strong
@@ -207,6 +214,7 @@ export function InviteScreen() {
                 <Pressable
                   role="button"
                   accessibilityLabel="학부모 추가"
+                  disabled={submitting}
                   onPress={() => setParents((prev) => [...prev, emptyParent()])}
                   style={({ pressed }) => [s.addButton, pressed && s.addButtonPressed]}
                 >

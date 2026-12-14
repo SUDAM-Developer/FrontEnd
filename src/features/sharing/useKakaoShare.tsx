@@ -1,3 +1,5 @@
+import { semantic } from '@/styles/colors';
+import { padding, gap, radius } from '@/styles/measurement';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { ActionButton } from '@/components/ActionButton';
@@ -25,11 +27,12 @@ type Dialog = {
 };
 export function useKakaoShare() {
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const preparing = useRef(false);
+
   const pending = useRef<{
     resolve: () => void;
     reject: (e: Error) => void;
     controller: AbortController;
+    preparing?: boolean;
   } | null>(null);
   useEffect(
     () => () => {
@@ -92,12 +95,14 @@ export function useKakaoShare() {
     });
   }
   async function prepare() {
-    if (!dialog?.selected || dialog.busy || !pending.current || preparing.current) return;
-    preparing.current = true;
+    if (!dialog?.selected || dialog.busy || !pending.current || pending.current.preparing) return;
     const current = pending.current;
+    current.preparing = true;
     const snapshot = dialog;
     setDialog({ ...snapshot, busy: true, error: undefined });
     try {
+      if (process.env.EXPO_PUBLIC_PARENT_LINKS_READY === 'false')
+        throw new Error('학부모 링크를 준비 중이에요. 아직 공유하지 않았습니다.');
       await prepareKakaoShare();
       if (current.controller.signal.aborted) return;
       const payload = await createShare(
@@ -130,7 +135,7 @@ export function useKakaoShare() {
           error: error instanceof Error ? error.message : '공유를 준비하지 못했어요.',
         });
     } finally {
-      preparing.current = false;
+      current.preparing = false;
     }
   }
   function open() {
@@ -156,8 +161,8 @@ export function useKakaoShare() {
           flex: 1,
           justifyContent: 'center',
           alignItems: 'center',
-          backgroundColor: '#0006',
-          padding: 24,
+          backgroundColor: semantic.surface.scrim,
+          padding: padding[24],
         }}
       >
         <ScrollView
@@ -165,10 +170,10 @@ export function useKakaoShare() {
             width: '100%',
             maxWidth: 390,
             maxHeight: '80%',
-            backgroundColor: '#fff',
-            borderRadius: 16,
+            backgroundColor: semantic.surface.input,
+            borderRadius: radius.large,
           }}
-          contentContainerStyle={{ padding: 24, gap: 16 }}
+          contentContainerStyle={{ padding: padding[24], gap: gap[16] }}
         >
           <Text role="heading" style={{ fontSize: 20, fontWeight: '700' }}>
             카카오톡 공유
@@ -199,10 +204,13 @@ export function useKakaoShare() {
                     })
                   }
                   style={{
-                    padding: 12,
+                    padding: padding[12],
                     borderWidth: 1,
-                    borderColor: dialog.selected === v.participantId ? '#209AFF' : '#E7E9F1',
-                    borderRadius: 8,
+                    borderColor:
+                      dialog.selected === v.participantId
+                        ? semantic.border.focused
+                        : semantic.border.default,
+                    borderRadius: radius.medium,
                   }}
                 >
                   <Text>{recipientLabel(v, i)}</Text>

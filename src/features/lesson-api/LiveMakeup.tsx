@@ -1,3 +1,7 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { primitive } from '@/styles/colors';
+import { padding, gap } from '@/styles/measurement';
+import { lessonKey, readRecovery, saveRecovery } from './recovery';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { useCallback, useRef, useState } from 'react';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -21,16 +25,24 @@ type Props = {
   onClose: () => void;
 };
 export function LiveMakeup(props: Props) {
+  const insets = useSafeAreaInsets();
   const { state, retry } = useApiResource(
-    useCallback((signal: AbortSignal) => getTutorings(signal), []),
+    useCallback(
+      async (signal: AbortSignal) =>
+        props.parentAllowed === undefined ? getTutorings(signal) : { items: [] },
+      [props.parentAllowed],
+    ),
   );
-  const mutation = useLessonMutation();
+  const recoveryKey = `makeup:${lessonKey(props.tutoringId, props.reference)}`;
+  const mutation = useLessonMutation(recoveryKey);
   const saved = useRef(false);
-  const [requestId, setRequestId] = useState<number | null>(null);
+  const [requestId, setRequestId] = useState<number | null>(
+    () => readRecovery<number>(recoveryKey) ?? null,
+  );
   const sharing = useKakaoShare();
-  if (state.status !== 'ready')
+  if (!requestId && props.parentAllowed === undefined && state.status !== 'ready')
     return (
-      <View style={{ padding: 24 }}>
+      <View style={{ padding: padding[24] }}>
         <ApiState
           message={state.status === 'error' ? state.message : undefined}
           onRetry={state.status === 'error' ? retry : undefined}
@@ -40,17 +52,25 @@ export function LiveMakeup(props: Props) {
     );
   const parentAllowed =
     props.parentAllowed ??
-    state.data.items.find((v) => v.tutoringId === props.tutoringId)?.parentStatus === 'ACCEPTED';
-  if (!parentAllowed)
+    (state.status === 'ready' &&
+      state.data.items.find((v) => v.tutoringId === props.tutoringId)?.parentStatus === 'ACCEPTED');
+  if (!requestId && !parentAllowed)
     return (
-      <View style={{ padding: 24, gap: 16 }}>
+      <View style={{ padding: padding[24], gap: gap[16] }}>
         <Text>학부모 수신 동의를 확인할 수 없어 보강 후보를 등록할 수 없어요.</Text>
         <ActionButton label="닫기" onPress={props.onClose} />
       </View>
     );
   if (requestId)
     return (
-      <View style={{ padding: 24, gap: 16, backgroundColor: '#fff' }}>
+      <View
+        style={{
+          padding: padding[24],
+          paddingBottom: padding[24] + insets.bottom,
+          gap: gap[16],
+          backgroundColor: primitive.white[0],
+        }}
+      >
         <Text role="heading">보강 후보를 저장했어요</Text>
         <Text>아래 버튼으로 카카오톡 공유 창을 열고 학부모님께 보내 주세요.</Text>
         <ActionButton
@@ -99,6 +119,11 @@ export function LiveMakeup(props: Props) {
             if (!positiveId(result.makeupRequestId) || !positiveId(result.canceledSessionId))
               throw new Error('보강 등록 결과를 확인해 주세요.');
             saved.current = true;
+            saveRecovery(recoveryKey, result.makeupRequestId);
+            saveRecovery(
+              `makeup:${lessonKey(props.tutoringId, { sessionId: result.canceledSessionId })}`,
+              result.makeupRequestId,
+            );
             setRequestId(result.makeupRequestId);
           });
           return 'saved';

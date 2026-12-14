@@ -1,3 +1,6 @@
+import { lessonKey, readRecovery, saveRecovery } from './recovery';
+import type { SessionRecord, SessionRecordResult } from '@/features/session-record/types';
+import type { RecordForm } from './model';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { useCallback, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -21,16 +24,29 @@ export default function LiveRecord() {
   }>();
   const router = useRouter();
   const tutoringId = Number(params.tutoringId);
-  const mutation = useLessonMutation();
+  const recoveryKey = `record:${lessonKey(tutoringId, { sessionId: params.sessionId, scheduleId: params.scheduleId, originalDate: params.originalDate })}`;
+  type Recovery = {
+    form: RecordForm;
+    reference: LessonRef;
+    teacher: string;
+    sessionId: number;
+    reportId: number | null;
+    record: SessionRecord;
+    result: SessionRecordResult;
+  };
+  const recovered = readRecovery<Recovery>(recoveryKey);
+  const mutation = useLessonMutation(recoveryKey);
   const sharing = useKakaoShare();
-  const savedSession = useRef<number | null>(null);
+  const savedSession = useRef<number | null>(recovered?.sessionId ?? null);
   const [validationError, setValidationError] = useState('');
-  const reportId = useRef<number | null>(null);
+  const reportId = useRef<number | null>(recovered?.reportId ?? null);
   const [canceled, setCanceled] = useState<{ ref: LessonRef; allowed: boolean } | null>(null);
   const [makeup, setMakeup] = useState(false);
   const { state, retry } = useApiResource(
     useCallback(
       async (signal: AbortSignal) => {
+        const recovery = readRecovery<Recovery>(recoveryKey);
+        if (recovery) return recovery;
         if (!positiveId(tutoringId)) throw new Error('일정에서 수업을 다시 선택해 주세요.');
         const reference = lessonRef({
           sessionId: Number(params.sessionId),
@@ -43,10 +59,16 @@ export default function LiveRecord() {
         ]);
         return { form, reference: lessonRef(form), teacher: me.name ? `${me.name} 선생님` : '' };
       },
-      [tutoringId, params.sessionId, params.scheduleId, params.originalDate],
+      [tutoringId, params.sessionId, params.scheduleId, params.originalDate, recoveryKey],
     ),
   );
-  if (state.status !== 'ready')
+  const [completedForm, setCompletedForm] = useState<{
+    status: 'ready';
+    data: { form: RecordForm; reference: LessonRef; teacher: string };
+  } | null>(null);
+  const visible =
+    completedForm ?? (recovered ? { status: 'ready' as const, data: recovered } : state);
+  if (visible.status !== 'ready')
     return (
       <View style={{ flex: 1, padding: 24 }}>
         <ApiState
@@ -56,12 +78,15 @@ export default function LiveRecord() {
         <ActionButton label="일정으로" onPress={() => router.replace('/schedule')} />
       </View>
     );
-  const { form, reference, teacher } = state.data;
+  const { form, reference, teacher } = visible.data;
   return (
     <>
       <SessionRecordScreen
         key={`${tutoringId}-${form.sessionDate}-${form.sessionId ?? form.scheduleId}`}
         lesson={toLesson(form, teacher)}
+        initialSaved={
+          recovered ? { record: recovered.record, result: recovered.result } : undefined
+        }
         allowBookEditing={false}
         numericProgress
         sharingAvailable
@@ -71,6 +96,7 @@ export default function LiveRecord() {
         onBack={() => router.back()}
         onHome={() => router.replace('/schedule')}
         onSaveRecord={async (record, signal) => {
+          mutation.reset();
           setValidationError('');
           let body;
           try {
@@ -89,16 +115,39 @@ export default function LiveRecord() {
               typeof result.settlement?.settled !== 'boolean'
             )
               throw new Error('기록 결과를 확인해 주세요.');
+            setCompletedForm({ status: 'ready', data: { form, reference, teacher } });
             savedSession.current = result.sessionId;
             reportId.current = positiveId(result.settlement.reportId)
               ? result.settlement.reportId
               : null;
-            return {
+            const completion = {
               sessionNumber: result.noInCycle,
               completedCount: result.cycle.recognizedCount,
               totalCount: result.cycle.settlementSessionCount,
               reportReady: result.settlement.settled && reportId.current !== null,
             };
+            saveRecovery(recoveryKey, {
+              form,
+              reference,
+              teacher,
+              sessionId: result.sessionId,
+              reportId: reportId.current,
+              record,
+              result: completion,
+            });
+            saveRecovery(
+              `record:${lessonKey(tutoringId, { sessionId: String(result.sessionId), scheduleId: undefined, originalDate: undefined })}`,
+              {
+                form,
+                reference,
+                teacher,
+                sessionId: result.sessionId,
+                reportId: reportId.current,
+                record,
+                result: completion,
+              },
+            );
+            return completion;
           });
         }}
         onSaveCancellation={async (input, signal) =>
@@ -117,6 +166,7 @@ export default function LiveRecord() {
               !Number.isInteger(result.settlementSessionCount)
             )
               throw new Error('휴강 결과를 확인해 주세요.');
+            setCompletedForm({ status: 'ready', data: { form, reference, teacher } });
             setCanceled({
               ref: { sessionId: result.sessionId },
               allowed: result.canRequestMakeup,
