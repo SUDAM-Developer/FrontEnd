@@ -1,74 +1,153 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
-import { Tabs, useRouter } from 'expo-router';
+import { Tabs, useFocusEffect, useRouter } from 'expo-router';
 import { HomeScreen } from '@/features/home/HomeScreen';
 import { getSettings } from '@/apis/users';
+import { hidePreparation } from '@/apis/onboarding';
 import { useApiResource } from '@/hooks/useApiResource';
 import { ApiState } from '@/components/ApiState';
 import { ActionButton } from '@/components/ActionButton';
 import { InstallSheet } from '@/features/home/InstallSheet';
 import { loadHomeSummary } from '@/features/home/apiData';
-import type { HomeTask } from '@/features/home/types';
-const PENDING_TASKS: HomeTask[] = [
-  { id: 'records', label: '미기록 수업', count: null },
-  { id: 'messages', label: '안 보낸 카톡', count: null },
-  { id: 'reports', label: '발송 대기 정산 리포트', count: null },
-  { id: 'income', label: '미입금', count: null },
-];
+import { usePreparation } from '@/features/home/PreparationProvider';
+import { preparationView, stepIds } from '@/features/home/preparationModel';
+import { lessonRef } from '@/features/lesson-api/model';
+import { useSubmission } from '@/features/session-record/useSubmission';
+import { semantic } from '@/styles/colors';
+import { padding, gap, radius } from '@/styles/measurement';
 export default function Screen() {
   const router = useRouter();
-  const { state, retry } = useApiResource(getSettings);
-  const { state: summary } = useApiResource(loadHomeSummary);
+  const profile = useApiResource(
+    useCallback(async (signal: AbortSignal) => {
+      const result = await getSettings(signal);
+      if (
+        !result?.profile ||
+        typeof result.profile.name !== 'string' ||
+        !result.profile.name.trim() ||
+        !Array.isArray(result.profile.subjects) ||
+        result.profile.subjects.some((v) => typeof v?.name !== 'string' || !v.name.trim())
+      )
+        throw new Error('선생님 정보를 확인할 수 없어요. 다시 시도해 주세요.');
+      return result;
+    }, []),
+  );
+  const preparation = usePreparation();
+  const refreshPreparation = preparation.retry;
+  const summary = useApiResource(loadHomeSummary);
+  const hide = useSubmission();
   const [installOpen, setInstallOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  if (state.status !== 'ready')
+  // 홈으로 돌아올 때 서버의 준비 상태도 함께 갱신합니다. 일일 조회는 자체 focus effect로 갱신됩니다.
+  useFocusEffect(
+    useCallback(() => {
+      refreshPreparation();
+    }, [refreshPreparation]),
+  );
+  if (
+    profile.state.status !== 'ready' ||
+    preparation.state.status !== 'ready' ||
+    summary.state.status !== 'ready'
+  ) {
+    const error = [profile.state, preparation.state, summary.state].find(
+      (s) => s.status === 'error',
+    );
     return (
       <ApiState
-        message={state.status === 'error' ? state.message : undefined}
-        onRetry={state.status === 'error' ? retry : undefined}
+        message={error?.status === 'error' ? error.message : undefined}
+        onRetry={
+          error
+            ? () => {
+                profile.retry();
+                preparation.retry();
+                summary.retry();
+              }
+            : undefined
+        }
       />
     );
-  const profile = state.data.profile;
-  const subjects = profile.subjects.map((subject) => subject.name);
-  const data = {
-    teacherLabel: `${profile.name} 선생님${subjects.length ? ` · ${subjects.join(' · ')}` : ''}`,
-    dateLabel: new Intl.DateTimeFormat('ko-KR', {
-      month: 'long',
-      day: 'numeric',
-      weekday: 'long',
-      timeZone: 'Asia/Seoul',
-    }).format(new Date()),
-    // 일정 조회 API가 아직 없어 오늘 수업은 0건으로 보고 수업 없음 시안을 표시합니다.
-    lessons: [],
-    // 할 일 조회에 실패하면 각 항목을 0건이 아닌 `-`로 표시합니다.
-    tasks: summary.status === 'ready' ? summary.data.tasks : PENDING_TASKS,
-  };
+  }
+  const me = profile.state.data.profile;
+  const onboarding = preparation.state.data;
+  const daily = summary.state.data;
+  const subjects = me.subjects.map((s) => s.name);
+  const dateLabel = new Intl.DateTimeFormat('ko-KR', {
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+    timeZone: 'Asia/Seoul',
+  }).format(new Date(`${daily.date}T00:00:00+09:00`));
   return (
     <>
       <Tabs.Screen options={{ headerShown: false }} />
       <HomeScreen
-        data={data}
-        // 첫 과외 여부를 확인하기 전에는 수업 없음 화면이 잠깐 보이지 않도록 로딩을 표시합니다.
-        loading={summary.status === 'loading'}
-        firstTutoring={summary.status === 'ready' && summary.data.firstTutoring}
+        data={{
+          teacherLabel: `${me.name} 선생님${subjects.length ? ` · ${subjects.join(' · ')}` : ''}`,
+          dateLabel,
+          lessons: daily.lessons ?? [],
+          scheduleAvailable: daily.lessons !== null,
+          tasks: daily.tasks,
+        }}
+        firstTutoring={onboarding.tabsLocked}
+        preparation={preparationView(onboarding)}
+        preparationVisible={onboarding.card !== null}
+        onHidePreparation={() =>
+          void hide.run(
+            (signal) => hidePreparation(signal),
+            () => preparation.retry(),
+          )
+        }
+        hidingPreparation={hide.pending}
+        preparationError={
+          hide.error ? '준비 카드를 숨기지 못했어요. 다시 시도해 주세요.' : undefined
+        }
+        scheduleError={daily.scheduleError}
+        taskError={
+          daily.taskErrors.length
+            ? `${daily.taskErrors.join('·')} 건수를 확인하지 못했어요. 확인하지 못한 값은 -로 표시합니다.`
+            : undefined
+        }
+        onRetryData={summary.retry}
         onPreparationStep={(step) => {
-          if (step === 'student') router.push('/tutoring/student');
-          else if (step === 'tutoring') router.push('/tutoring/operation');
+          const target = onboarding.card?.steps.find((s) => stepIds[s.stepNo - 1] === step)?.target;
+          if (target?.screen === 'STUDENT_TAB') router.push('/students');
+          else if (target?.screen === 'STUDENT_INFO' && !target.consultStudentId)
+            router.push('/tutoring/student');
+          else if (!target && step === 'tutoring') router.push('/tutoring/operation');
           else
             setNotice(
-              step === 'introduction'
-                ? '소개서 만들기는 준비 중이에요.'
-                : '커리큘럼 받기는 준비 중이에요.',
+              target?.screen === 'INTRO_INPUT' ||
+                target?.screen === 'INTRO_PREVIEW' ||
+                target?.screen === 'INTRO_FULL'
+                ? '소개서 화면의 실제 데이터 연결을 준비 중이에요.'
+                : '저장된 학생·커리큘럼을 불러오는 연결을 준비 중이에요.',
             );
         }}
         onStudents={() => router.push('/students')}
         onProfile={() => router.push('/settings')}
-        onRecord={() => setNotice('수업 일정 연결을 준비 중이에요.')}
+        onRecord={(lesson) => {
+          if (!lesson.source || !lesson.recordable) return;
+          try {
+            const ref = lessonRef(lesson.source);
+            router.push({
+              pathname: '/session-record',
+              params: {
+                tutoringId: String(lesson.source.tutoringId),
+                ...Object.fromEntries(Object.entries(ref).map(([k, v]) => [k, String(v)])),
+              },
+            });
+          } catch {
+            setNotice('수업 정보를 확인할 수 없어요. 오늘 수업을 다시 불러와 주세요.');
+          }
+        }}
         onInstallInfo={() => setInstallOpen(true)}
         onTask={(task) => {
           if (task.id === 'income') router.push('/income');
           else if (task.id === 'reports') router.push('/reports');
-          else setNotice('해당 기능은 아직 연결되지 않았어요.');
+          else if (task.id === 'records') router.push('/schedule');
+          else
+            setNotice(
+              `공유 창을 열었지만 보냈어요 확인이 없는 기록이 ${task.count}건 있어요. 실제 전송 여부는 카카오톡에서 확인해 주세요.`,
+            );
         }}
       />
       {installOpen && <InstallSheet onClose={() => setInstallOpen(false)} />}
@@ -80,7 +159,9 @@ export default function Screen() {
       >
         <View style={s.overlay}>
           <View style={s.dialog}>
-            <Text style={s.title}>안내</Text>
+            <Text role="heading" style={s.title}>
+              안내
+            </Text>
             <Text style={s.body}>{notice}</Text>
             <ActionButton label="확인" onPress={() => setNotice(null)} />
           </View>
@@ -92,12 +173,18 @@ export default function Screen() {
 const s = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: '#0006',
+    backgroundColor: semantic.surface.scrim,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    padding: padding[24],
   },
-  dialog: { width: '100%', maxWidth: 342, padding: 24, backgroundColor: '#fff', borderRadius: 12 },
-  title: { fontSize: 18, fontWeight: '700', marginBottom: 12 },
-  body: { fontSize: 14, lineHeight: 22, marginBottom: 24 },
+  dialog: {
+    width: '100%',
+    maxWidth: 342,
+    padding: padding[24],
+    backgroundColor: semantic.surface.input,
+    borderRadius: radius.large,
+  },
+  title: { fontSize: 18, fontWeight: '700', marginBottom: gap[12] },
+  body: { fontSize: 14, lineHeight: 22, marginBottom: gap[24] },
 });

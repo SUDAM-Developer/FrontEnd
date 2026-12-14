@@ -1,0 +1,119 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import ts from 'typescript';
+import {
+  parseParentTutoring,
+  parseParentInvoice,
+  mayRequestConfirmation,
+} from '../src/features/parent-links/publicModel.ts';
+const tutoring = () => ({
+  tutoringStatus: 'ACTIVE',
+  header: { teacherName: '서버선생님', subjects: '수학', studentName: '서버학생' },
+  plan: null,
+  info: {
+    schedules: [{ dayOfWeek: 2, startTime: '18:00:00', endTime: '19:30:00' }],
+    textbooks: [{ name: '서버교재' }],
+    settlementSessionCount: 8,
+    paymentTiming: 'PREPAID',
+  },
+  upcoming: [{ type: 'REGULAR', date: '2026-12-22', startTime: '18:00:00' }],
+  homeworkConsent: { visible: true, agreed: false },
+});
+const invoice = () => ({
+  invoiceId: 4,
+  invoiceName: '첫 8회차',
+  studentName: '서버학생',
+  teacherName: '서버선생님',
+  amount: 375000,
+  paymentTiming: 'PREPAID',
+  settlementSessionCount: 8,
+  adjustmentReason: null,
+  status: 'PARTIAL',
+  paidAmount: 100000,
+  balance: 275000,
+  confirmRequestedAt: null,
+  account: { bankName: '서버은행', accountNumber: '123456789012', accountHolder: '서버예금주' },
+});
+test('학부모 안내는 DTO 필드만 표시하고 금액·계좌·연락처·임의 계획을 추가하지 않는다', () => {
+  const result = parseParentTutoring({
+    ...tutoring(),
+    accountNumber: '노출금지',
+    plan: { text: '미확정' },
+  });
+  assert.equal(result.header.teacherName, '서버선생님');
+  assert.deepEqual(result.info.textbooks, [{ name: '서버교재' }]);
+  assert.equal(result.upcoming[0].date, '2026-12-22');
+  assert.equal('plan' in result, false);
+  assert.equal('accountNumber' in result, false);
+  assert.throws(() =>
+    parseParentTutoring({
+      ...tutoring(),
+      info: {
+        ...tutoring().info,
+        schedules: [{ dayOfWeek: 8, startTime: '18:00', endTime: '19:00' }],
+      },
+    }),
+  );
+});
+test('교육비는 서버 잔액·전체 계좌를 보존하고 요청 가능 상태만 허용한다', () => {
+  const result = parseParentInvoice(invoice(), '4');
+  assert.equal(result.balance, 275000);
+  assert.equal(result.account.accountNumber, '123456789012');
+  assert.equal(mayRequestConfirmation(result), true);
+  for (const status of ['CONFIRM_REQUESTED', 'PAID', 'CANCELED'])
+    assert.equal(mayRequestConfirmation({ ...result, status }), false);
+  assert.throws(() => parseParentInvoice(invoice(), '5'));
+  assert.throws(() =>
+    parseParentInvoice(
+      { ...invoice(), account: { ...invoice().account, accountNumber: '****1234' } },
+      '4',
+    ),
+  );
+});
+const calls = [];
+const url = (s) =>
+  `data:text/javascript;base64,${Buffer.from(ts.transpileModule(s, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')}`;
+const clientUrl = url(
+  'export class ApiError extends Error {}; export const request=(path,options)=>globalThis.__publicRequest(path,options);',
+);
+const source = (await readFile(new URL('../src/apis/parentTutoring.ts', import.meta.url), 'utf8'))
+  .replace("'./client'", JSON.stringify(clientUrl))
+  .replace(
+    "'@/features/parent-links/publicModel'",
+    JSON.stringify(new URL('../src/features/parent-links/publicModel.ts', import.meta.url).href),
+  );
+const api = await import(url(source));
+test('공개 링크 조회·입금 요청은 인증·쿠키 없이 명세 경로로만 요청한다', async () => {
+  globalThis.__publicRequest = async (path, options) => {
+    calls.push({ path, options });
+    return path.includes('/invoices/')
+      ? { ...invoice(), status: options.method === 'POST' ? 'CONFIRM_REQUESTED' : 'PARTIAL' }
+      : tutoring();
+  };
+  try {
+    const signal = new AbortController().signal;
+    await api.getParentTutoring('token/value', signal);
+    await api.getParentInvoice('token/value', '4', signal);
+    await api.requestParentConfirmation('token/value', '4', signal);
+    assert.deepEqual(
+      calls.map((v) => v.path),
+      [
+        '/api/v1/links/token%2Fvalue',
+        '/api/v1/links/token%2Fvalue/invoices/4',
+        '/api/v1/links/token%2Fvalue/invoices/4/confirm-requests',
+      ],
+    );
+    for (const { options } of calls) {
+      assert.equal(options.auth, false);
+      assert.equal(options.credentials, 'omit');
+      assert.equal(options.signal, signal);
+      assert.equal(options.body, undefined);
+    }
+    assert.equal(calls[2].options.method, 'POST');
+    await assert.rejects(api.getParentInvoice('token', '0', signal));
+    assert.equal(calls.length, 3);
+  } finally {
+    delete globalThis.__publicRequest;
+  }
+});

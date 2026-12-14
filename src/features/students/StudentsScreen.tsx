@@ -16,6 +16,7 @@ type Props = {
   state: StudentsState;
   onRetry?: () => void;
   grouping?: StudentGrouping;
+  onInvite?: (id: string) => void;
 };
 
 function Section({
@@ -49,7 +50,15 @@ function draftSections(drafts: StudentDraft[], grouping: StudentGrouping) {
   ].filter((section) => section.drafts.length > 0);
 }
 
-function StudentList({ data, grouping }: { data: StudentsData; grouping: StudentGrouping }) {
+function StudentList({
+  data,
+  grouping,
+  onInvite,
+}: {
+  data: StudentsData;
+  grouping: StudentGrouping;
+  onInvite?: (id: string) => void;
+}) {
   const { drafts, students } = data;
   const hasDrafts = drafts.length > 0;
   // 저장해 둔 과외가 없으면 나눌 대상이 없으므로 "수업 중"으로 표시합니다. (Figma 2101:29406)
@@ -77,7 +86,11 @@ function StudentList({ data, grouping }: { data: StudentsData; grouping: Student
         <View style={s.area}>
           <Section title={studentsTitle} grouping={grouping}>
             {students.map((student) => (
-              <StudentCard key={student.id} student={student} />
+              <StudentCard
+                key={student.id}
+                student={student}
+                onInvite={onInvite ? () => onInvite(student.id) : undefined}
+              />
             ))}
           </Section>
         </View>
@@ -87,7 +100,7 @@ function StudentList({ data, grouping }: { data: StudentsData; grouping: Student
 }
 
 /** T-16 학생 목록 */
-export function StudentsScreen({ state, onRetry, grouping = 'origin' }: Props) {
+export function StudentsScreen({ state, onRetry, onInvite, grouping = 'origin' }: Props) {
   const [startOpen, setStartOpen] = useState(false);
   const empty =
     state.status === 'ready' && state.data.drafts.length + state.data.students.length === 0;
@@ -139,7 +152,7 @@ export function StudentsScreen({ state, onRetry, grouping = 'origin' }: Props) {
               <Text style={s.emptyText}>과외를 만들면 학생이 표시돼요.</Text>
             </View>
           ) : (
-            <StudentList data={state.data} grouping={grouping} />
+            <StudentList data={state.data} grouping={grouping} onInvite={onInvite} />
           )}
         </ScrollView>
       </View>

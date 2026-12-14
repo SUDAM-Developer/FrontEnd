@@ -48,3 +48,24 @@ test('다른 호스트·HTTP·잘못된 종류 경로·미준비 문서는 SDK �
     shareMessage({ ...report(), shareId: 0 }, 'SETTLEMENT_REPORT', 'https://sudam.app'),
   );
 });
+test('초대·첫 교육비·입금 재안내의 실제 공개 문서 링크를 피드 버튼에 연결한다', () => {
+  for (const kind of ['INVITE', 'INVITE_RESEND']) {
+    const s = {
+      ...report(),
+      url: 'https://sudam.app/l/parent-token',
+      buttonTitle: '수업계획서 보기',
+    };
+    assert.equal(shareMessage(s, kind, 'https://sudam.app').buttons[0].link.webUrl, s.url);
+  }
+  for (const kind of ['FIRST_INVOICE', 'PAYMENT_RESEND']) {
+    const s = {
+      ...report(),
+      url: 'https://sudam.app/l/parent-token/invoices/4',
+      buttonTitle: '교육비 보기',
+    };
+    assert.equal(shareMessage(s, kind, 'https://sudam.app').buttons[0].link.webUrl, s.url);
+    assert.throws(() =>
+      shareMessage({ ...s, url: 'https://sudam.app/l/parent-token' }, kind, 'https://sudam.app'),
+    );
+  }
+});

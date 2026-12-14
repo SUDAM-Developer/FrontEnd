@@ -23,6 +23,8 @@ export type ScheduleLesson = {
   tutoringId: number;
   studentName: string;
   subjectName: string;
+  gradeLabel?: string | null;
+  regularSchedules?: { dayOfWeek: number; startTime: string; endTime: string }[];
   sessionType: 'REGULAR' | 'MAKEUP' | 'EXTRA';
   status: 'SCHEDULED' | 'COMPLETED' | 'CANCELED';
   hasRecord: boolean;

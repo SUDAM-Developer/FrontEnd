@@ -3,7 +3,7 @@ import { padding, gap, radius } from '@/styles/measurement';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { ActionButton } from '@/components/ActionButton';
-import { createShare } from '@/apis/shares';
+import { createShare, confirmShareDelivery } from '@/apis/shares';
 import type { ShareKind } from '@/apis/shares';
 import type { ApiShareResponse } from '@/apis/models';
 import { prepareKakaoShare, openKakaoShare } from '@/utils/kakaoShare';
@@ -24,6 +24,7 @@ type Dialog = {
   busy: boolean;
   error?: string;
   opened?: boolean;
+  confirmed?: boolean;
 };
 export function useKakaoShare() {
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -33,6 +34,8 @@ export function useKakaoShare() {
     reject: (e: Error) => void;
     controller: AbortController;
     preparing?: boolean;
+    opened?: boolean;
+    confirming?: boolean;
   } | null>(null);
   useEffect(
     () => () => {
@@ -44,9 +47,16 @@ export function useKakaoShare() {
   );
   function close() {
     const p = pending.current;
+    if (p?.confirming) return;
     pending.current = null;
     p?.controller.abort();
-    p?.reject(new Error('공유를 취소했어요. 메시지는 보내지 않았습니다.'));
+    p?.reject(
+      new Error(
+        p.opened
+          ? '발송 확인을 저장하지 않았어요. 실제 전송 여부는 카카오톡에서 확인해 주세요.'
+          : '공유를 취소했어요.',
+      ),
+    );
     setDialog(null);
   }
   function share(options: Options): Promise<void> {
@@ -57,14 +67,6 @@ export function useKakaoShare() {
       pending.current = current;
       setDialog({ options, recipients: [], selected: null, busy: true });
       (async () => {
-        if (['INVITE', 'INVITE_RESEND'].includes(options.kind))
-          throw new Error(
-            '초대에 포함할 수업 계획서 조회 API를 준비 중이에요. 과외는 저장됐지만 초대는 아직 보내지 않았습니다.',
-          );
-        if (options.kind === 'PAYMENT_RESEND')
-          throw new Error(
-            '학부모 교육비 안내 화면의 조회 API를 준비 중이에요. 아직 발송하지 않았습니다.',
-          );
         const recipients =
           options.recipients ??
           (options.tutoringId
@@ -139,19 +141,46 @@ export function useKakaoShare() {
     }
   }
   function open() {
-    if (!dialog?.payload || !pending.current) return;
+    if (!dialog?.payload || !pending.current || pending.current.opened) return;
     try {
       // 비동기 조회를 마친 뒤 사용자가 다시 누른 클릭에서 SDK를 동기 호출합니다.
       openKakaoShare(dialog.payload, dialog.options.kind);
       const p = pending.current;
-      pending.current = null;
+      p.opened = true;
       setDialog({ ...dialog, opened: true, error: undefined });
-      p.resolve();
     } catch (error) {
       setDialog({
         ...dialog,
         error: error instanceof Error ? error.message : '카카오톡 공유 창을 열지 못했어요.',
       });
+    }
+  }
+  async function confirmSent() {
+    const current = pending.current;
+    if (!dialog?.payload || !current?.opened || current.confirming) return;
+    current.confirming = true;
+    const snapshot = dialog;
+    setDialog({ ...snapshot, busy: true, error: undefined });
+    try {
+      await confirmShareDelivery(
+        snapshot.options.kind,
+        snapshot.payload!.shareId,
+        snapshot.options.sourceId,
+        current.controller.signal,
+      );
+      if (pending.current !== current) return;
+      pending.current = null;
+      setDialog({ ...snapshot, busy: false, confirmed: true, error: undefined });
+      current.resolve();
+    } catch (error) {
+      if (pending.current === current)
+        setDialog({
+          ...snapshot,
+          busy: false,
+          error: error instanceof Error ? error.message : '발송 확인을 저장하지 못했어요.',
+        });
+    } finally {
+      current.confirming = false;
     }
   }
   const sheet = dialog && (
@@ -179,9 +208,21 @@ export function useKakaoShare() {
             카카오톡 공유
           </Text>
           {dialog.opened ? (
-            <Text>
-              공유 창을 열었어요. 받는 사람을 선택하고 실제 전송 여부는 카카오톡에서 확인해 주세요.
-            </Text>
+            <>
+              <Text>
+                {dialog.confirmed
+                  ? '보냈어요 확인을 처리했어요.'
+                  : '카카오톡에서 실제로 보냈다면 아래 버튼을 눌러 주세요. 공유 창을 여는 것만으로는 보냄 처리하지 않습니다.'}
+              </Text>
+              {dialog.error && <Text role="alert">{dialog.error}</Text>}
+              {!dialog.confirmed && (
+                <ActionButton
+                  label="보냈어요"
+                  loading={dialog.busy}
+                  onPress={() => void confirmSent()}
+                />
+              )}
+            </>
           ) : (
             <>
               <Text>
@@ -237,6 +278,7 @@ export function useKakaoShare() {
           )}
           <ActionButton
             label={dialog.opened ? '닫기' : '공유 취소'}
+            disabled={dialog.opened && dialog.busy}
             variant="secondary"
             onPress={close}
           />

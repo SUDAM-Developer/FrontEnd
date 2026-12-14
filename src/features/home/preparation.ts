@@ -13,12 +13,16 @@ export type PreparationState = {
   activeStep?: PreparationStep;
   diagnosisDescription?: string;
   studentDescription?: string;
+  completedCount?: number;
+  subtitles?: Partial<Record<PreparationStep, string>>;
+  serverHighlight?: boolean;
+  canHide?: boolean;
 };
 export function preparationCount(completed: PreparationStep[]) {
   return preparationSteps.filter((step) => completed.includes(step.id)).length;
 }
 export function activePreparationStep(value: PreparationState): PreparationStep | undefined {
-  return (
-    value.activeStep ?? preparationSteps.find((step) => !value.completed.includes(step.id))?.id
-  );
+  return value.serverHighlight
+    ? value.activeStep
+    : (value.activeStep ?? preparationSteps.find((step) => !value.completed.includes(step.id))?.id);
 }

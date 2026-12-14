@@ -48,7 +48,7 @@ export function DraftCard({ draft, onContinue }: { draft: StudentDraft; onContin
 }
 
 /** 수업 중인 학생 카드 */
-export function StudentCard({ student }: { student: Student }) {
+export function StudentCard({ student, onInvite }: { student: Student; onInvite?: () => void }) {
   return (
     <View style={s.card}>
       <View style={s.cardHeader}>
@@ -73,6 +73,14 @@ export function StudentCard({ student }: { student: Student }) {
           <StatusTag label="동의 대기" tone="warning" />
         )}
       </View>
+      {onInvite && (
+        <ActionButton
+          label={student.parentAccepted ? '초대 다시 보내기' : '학부모 초대 보내기'}
+          size="M"
+          variant="secondary"
+          onPress={onInvite}
+        />
+      )}
     </View>
   );
 }

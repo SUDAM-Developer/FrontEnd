@@ -21,3 +21,5 @@
 - `/dev/students`: 신규 학생 / 기존 학생 (Figma 2101:29519)
 - `/dev/students?grouping=status`: 승인 대기 / 승인 완료 / 수업 중 (Figma 2053:48191)
 - `/dev/students?state=active|empty|loading|error|long`
+
+운영 학생 카드에 학부모 초대 재발송 버튼을 연결했습니다. 과외 상세의 receivers에서 현재 학부모를 조회하고 INVITE_RESEND로 공유를 생성합니다. 실제 전송 후 보냈어요 확인을 눌러야 발송 확인을 저장합니다.

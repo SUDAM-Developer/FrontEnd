@@ -1,4 +1,4 @@
-import { rememberShareRecipients } from '@/features/sharing/recipients';
+import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { useTutoringDraft } from './TutoringDraftProvider';
 import { buildTutoringRequest } from './createModel';
 import { createTutoring } from '@/apis/tutorings';
@@ -58,6 +58,8 @@ export function InviteScreen() {
   const [parents, setParents] = useState<Parent[]>([emptyParent()]);
   const [studentPhone, setStudentPhone] = useState('');
   const router = useRouter();
+  const sharing = useKakaoShare();
+  const [firstInvoiceId, setFirstInvoiceId] = useState<number | null>(null);
   const draft = useTutoringDraft();
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState(() =>
@@ -123,7 +125,11 @@ export function InviteScreen() {
       controller.current = request;
       const result = await createTutoring(body, request.signal);
       if (!active.current) return;
-      rememberShareRecipients(result.tutoringId, result.participants ?? []);
+      setFirstInvoiceId(
+        Number.isSafeInteger(result.firstInvoice?.invoiceId) && result.firstInvoice!.invoiceId > 0
+          ? result.firstInvoice!.invoiceId
+          : null,
+      );
       setSavedId(result.tutoringId);
       // 과외 저장 성공은 카카오 초대 발송 완료가 아닙니다.
       draft.reset();
@@ -158,12 +164,26 @@ export function InviteScreen() {
         <Text role="heading">과외를 저장했어요</Text>
         <ActionButton
           label="학부모 초대 보내기"
-          disabled
-          accessibilityHint="수업 계획서 조회 연결 후 이용할 수 있어요"
+          onPress={() =>
+            void sharing.share({ kind: 'INVITE', tutoringId: savedId }).catch(() => {})
+          }
         />
+        {firstInvoiceId && (
+          <ActionButton
+            label="첫 교육비 안내 보내기"
+            variant="secondary"
+            onPress={() =>
+              void sharing
+                .share({ kind: 'FIRST_INVOICE', sourceId: firstInvoiceId, tutoringId: savedId })
+                .catch(() => {})
+            }
+          />
+        )}
         <Text>
-          학부모 카카오 초대 발송은 아직 연결되지 않았어요. 과외 저장과 초대 발송은 별도입니다.
+          학부모별 링크를 선택하고 카카오톡에서 보내 주세요. 실제 전송 후 ‘보냈어요’를 눌러
+          확인합니다.
         </Text>
+        {sharing.dialog}
       </TutoringFormLayout>
     );
 
@@ -251,7 +271,7 @@ export function InviteScreen() {
           {message ? null : (
             <View style={s.notice}>
               <Text style={s.noticeText}>
-                {'과외를 먼저 저장해요. 학부모 카카오 초대 발송은 아직 연결되지 않았어요.'}
+                {'과외를 저장한 뒤 카카오톡으로 학부모님께 초대와 교육비 안내를 보낼 수 있어요.'}
               </Text>
             </View>
           )}
