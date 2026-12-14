@@ -77,3 +77,9 @@
 - 실제 서버 테스트는 인증 없는 GET과 CORS 확인만 수행했습니다. 테스트를 위해 실제 입금·코멘트·회원 탈퇴를 실행하지 않았습니다.
 
 홈 임시 처리를 제거했습니다. 준비 상태·카드 숨김은 onboarding, 오늘 수업은 schedules/daily, 발송 확인 전 건수는 shares NOT_SENT totalCount를 사용합니다. 조회 실패는 0건·수업 없음·첫 과외로 대체하지 않습니다. 상세 범위는 home.md를 참고합니다.
+
+## 소개서·상품 결제 연결
+
+입력 조회/저장, 승인된 전문의 칸별 수정·길이 모드·복사 기록, 상품 checkout·입금 요청·승인 상태·내역을 실제 API에 연결합니다. 홈·설정에서도 운영 경로로 진입합니다. 자세한 규칙은 introduction-input.md, introduction-diagnosis.md, introduction-draft.md, payment-guide.md, deposit-status.md를 참고합니다.
+
+진단 생성·재생성 API는 현재 없어 입력 저장을 생성 성공으로 표시하지 않습니다. T-33 과외 초안 복원·이용권 연장과 실제 승인 푸시 이벤트는 별도 후속 범위입니다. 실제 계정의 이체·입금 요청·관리자 승인은 테스트하지 않습니다.

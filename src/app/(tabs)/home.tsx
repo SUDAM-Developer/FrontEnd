@@ -109,18 +109,14 @@ export default function Screen() {
         onRetryData={summary.retry}
         onPreparationStep={(step) => {
           const target = onboarding.card?.steps.find((s) => stepIds[s.stepNo - 1] === step)?.target;
-          if (target?.screen === 'STUDENT_TAB') router.push('/students');
+          if (target?.screen === 'INTRO_INPUT') router.push('/introduction/input');
+          else if (target?.screen === 'INTRO_PREVIEW') router.push('/introduction/diagnosis');
+          else if (target?.screen === 'INTRO_FULL') router.push('/introduction/full');
+          else if (target?.screen === 'STUDENT_TAB') router.push('/students');
           else if (target?.screen === 'STUDENT_INFO' && !target.consultStudentId)
             router.push('/tutoring/student');
           else if (!target && step === 'tutoring') router.push('/tutoring/operation');
-          else
-            setNotice(
-              target?.screen === 'INTRO_INPUT' ||
-                target?.screen === 'INTRO_PREVIEW' ||
-                target?.screen === 'INTRO_FULL'
-                ? '소개서 화면의 실제 데이터 연결을 준비 중이에요.'
-                : '저장된 학생·커리큘럼을 불러오는 연결을 준비 중이에요.',
-            );
+          else setNotice('저장된 학생·커리큘럼을 불러오는 연결을 준비 중이에요.');
         }}
         onStudents={() => router.push('/students')}
         onProfile={() => router.push('/settings')}

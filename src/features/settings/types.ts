@@ -1,4 +1,4 @@
-export type IntroductionStatus = 'none' | 'open' | 'unknown';
+export type IntroductionStatus = 'none' | 'diagnosed' | 'pending' | 'open' | 'unknown';
 
 /** 설정 화면 표시 모델. 값이 없는 선택 항목은 줄 자체를 표시하지 않습니다. */
 export type SettingsView = {

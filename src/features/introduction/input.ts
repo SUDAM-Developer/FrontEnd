@@ -1,10 +1,11 @@
-export const statusOptions = ['재학생', '휴학생', '졸업'] as const;
+export const statusOptions = ['재학생', '휴학생', '졸업', '기타'] as const;
 export const NO_EXPERIENCE = '과외 경험 없음';
 export const experienceOptions = [
   NO_EXPERIENCE,
   '멘토링 · 튜터',
   '학원 조교',
   '학원 강사',
+  '기타',
 ] as const;
 export const strengthOptions = [
   '성적 · 등급',
@@ -13,15 +14,23 @@ export const strengthOptions = [
   '학교 기출 분석',
   '숙제 · 오답 관리',
   '경험담 공유',
+  '기타',
 ] as const;
-export const lessonStyleOptions = ['개념 위주', '문제풀이 위주', '수능 대비', '내신 대비'] as const;
-export const targetOptions = ['초등', '중등', '고등'] as const;
+export const lessonStyleOptions = [
+  '개념 위주',
+  '문제풀이 위주',
+  '수능 대비',
+  '내신 대비',
+  '기타',
+] as const;
+export const targetOptions = ['초등', '중등', '고등', '기타'] as const;
 export const fitOptions = [
   '기초부터 차근차근',
   '중하위권 성적 상승',
   '상위권 굳히기',
   '내신 집중',
   '수능 집중',
+  '기타',
 ] as const;
 
 export const MAX_STRENGTHS = 2;
@@ -35,6 +44,9 @@ export type IntroductionInput = {
   targets: (typeof targetOptions)[number][];
   fits: (typeof fitOptions)[number][];
   achievement: string;
+  other?: Partial<
+    Record<'status' | 'experience' | 'strength' | 'style' | 'target' | 'fit', string>
+  >;
 };
 
 export const emptyIntroductionInput: IntroductionInput = {

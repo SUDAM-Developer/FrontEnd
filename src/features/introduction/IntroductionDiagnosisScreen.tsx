@@ -18,6 +18,9 @@ type Props = {
   onPurchase: () => void;
   onPaymentStatus: () => void;
   onLater: () => void;
+  description?: string;
+  notice?: string;
+  onEditInput?: () => void;
 };
 export function IntroductionDiagnosisScreen({
   resource,
@@ -27,6 +30,9 @@ export function IntroductionDiagnosisScreen({
   onPurchase,
   onPaymentStatus,
   onLater,
+  description,
+  notice,
+  onEditInput,
 }: Props) {
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -74,11 +80,23 @@ export function IntroductionDiagnosisScreen({
               {data.comparisonLabel}
             </Text>
             <Text style={s.description}>
-              소개서에 들어가는 {data.sections.length}칸 중 {data.inputCount}칸은 입력하신 내용을
-              AI가 수천 버전으로 채웠고, 나머지{' '}
-              {Math.max(0, data.sections.length - data.inputCount)}칸은 수담이 사례를 바탕으로
-              채워드려요.
+              {description ?? (
+                <>
+                  소개서에 들어가는 {data.sections.length}칸 중 {data.inputCount}칸은 입력하신
+                  내용을 AI가 수천 버전으로 채웠고, 나머지{' '}
+                  {Math.max(0, data.sections.length - data.inputCount)}칸은 수담이 사례를 바탕으로
+                  채워드려요.
+                </>
+              )}
             </Text>
+            {notice && (
+              <Text role="status" style={s.description}>
+                {notice}
+              </Text>
+            )}
+            {onEditInput && (
+              <ActionButton label="입력 정보 수정" variant="secondary" onPress={onEditInput} />
+            )}
             <View style={s.table}>
               {data.sections.map((section, index) => {
                 const written = section.status === 'written';
@@ -165,7 +183,7 @@ export function IntroductionDiagnosisScreen({
                 <Text role="heading" style={s.sectionTitle}>
                   {section.title}
                 </Text>
-                {section.previewText && (
+                {section.previewText && section.isAiDraft !== false && (
                   <View style={s.draft}>
                     <Text style={s.draftText}>✦ AI 초안</Text>
                   </View>

@@ -15,6 +15,9 @@ type Props = {
   initialRequested?: boolean;
   copySuccessMessage?: string;
   requestSuccessMessage?: string;
+  totalLabel?: string;
+  requestError?: string;
+  onReload?: () => void;
 };
 export function PaymentGuideScreen({
   data,
@@ -24,6 +27,9 @@ export function PaymentGuideScreen({
   initialRequested = false,
   copySuccessMessage = '계좌를 복사했어요',
   requestSuccessMessage = '입금 확인을 요청했어요 · 확인되면 알림이 와요',
+  totalLabel = '총 교육비',
+  requestError,
+  onReload,
 }: Props) {
   const [toast, setToast] = useState<string | null>(null);
   const [requested, setRequested] = useState(initialRequested);
@@ -122,7 +128,7 @@ export function PaymentGuideScreen({
           </View>
           <View style={s.accountCard}>
             <View style={s.totalRow}>
-              <Text style={s.totalLabel}>총 교육비</Text>
+              <Text style={s.totalLabel}>{totalLabel}</Text>
               <Text style={s.total}>{data.transferAmount.toLocaleString('ko-KR')}원</Text>
             </View>
             <View style={[s.accountRow, s.border]}>
@@ -158,8 +164,11 @@ export function PaymentGuideScreen({
         )}
         {submission.error && (
           <Text role="alert" style={s.error}>
-            입금 확인 요청을 보내지 못했어요. 다시 시도해 주세요.
+            {requestError ?? '입금 확인 요청을 보내지 못했어요. 다시 시도해 주세요.'}
           </Text>
+        )}
+        {submission.error && onReload && (
+          <ActionButton label="결제 안내 다시 불러오기" variant="secondary" onPress={onReload} />
         )}
         {!onRequestDeposit && <Text style={s.error}>입금 확인 요청 API 연결을 준비 중이에요.</Text>}
         <ActionButton

@@ -1,3 +1,4 @@
+import { introInputError } from './apiModel';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -39,7 +40,11 @@ import type { IntroductionInput } from './input';
 type Props = {
   initialInput?: IntroductionInput;
   /** 안내 상자의 "인기 선생님 소개서 N건"에 들어갈 건수 */
-  referenceCount: string;
+  referenceCount: string | null;
+  apiMode?: boolean;
+  submitting?: boolean;
+  errorMessage?: string;
+  savedMessage?: string;
   onBack: () => void;
   /** 필수 항목을 모두 채웠을 때만 불립니다. 입력 글자의 앞뒤 공백은 지워서 넘깁니다. */
   onSubmit: (input: IntroductionInput) => void;
@@ -49,15 +54,20 @@ type Props = {
 export function IntroductionInputScreen({
   initialInput = emptyIntroductionInput,
   referenceCount,
+  apiMode = false,
+  submitting = false,
+  errorMessage,
+  savedMessage,
   onBack,
   onSubmit,
 }: Props) {
   const [input, setInput] = useState(initialInput);
-  const complete = isIntroductionInputComplete(input);
+  const complete = apiMode ? !introInputError(input) : isIntroductionInputComplete(input);
   const update = (change: Partial<IntroductionInput>) =>
     setInput((current) => ({ ...current, ...change }));
 
   function submit() {
+    if (!complete || submitting) return;
     Keyboard.dismiss();
     onSubmit({ ...input, school: input.school.trim(), achievement: input.achievement.trim() });
   }
@@ -69,7 +79,13 @@ export function IntroductionInputScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={s.navBar}>
-          <Pressable role="button" accessibilityLabel="뒤로 가기" onPress={onBack} hitSlop={8}>
+          <Pressable
+            role="button"
+            accessibilityLabel="뒤로 가기"
+            disabled={submitting}
+            onPress={onBack}
+            hitSlop={8}
+          >
             <Image source={arrowBackImage} style={s.icon} />
           </Pressable>
           <Text role="heading" style={s.title}>
@@ -86,13 +102,17 @@ export function IntroductionInputScreen({
         >
           <View style={s.notice}>
             <Text style={s.noticeText}>
-              {`인기 선생님 소개서 ${referenceCount}건을 바탕으로 만들어요.\n진단과 미리보기는 무료예요.`}
+              {referenceCount === null
+                ? '소개서 정보를 입력해 주세요. 진단과 미리보기는 무료예요.'
+                : `인기 선생님 소개서 ${referenceCount}건을 바탕으로 만들어요.\n진단과 미리보기는 무료예요.`}
             </Text>
           </View>
 
           <View style={s.form}>
             <TextField
               label="학교 · 전공"
+              editable={!submitting}
+              maxLength={apiMode ? 24 : undefined}
               value={input.school}
               onChangeText={(school) => update({ school })}
               placeholder="예: 이화여대 영어교육과"
@@ -101,6 +121,7 @@ export function IntroductionInputScreen({
             <OptionGroup label="현재 상황" role="radiogroup" tight>
               {statusOptions.map((option) => (
                 <SelectButton
+                  disabled={submitting}
                   key={option}
                   compact
                   role="radio"
@@ -111,15 +132,19 @@ export function IntroductionInputScreen({
               ))}
             </OptionGroup>
 
-            <OptionGroup label="가르쳐 본 경험">
+            <OptionGroup role={apiMode ? 'radiogroup' : 'group'} label="가르쳐 본 경험">
               {experienceOptions.map((option) => (
                 <Chip
+                  disabled={submitting}
                   key={option}
                   muted
                   label={option}
+                  role={apiMode ? 'radio' : 'checkbox'}
                   selected={input.experiences.includes(option)}
                   onPress={() =>
-                    update({ experiences: toggleExperience(input.experiences, option) })
+                    update({
+                      experiences: apiMode ? [option] : toggleExperience(input.experiences, option),
+                    })
                   }
                 />
               ))}
@@ -134,52 +159,97 @@ export function IntroductionInputScreen({
                     muted
                     label={option}
                     selected={selected}
-                    disabled={!selected && input.strengths.length >= MAX_STRENGTHS}
+                    disabled={submitting || (!selected && input.strengths.length >= MAX_STRENGTHS)}
                     onPress={() => update({ strengths: toggle(input.strengths, option) })}
                   />
                 );
               })}
             </OptionGroup>
 
-            <OptionGroup label="수업 스타일">
+            <OptionGroup role={apiMode ? 'radiogroup' : 'group'} label="수업 스타일">
               {lessonStyleOptions.map((option) => (
                 <Chip
+                  disabled={submitting}
                   key={option}
                   muted
                   label={option}
+                  role={apiMode ? 'radio' : 'checkbox'}
                   selected={input.lessonStyles.includes(option)}
-                  onPress={() => update({ lessonStyles: toggle(input.lessonStyles, option) })}
+                  onPress={() =>
+                    update({
+                      lessonStyles: apiMode ? [option] : toggle(input.lessonStyles, option),
+                    })
+                  }
                 />
               ))}
             </OptionGroup>
 
-            <OptionGroup label="가르칠 학생" required={false} tight>
+            <OptionGroup
+              role={apiMode ? 'radiogroup' : 'group'}
+              label="가르칠 학생"
+              required={apiMode}
+              tight
+            >
               {targetOptions.map((option) => (
                 <SelectButton
+                  disabled={submitting}
                   key={option}
                   compact
                   label={option}
+                  role={apiMode ? 'radio' : 'checkbox'}
                   selected={input.targets.includes(option)}
-                  onPress={() => update({ targets: toggle(input.targets, option) })}
+                  onPress={() =>
+                    update({ targets: apiMode ? [option] : toggle(input.targets, option) })
+                  }
                 />
               ))}
             </OptionGroup>
 
-            <OptionGroup label="잘 맞는 학생" required={false}>
+            <OptionGroup
+              role={apiMode ? 'radiogroup' : 'group'}
+              label="잘 맞는 학생"
+              required={apiMode}
+            >
               {fitOptions.map((option) => (
                 <Chip
+                  disabled={submitting}
                   key={option}
                   muted
                   label={option}
+                  role={apiMode ? 'radio' : 'checkbox'}
                   selected={input.fits.includes(option)}
-                  onPress={() => update({ fits: toggle(input.fits, option) })}
+                  onPress={() => update({ fits: apiMode ? [option] : toggle(input.fits, option) })}
                 />
               ))}
             </OptionGroup>
 
+            {apiMode &&
+              (
+                [
+                  ['status', '현재 상황', input.status === '기타'],
+                  ['experience', '가르쳐 본 경험', input.experiences.includes('기타')],
+                  ['strength', '내 강점', input.strengths.includes('기타')],
+                  ['style', '수업 스타일', input.lessonStyles.includes('기타')],
+                  ['target', '가르칠 학생', input.targets.includes('기타')],
+                  ['fit', '잘 맞는 학생', input.fits.includes('기타')],
+                ] as const
+              )
+                .filter(([, , selected]) => selected)
+                .map(([key, label]) => (
+                  <TextField
+                    key={key}
+                    label={`기타 ${label}`}
+                    value={input.other?.[key] ?? ''}
+                    editable={!submitting}
+                    maxLength={20}
+                    onChangeText={(value) => update({ other: { ...input.other, [key]: value } })}
+                  />
+                ))}
             <TextField
               label="성과 · 내 경험 한 줄"
               required={false}
+              editable={!submitting}
+              maxLength={apiMode ? 80 : undefined}
               value={input.achievement}
               onChangeText={(achievement) => update({ achievement })}
               placeholder="예: 3등급이던 모의고사를 6개월만에 1등급으로 올렸어요"
@@ -191,7 +261,22 @@ export function IntroductionInputScreen({
           {complete ? null : (
             <Text style={s.helpText}>필수항목을 모두 채우면 진단받을 수 있어요.</Text>
           )}
-          <ActionButton label="무료 진단 받기" disabled={!complete} onPress={submit} />
+          {errorMessage && (
+            <Text role="alert" style={s.helpText}>
+              {errorMessage}
+            </Text>
+          )}
+          {savedMessage && (
+            <Text role="status" style={s.helpText}>
+              {savedMessage}
+            </Text>
+          )}
+          <ActionButton
+            label={apiMode ? '입력 저장하기' : '무료 진단 받기'}
+            loading={submitting}
+            disabled={!complete}
+            onPress={submit}
+          />
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

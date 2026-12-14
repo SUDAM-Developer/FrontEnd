@@ -1,0 +1,134 @@
+import { useCallback, useState } from 'react';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { getCheckout, getPayment, requestPayment, getPaymentHistory } from '@/apis/payments';
+import { useApiResource, apiMessage } from '@/hooks/useApiResource';
+import { ApiState } from '@/components/ApiState';
+import { ActionButton } from '@/components/ActionButton';
+import { publicStyles as s } from '@/features/parent-links/PublicSections';
+import { PaymentGuideScreen } from './PaymentGuideScreen';
+import { DepositStatusScreen } from '@/features/deposit-status/DepositStatusScreen';
+import { productParam, checkoutView, paymentView } from './apiModel';
+import { usePendingRefresh } from '@/features/introduction/usePendingRefresh';
+export function PaymentCheckoutLive() {
+  const { product } = useLocalSearchParams<{ product?: string }>();
+  return <Checkout key={product ?? 'BUNDLE'} value={product} />;
+}
+function Checkout({ value }: { value?: string }) {
+  const router = useRouter();
+  const [error, setError] = useState('');
+  const { state, retry } = useApiResource(
+    useCallback(async (signal) => getCheckout(productParam(value), signal), [value]),
+  );
+  if (state.status !== 'ready')
+    return (
+      <ApiState
+        message={state.status === 'error' ? state.message : undefined}
+        onRetry={state.status === 'error' ? retry : undefined}
+      />
+    );
+  const data = state.data;
+  if (data.pendingRequestId) return <Redirect href={`/payment/status/${data.pendingRequestId}`} />;
+  if (data.product === 'BUNDLE' && data.introUnlocked) return <Redirect href="/introduction" />;
+  return (
+    <PaymentGuideScreen
+      key={`${data.product}:${data.amount}:${data.account.accountNumber}`}
+      data={checkoutView(data)}
+      totalLabel="총 결제 금액"
+      requestError={error}
+      onReload={retry}
+      requestSuccessMessage="입금 확인을 요청했어요. 승인 전에는 유료 내용이 열리지 않습니다."
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+      onLater={() => router.replace('/home')}
+      onRequestDeposit={async (signal) => {
+        setError('');
+        try {
+          const result = await requestPayment(data, signal);
+          if (!signal.aborted) router.replace(`/payment/status/${result.paymentRequestId}`);
+        } catch (e) {
+          if (!signal.aborted) setError(apiMessage(e));
+          throw e;
+        }
+      }}
+    />
+  );
+}
+export function PaymentStatusLive() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  return <Status key={id} id={typeof id === 'string' ? id : ''} />;
+}
+function Status({ id }: { id: string }) {
+  const router = useRouter();
+  const { state, retry } = useApiResource(useCallback((signal) => getPayment(id, signal), [id]));
+  usePendingRefresh(state.status === 'ready' && state.data.status === 'PENDING', retry);
+  if (state.status !== 'ready')
+    return (
+      <ApiState
+        message={state.status === 'error' ? state.message : undefined}
+        onRetry={state.status === 'error' ? retry : undefined}
+      />
+    );
+  const result = state.data;
+  return (
+    <DepositStatusScreen
+      data={paymentView(result)}
+      onRefresh={retry}
+      showIntroduction={result.product === 'BUNDLE'}
+      subtitle={
+        result.status === 'PENDING'
+          ? '입금 확인과 승인을 기다리고 있어요. 요청만으로 유료 내용이 열리지는 않습니다.'
+          : result.status === 'APPROVED'
+            ? '상품 이용 상태는 서버의 승인 결과에 따라 반영됩니다.'
+            : '입금자명과 금액을 확인하고 다시 요청해 주세요.'
+      }
+      onBack={() => router.replace('/payment/history')}
+      onHome={() => router.replace('/home')}
+      onOpenIntroduction={() => router.push('/introduction')}
+      onRequestAgain={() => router.replace(`/payment?product=${result.product}`)}
+    />
+  );
+}
+export function PaymentHistoryLive() {
+  const router = useRouter();
+  const { state, retry } = useApiResource(getPaymentHistory);
+  if (state.status !== 'ready')
+    return (
+      <ApiState
+        message={state.status === 'error' ? state.message : undefined}
+        onRetry={state.status === 'error' ? retry : undefined}
+      />
+    );
+  return (
+    <SafeAreaView style={s.safe}>
+      <ScrollView contentContainerStyle={s.content}>
+        <Text role="heading" style={s.title}>
+          입금 내역
+        </Text>
+        {!state.data.length && <Text style={s.text}>입금 요청 내역이 없어요.</Text>}
+        {state.data.map((v) => (
+          <View key={v.paymentRequestId} style={s.card}>
+            <Text style={s.heading}>{v.productName}</Text>
+            <Text style={s.text}>
+              {v.amount.toLocaleString('ko-KR')}원 · {v.depositorName}
+            </Text>
+            <Text style={s.text}>
+              {v.requestedAt.replace('T', ' ').slice(0, 16)} ·{' '}
+              {
+                ({ PENDING: '승인 대기', APPROVED: '승인됨', REJECTED: '확인 못함' } as const)[
+                  v.status
+                ]
+              }
+            </Text>
+            <ActionButton
+              label={`${v.productName} 입금 상태 보기`}
+              variant="secondary"
+              onPress={() => router.push(`/payment/status/${v.paymentRequestId}`)}
+            />
+          </View>
+        ))}
+        <ActionButton label="홈으로" variant="secondary" onPress={() => router.replace('/home')} />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
