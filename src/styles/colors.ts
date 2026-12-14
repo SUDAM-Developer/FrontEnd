@@ -99,6 +99,7 @@ export const semantic = {
     },
   },
   surface: {
+    scrim: '#00000066',
     subtle: gray[0],
     input: white[0],
     default: gray[50],

@@ -12,6 +12,9 @@ type Step = 'action' | 'candidates' | 'reschedule';
 type Picker = { kind: 'date' | 'time'; id: string } | { kind: 'reschedule-time' };
 type Props = {
   lesson: MakeupLesson;
+  saveOnly?: boolean;
+  blockedMessage?: string;
+  errorMessage?: string;
   actions: MakeupActions;
   onClose: () => void;
   initialStep?: Step;
@@ -19,6 +22,9 @@ type Props = {
 };
 export function MakeupSheet({
   lesson,
+  saveOnly = false,
+  blockedMessage,
+  errorMessage,
   actions,
   onClose,
   initialStep = 'action',
@@ -41,7 +47,7 @@ export function MakeupSheet({
   const { height: windowHeight } = useWindowDimensions();
   const limitedHeight = step !== 'action' || picker !== null || notice !== null;
   const error = candidateError(candidates);
-  const mayShare = !error && lesson.parentConsented;
+  const mayShare = !error && lesson.parentConsented && !blockedMessage;
   function update(id: string, patch: Partial<MakeupCandidate>) {
     if (submit.pending) return;
     submit.clearError();
@@ -54,6 +60,7 @@ export function MakeupSheet({
     else sheet.close(onClose);
   }
   function register() {
+    if (blockedMessage) return;
     Keyboard.dismiss();
     if (registered) {
       setStep('candidates');
@@ -75,18 +82,21 @@ export function MakeupSheet({
       (signal) => actions.shareCandidates(lesson.id, snapshot, signal),
       (result) =>
         setNotice(
-          result === 'opened'
-            ? '카카오 공유 창을 열었어요. 실제 전송 여부는 카카오톡에서 확인해 주세요.'
-            : result === 'cancelled'
-              ? '공유를 취소했어요. 보강 후보는 그대로 유지했어요.'
-              : '카카오 공유는 아직 연결되지 않았어요. 선택한 후보를 확인했으며 실제 메시지는 보내지 않았습니다.',
+          result === 'saved'
+            ? '보강 후보를 저장했어요. 카카오 메시지는 아직 보내지 않았습니다.'
+            : result === 'opened'
+              ? '카카오 공유 창을 열었어요. 실제 전송 여부는 카카오톡에서 확인해 주세요.'
+              : result === 'cancelled'
+                ? '공유를 취소했어요. 보강 후보는 그대로 유지했어요.'
+                : '카카오 공유는 아직 연결되지 않았어요. 선택한 후보를 확인했으며 실제 메시지는 보내지 않았습니다.',
         ),
     );
   }
   function reschedule() {
-    if (!validTime(newTime) || newTime === lesson.time || submit.pending) return;
+    if (!actions.rescheduleTime || !validTime(newTime) || newTime === lesson.time || submit.pending)
+      return;
     void submit.run(
-      (signal) => actions.rescheduleTime(lesson.id, newTime, signal),
+      (signal) => actions.rescheduleTime!(lesson.id, newTime, signal),
       () =>
         setNotice('시간 변경 요청을 처리했어요. 확인용 화면에서는 실제 일정이 변경되지 않습니다.'),
     );
@@ -115,7 +125,10 @@ export function MakeupSheet({
           <Text role="status" style={s.notice}>
             {notice}
           </Text>
-          <ActionButton label="확인" onPress={() => setNotice(null)} />
+          <ActionButton
+            label="확인"
+            onPress={() => (saveOnly ? sheet.close(onClose) : setNotice(null))}
+          />
         </>
       ) : picker ? (
         <View style={s.pickerBody}>
@@ -277,9 +290,11 @@ export function MakeupSheet({
               </>
             )}
           </ScrollView>
-          {submit.error && (
+          {(submit.error || blockedMessage) && (
             <Text role="alert" style={s.error}>
-              처리하지 못했어요. 입력값은 유지했으니 다시 시도해 주세요.
+              {blockedMessage ??
+                errorMessage ??
+                '처리하지 못했어요. 입력값은 유지했으니 다시 시도해 주세요.'}
             </Text>
           )}
           <View style={s.actions}>
@@ -288,12 +303,13 @@ export function MakeupSheet({
                 <ActionButton
                   label="휴강하고 보강 날짜 받기"
                   loading={submit.pending}
+                  disabled={Boolean(blockedMessage)}
                   onPress={register}
                 />
                 <ActionButton
                   label="시간만 바꾸기"
                   variant="secondary"
-                  disabled={submit.pending}
+                  disabled={submit.pending || !actions.rescheduleTime}
                   onPress={() => {
                     submit.clearError();
                     setStep('reschedule');
@@ -306,7 +322,9 @@ export function MakeupSheet({
                   label={
                     error
                       ? '날짜와 시간을 골라주세요'
-                      : `후보 ${candidates.length}개 카톡으로 보내기`
+                      : saveOnly
+                        ? `보강 후보 ${candidates.length}개 저장하기`
+                        : `후보 ${candidates.length}개 카톡으로 보내기`
                   }
                   tone="strong"
                   disabledAppearance={error && lesson.parentConsented ? 'brand' : 'muted'}

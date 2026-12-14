@@ -8,7 +8,7 @@ export type MakeupLesson = {
   parentConsented: boolean;
   alreadyCancelled?: boolean;
 };
-export type CandidateShareResult = 'opened' | 'cancelled' | 'unavailable';
+export type CandidateShareResult = 'opened' | 'cancelled' | 'unavailable' | 'saved';
 /** 화면 내부 모델입니다. 실제 API 계약은 확정 후 변환합니다. */
 export type MakeupActions = {
   registerCancellation: (lessonId: string, signal: AbortSignal) => Promise<void>;
@@ -17,5 +17,5 @@ export type MakeupActions = {
     candidates: MakeupCandidate[],
     signal: AbortSignal,
   ) => Promise<CandidateShareResult>;
-  rescheduleTime: (lessonId: string, time: string, signal: AbortSignal) => Promise<void>;
+  rescheduleTime?: (lessonId: string, time: string, signal: AbortSignal) => Promise<void>;
 };

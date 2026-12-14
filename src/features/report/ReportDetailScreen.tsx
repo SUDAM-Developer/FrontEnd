@@ -42,8 +42,8 @@ export function ReportDetailScreen({
   onSaveFee,
   parents = [],
 }: ReportDetailScreenProps) {
-  // 공유한 직후에는 이 화면에 남아 토스트를 보여 주고 다시 공유할 수 있게, 들어올 때의 상태를 유지합니다.
-  const [status] = useState(report.status);
+  // 서버 발송 상태는 편집 제한에만 사용하고 학부모별 공유는 계속 제공합니다.
+  const status = report.status;
   const readOnly = status === 'sent';
   const [comment, setComment] = useState(report.comment.draft);
   // 저장하면 서버가 출처를 항상 TEACHER로 바꾸므로, AI 초안 표시는 조회했을 때의 출처를 따릅니다.
@@ -134,7 +134,7 @@ export function ReportDetailScreen({
     try {
       await onSend(comment, recipient);
       // TODO: 시안의 "다음 사이클은 O월 O일부터 시작돼요"는 서버가 날짜를 주면 덧붙입니다.
-      if (mounted.current) setToast('공유했어요');
+      if (mounted.current) setToast('공유 창을 열었어요');
     } catch (error) {
       if (mounted.current) setNotice(apiMessage(error));
     } finally {
@@ -373,7 +373,7 @@ export function ReportDetailScreen({
               />
             )}
           </ScrollView>
-          {!readOnly && (
+          {(parents.length > 0 || !readOnly) && (
             <View style={s.cta}>
               {toast && (
                 <View style={s.toastSlot}>

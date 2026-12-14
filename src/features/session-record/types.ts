@@ -20,6 +20,7 @@ export type LessonContext = {
   teacherLabel: string;
   textbooks: Textbook[];
   homeworkSuggestions: string[];
+  previousHomework?: string | null;
 };
 /** 화면 내부 모델이며 확정된 API 요청·응답 형식이 아닙니다. */
 export type BookProgress = { book: Textbook; value: string; skipped: boolean };
@@ -33,6 +34,7 @@ export type SessionRecord = {
 };
 export type CancellationInput = { lessonId: string; reason: CancellationReason };
 export type CancellationResult = {
+  makeupUnavailableMessage?: string;
   reason: CancellationReason;
   counted: boolean;
   completedCount: number;
@@ -40,6 +42,7 @@ export type CancellationResult = {
   parentConsented: boolean;
 };
 export type SessionRecordResult = {
+  sessionNumber?: number;
   completedCount: number;
   totalCount: number;
   reportReady: boolean;

@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  lessonRef,
+  parseRecordForm,
+  toLesson,
+  recordBody,
+} from '../src/features/lesson-api/model.ts';
+const form = () => ({
+  sessionId: null,
+  scheduleId: 11,
+  originalDate: '2026-12-14',
+  sessionDate: '2026-12-14',
+  startTime: '18:00',
+  endTime: '19:30',
+  studentName: '테스트',
+  sameDayCancelRecognized: true,
+  noInCycle: 4,
+  cycle: { cycleNo: 1, recognizedCount: 3, settlementSessionCount: 8 },
+  textbooks: [
+    { textbookId: 71, name: '교재', progressUnit: 'UNIT', customUnitLabel: null, lastPosition: 3 },
+  ],
+  previousHomework: null,
+  record: null,
+});
+const record = () => ({
+  lessonId: '11',
+  progress: [{ book: toLesson(form(), '선생님').textbooks[0], value: '5', skipped: false }],
+  understanding: '중',
+  previousHomework: '안함',
+  nextHomework: '연습 1',
+  observation: '집중함',
+});
+test('저장된 회차는 sessionId만, 정규 회차는 일정 ID와 원래 날짜를 사용한다', () => {
+  assert.deepEqual(lessonRef({ sessionId: 91, scheduleId: 11, originalDate: '2026-12-14' }), {
+    sessionId: 91,
+  });
+  assert.deepEqual(lessonRef(form()), { scheduleId: 11, originalDate: '2026-12-14' });
+  for (const v of [
+    {},
+    { scheduleId: 0, originalDate: '2026-12-14' },
+    { scheduleId: 11, originalDate: '2026-02-30' },
+  ])
+    assert.throws(() => lessonRef(v));
+});
+test('교재 ID와 지난 진도를 서버 값으로 유지하고 숫자 진도를 저장한다', () => {
+  const f = parseRecordForm(form());
+  const lesson = toLesson(f, '테스트 선생님');
+  assert.equal(lesson.textbooks[0].id, '71');
+  assert.deepEqual(lesson.textbooks[0].suggestions, ['4', '5', '6']);
+  assert.equal(lesson.sameDayCancellationCounts, true);
+  const body = recordBody(lessonRef(f), f, record());
+  assert.deepEqual(body.progress, [{ textbookId: 71, startPosition: 4, endPosition: 5 }]);
+  assert.equal(body.understanding, 'MEDIUM');
+  assert.equal('previousHomeworkResult' in body, false);
+  f.previousHomework = '숙제';
+  assert.equal(recordBody(lessonRef(f), f, record()).previousHomeworkResult, 'NOT_DONE');
+});
+test('건너뛴 교재는 진도 행을 만들지 않고 새 교재·중복 교재·거꾸로 된 진도는 차단한다', () => {
+  const f = form();
+  const r = record();
+  r.progress[0].skipped = true;
+  assert.deepEqual(recordBody(lessonRef(f), f, r).progress, []);
+  for (const change of [
+    (r) => (r.progress[0].book.id = 'local-book-1'),
+    (r) => r.progress.push({ ...r.progress[0] }),
+    (r) => (r.progress[0].value = '3'),
+    (r) => (r.progress[0].value = 'Unit 5'),
+    (r) => (r.nextHomework = '가'.repeat(101)),
+  ]) {
+    const r = record();
+    change(r);
+    assert.throws(() => recordBody(lessonRef(f), f, r));
+  }
+});
+test('잘못된 기록 응답과 이미 작성된 기록을 새 기록 화면으로 열지 않는다', () => {
+  for (const change of [
+    (f) => (f.record = {}),
+    (f) => (f.textbooks[0].textbookId = 0),
+    (f) => (f.textbooks[0].lastPosition = -1),
+    (f) => (f.cycle.settlementSessionCount = 0),
+    (f) => f.textbooks.push({ ...f.textbooks[0] }),
+  ]) {
+    const f = form();
+    change(f);
+    assert.throws(() => parseRecordForm(f));
+  }
+});

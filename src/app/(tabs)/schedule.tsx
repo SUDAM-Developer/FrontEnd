@@ -1,5 +1,8 @@
+import { LiveMakeup } from '@/features/lesson-api/LiveMakeup';
+import { lessonRef } from '@/features/lesson-api/model';
+import type { ScheduleLesson } from '@/apis/schedules';
 import { useCallback, useState } from 'react';
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import { Modal, Text, View } from 'react-native';
 import { ActionButton } from '@/components/ActionButton';
 import { getMonthlySchedule, getDailySchedule } from '@/apis/schedules';
@@ -10,6 +13,8 @@ import { calendarFile } from '@/features/schedule/calendarExport';
 import { downloadCalendar } from '@/features/schedule/downloadCalendar';
 import { useSubmission } from '@/features/session-record/useSubmission';
 export default function Screen() {
+  const router = useRouter();
+  const [adjusting, setAdjusting] = useState<ScheduleLesson | null>(null);
   const [month, setMonth] = useState(() => todayInSeoul().slice(0, 7));
   const [date, setDate] = useState(todayInSeoul);
   const [notice, setNotice] = useState<string | null>(null);
@@ -56,15 +61,47 @@ export default function Screen() {
         }}
         exportPending={exporting.pending}
         onExport={exportMonth}
-        onRecord={(lesson) =>
-          setNotice(
-            `${lesson.studentName} 학생의 수업 기록 화면에 필요한 교재 정보 연결을 준비 중이에요.`,
-          )
-        }
-        onAdjust={(lesson) =>
-          setNotice(`${lesson.studentName} 학생의 휴강·보강 저장 기능을 준비 중이에요.`)
-        }
+        onRecord={(lesson) => {
+          try {
+            const ref = lessonRef(lesson);
+            router.push({
+              pathname: '/session-record',
+              params: {
+                tutoringId: String(lesson.tutoringId),
+                ...Object.fromEntries(Object.entries(ref).map(([k, v]) => [k, String(v)])),
+              },
+            });
+          } catch {
+            setNotice('수업 정보를 확인할 수 없어요. 다시 조회해 주세요.');
+          }
+        }}
+        onAdjust={(lesson) => {
+          try {
+            lessonRef(lesson);
+            setAdjusting(lesson);
+          } catch {
+            setNotice('수업 정보를 확인할 수 없어요. 다시 조회해 주세요.');
+          }
+        }}
       />
+      {adjusting && (
+        <Modal transparent visible animationType="slide" onRequestClose={() => setAdjusting(null)}>
+          <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' }}>
+            <LiveMakeup
+              tutoringId={adjusting.tutoringId}
+              reference={lessonRef(adjusting)}
+              studentName={adjusting.studentName}
+              date={adjusting.date}
+              time={adjusting.startTime}
+              onClose={() => {
+                setAdjusting(null);
+                daily.retry();
+                monthly.retry();
+              }}
+            />
+          </View>
+        </Modal>
+      )}
       {(notice || exporting.error) && (
         <Modal
           transparent

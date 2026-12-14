@@ -1,3 +1,5 @@
+import { shareMessage } from '@/features/sharing/message';
+import type { ShareKind } from '@/apis/shares';
 import type { ApiShareResponse } from '@/apis/models';
 type KakaoSdk = {
   init: (key: string) => void;
@@ -10,24 +12,16 @@ declare global {
   }
 }
 let loading: Promise<void> | null = null;
-/** 공유 키와 학부모 링크 화면이 모두 준비됐는지. 준비 전에는 실제 발송을 하지 않습니다. */
+/** 공유용 공개 JavaScript 키 설정 여부입니다. 링크 준비 여부는 메시지 종류별로 검사합니다. */
 export function isKakaoShareReady() {
-  return (
-    Boolean(process.env.EXPO_PUBLIC_KAKAO_JAVASCRIPT_KEY) &&
-    process.env.EXPO_PUBLIC_PARENT_LINKS_READY === 'true'
-  );
+  return Boolean(process.env.EXPO_PUBLIC_KAKAO_JAVASCRIPT_KEY?.trim());
 }
 export function prepareKakaoShare(): Promise<void> {
-  const key = process.env.EXPO_PUBLIC_KAKAO_JAVASCRIPT_KEY;
+  const key = process.env.EXPO_PUBLIC_KAKAO_JAVASCRIPT_KEY?.trim();
   if (!key)
     return Promise.reject(
       new Error('카카오톡 공유 설정을 준비 중이에요. 아직 발송 처리하지 않았습니다.'),
     );
-  if (process.env.EXPO_PUBLIC_PARENT_LINKS_READY !== 'true') {
-    return Promise.reject(
-      new Error('학부모가 열어볼 링크 화면을 준비 중이에요. 아직 발송 처리하지 않았습니다.'),
-    );
-  }
   loading ??= new Promise<void>((resolve, reject) => {
     const initialize = () => {
       try {
@@ -59,14 +53,8 @@ export function prepareKakaoShare(): Promise<void> {
   return loading;
 }
 /** 공유 창 호출 성공은 사용자의 실제 메시지 전송 완료를 보증하지 않습니다. */
-export function openKakaoShare(share: ApiShareResponse) {
+export function openKakaoShare(share: ApiShareResponse, kind: ShareKind = 'SETTLEMENT_REPORT') {
   if (!window.Kakao?.isInitialized()) throw new Error('카카오톡 공유를 준비하지 못했어요.');
-  const url = new URL(share.url);
-  if (url.protocol !== 'https:') throw new Error('공유 링크를 확인할 수 없어요.');
-  window.Kakao.Share.sendDefault({
-    objectType: 'text',
-    text: `${share.title}\n${share.description}`,
-    link: { mobileWebUrl: share.url, webUrl: share.url },
-    buttonTitle: share.buttonTitle,
-  });
+  const origin = process.env.EXPO_PUBLIC_SHARE_ORIGIN || 'https://sudam.app';
+  window.Kakao.Share.sendDefault(shareMessage(share, kind, origin));
 }

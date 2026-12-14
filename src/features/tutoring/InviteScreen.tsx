@@ -1,3 +1,11 @@
+import { rememberShareRecipients } from '@/features/sharing/recipients';
+import { useTutoringDraft } from './TutoringDraftProvider';
+import { buildTutoringRequest } from './createModel';
+import { createTutoring } from '@/apis/tutorings';
+import { isUncertain, markUncertain } from '@/features/lesson-api/recovery';
+import { ApiError } from '@/apis/client';
+import { ActionButton } from '@/components/ActionButton';
+import { useEffect, useRef } from 'react';
 import addImage from '../../../assets/images/add.svg';
 import { Fragment, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -5,7 +13,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { ChipSelectField, TextField } from './FormFields';
 import type { TextFieldProps } from './FormFields';
-import { TutoringFormLayout, useSubmit } from './TutoringFormLayout';
+import { TutoringFormLayout } from './TutoringFormLayout';
 import { semantic } from '@/styles/colors';
 import { gap, lineWeight, padding, radius, unit } from '@/styles/measurement';
 import { typography } from '@/styles/typography';
@@ -16,13 +24,6 @@ const MAX_PARENTS = 2;
 
 type ParentTitle = (typeof TITLES)[number];
 type Parent = { phone: string; title: ParentTitle | null };
-
-// TODO: 학부모 번호 입력 여부에 따라 문구가 바뀌는지 기획 확인이 필요합니다. 지금은 디자인 문구 그대로입니다.
-const INVITE_SUMMARY = [
-  { label: '학부모', value: '초대 링크 / 근황 보내지 않음' },
-  { label: '학생', value: '초대 링크' },
-  { label: '함께 보내요', value: '수업 계획서' },
-];
 
 const emptyParent = (): Parent => ({ phone: '', title: null });
 
@@ -57,6 +58,41 @@ export function InviteScreen() {
   const [parents, setParents] = useState<Parent[]>([emptyParent()]);
   const [studentPhone, setStudentPhone] = useState('');
   const router = useRouter();
+  const draft = useTutoringDraft();
+  const [submitting, setSubmitting] = useState(false);
+  const [message, setMessage] = useState(() =>
+    isUncertain('tutoring-create')
+      ? '이전 저장 결과를 확인하지 못했어요. 다시 제출하지 말고 담당자에게 저장 여부를 확인해 주세요.'
+      : '',
+  );
+  const [uncertain, setUncertain] = useState(() => isUncertain('tutoring-create'));
+  const [savedId, setSavedId] = useState<number | null>(null);
+  const locked = useRef(false);
+  const active = useRef(true);
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+      controller.current?.abort();
+    };
+  }, []);
+  const inviteSummary = [
+    {
+      label: '학부모 근황',
+      value: draft.operation
+        ? (
+            {
+              EVERY_LESSON: '매 수업 후',
+              SETTLEMENT_ONLY: '정산 때만',
+              NONE: '보내지 않음',
+            } as const
+          )[draft.operation.reportFrequency]
+        : '보내지 않음',
+    },
+    { label: '학생 번호', value: studentPhone ? '등록함' : '등록하지 않음' },
+    { label: '초대 발송', value: '과외 저장 후 별도 안내' },
+  ];
 
   const updateParent = (index: number, patch: Partial<Parent>) =>
     setParents((prev) => prev.map((p, i) => (i === index ? { ...p, ...patch } : p)));
@@ -64,16 +100,72 @@ export function InviteScreen() {
   // 첫 번째 학부모 번호는 필수, 나머지 번호는 입력했다면 올바른 형식이어야 합니다.
   const optionalOk = (phone: string) => phone.length === 0 || isValidPhone(phone);
   const canProceed =
+    Boolean(draft.student && draft.textbook && draft.settlement) &&
+    !uncertain &&
     isValidPhone(parents[0].phone) &&
     parents.slice(1).every((p) => optionalOk(p.phone)) &&
     optionalOk(studentPhone);
 
-  // TODO: 저장·초대 링크 전송 API를 useSubmit 두 번째 인자로 넘기고, 완료 화면이 나오면 그쪽으로 이동합니다.
-  // 지금은 저장 후 과외 만들기 단계들을 닫고 홈으로 갑니다. (뒤로 가기로 입력 화면에 돌아오지 않게)
-  const { submitting, failed, submit } = useSubmit(() => {
-    if (router.canDismiss()) router.dismissAll();
-    router.replace('/home');
-  });
+  async function submit() {
+    if (!canProceed || locked.current) return;
+    let body;
+    try {
+      body = buildTutoringRequest(draft, parents, studentPhone);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : '입력값을 확인해 주세요.');
+      return;
+    }
+    locked.current = true;
+    setSubmitting(true);
+    setMessage('');
+    try {
+      const request = new AbortController();
+      controller.current = request;
+      const result = await createTutoring(body, request.signal);
+      if (!active.current) return;
+      rememberShareRecipients(result.tutoringId, result.participants ?? []);
+      setSavedId(result.tutoringId);
+      // 과외 저장 성공은 카카오 초대 발송 완료가 아닙니다.
+      draft.reset();
+    } catch (error) {
+      if (!active.current) return;
+      const knownFailure =
+        error instanceof ApiError &&
+        error.status >= 400 &&
+        error.status < 500 &&
+        ![408, 409, 429].includes(error.status);
+      setUncertain(!knownFailure);
+      if (!knownFailure) markUncertain('tutoring-create');
+      setMessage(
+        knownFailure
+          ? error.message
+          : '저장 결과를 확인하지 못했어요. 학생 목록에 없어도 다시 제출하지 말고 담당자에게 저장 여부를 확인해 주세요.',
+      );
+    } finally {
+      locked.current = false;
+      if (active.current) setSubmitting(false);
+    }
+  }
+  if (savedId)
+    return (
+      <TutoringFormLayout
+        step={5}
+        canProceed
+        submitting={false}
+        onNext={() => router.replace('/students')}
+        ctaLabel="학생 목록으로"
+      >
+        <Text role="heading">과외를 저장했어요</Text>
+        <ActionButton
+          label="학부모 초대 보내기"
+          disabled
+          accessibilityHint="수업 계획서 조회 연결 후 이용할 수 있어요"
+        />
+        <Text>
+          학부모 카카오 초대 발송은 아직 연결되지 않았어요. 과외 저장과 초대 발송은 별도입니다.
+        </Text>
+      </TutoringFormLayout>
+    );
 
   return (
     <TutoringFormLayout
@@ -81,73 +173,89 @@ export function InviteScreen() {
       canProceed={canProceed}
       submitting={submitting}
       onNext={submit}
-      ctaLabel="저장하고 초대 링크 보내기"
+      ctaLabel="과외 저장하기"
       loadingOverlay={false}
-      toast={failed ? '전송하지 못했어요. 다시 시도해 주세요.' : undefined}
+      toast={message || undefined}
     >
-      {parents.map((parent, index) => (
-        <Fragment key={index}>
-          <PhoneField
-            label={index === 0 ? '학부모 휴대폰 번호' : `학부모 휴대폰 번호 ${index + 1}`}
-            required={index === 0}
-            value={parent.phone}
-            onChangeText={(phone) => updateParent(index, { phone })}
+      {!draft.student || !draft.textbook || !draft.settlement ? (
+        <View>
+          <Text>앞 단계의 입력 정보가 없어요. 학생 정보부터 입력해 주세요.</Text>
+          <ActionButton
+            label="학생 정보 입력하기"
+            onPress={() => router.push('/tutoring/student')}
           />
-          <View>
-            <ChipSelectField
-              label={index === 0 ? '호칭' : `호칭 ${index + 1}`}
-              required={false}
-              strong
-              single
-              options={TITLES}
-              isSelected={(title) => parent.title === title}
-              onPress={(title) => updateParent(index, { title })}
-            />
-            {index === parents.length - 1 && parents.length < MAX_PARENTS ? (
-              <Pressable
-                role="button"
-                accessibilityLabel="학부모 추가"
-                onPress={() => setParents((prev) => [...prev, emptyParent()])}
-                style={({ pressed }) => [s.addButton, pressed && s.addButtonPressed]}
-              >
-                <Image source={addImage} style={s.addIcon} />
-                <Text style={s.addLabel}>학부모 추가 (최대 2명)</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </Fragment>
-      ))}
-
-      <PhoneField
-        label="학생 휴대폰"
-        required={false}
-        value={studentPhone}
-        onChangeText={setStudentPhone}
-      />
-
-      <View style={s.inviteSection}>
-        <Text style={s.sectionLabel}>이렇게 초대해요</Text>
-        <View style={s.summary}>
-          {INVITE_SUMMARY.map((row, i) => (
-            <Fragment key={row.label}>
-              {i > 0 ? <View style={s.divider} /> : null}
-              <View style={s.summaryRow}>
-                <Text style={s.summaryLabel}>{row.label}</Text>
-                <Text style={s.summaryValue}>{row.value}</Text>
-              </View>
-            </Fragment>
-          ))}
         </View>
-        {/* 전송 실패 토스트가 떠 있는 동안에는 디자인대로 안내 상자를 숨기고 그 자리에 토스트를 보여 줍니다. */}
-        {failed ? null : (
-          <View style={s.notice}>
-            <Text style={s.noticeText}>
-              {
-                '링크로 볼지 앱을 깔지는 각자 고르고, 초대를 수락하기 전에는\n아무것도 보내지 않아요.'
-              }
-            </Text>
+      ) : null}
+      {uncertain ? (
+        <ActionButton label="학생 목록에서 확인하기" onPress={() => router.replace('/students')} />
+      ) : null}
+      <View pointerEvents={submitting ? 'none' : 'auto'} accessibilityElementsHidden={submitting}>
+        {parents.map((parent, index) => (
+          <Fragment key={index}>
+            <PhoneField
+              label={index === 0 ? '학부모 휴대폰 번호' : `학부모 휴대폰 번호 ${index + 1}`}
+              required={index === 0}
+              value={parent.phone}
+              editable={!submitting}
+              onChangeText={(phone) => updateParent(index, { phone })}
+            />
+            <View>
+              <ChipSelectField
+                disabled={submitting}
+                label={index === 0 ? '호칭' : `호칭 ${index + 1}`}
+                required={false}
+                strong
+                single
+                options={TITLES}
+                isSelected={(title) => parent.title === title}
+                onPress={(title) => updateParent(index, { title })}
+              />
+              {index === parents.length - 1 && parents.length < MAX_PARENTS ? (
+                <Pressable
+                  role="button"
+                  accessibilityLabel="학부모 추가"
+                  disabled={submitting}
+                  onPress={() => setParents((prev) => [...prev, emptyParent()])}
+                  style={({ pressed }) => [s.addButton, pressed && s.addButtonPressed]}
+                >
+                  <Image source={addImage} style={s.addIcon} />
+                  <Text style={s.addLabel}>학부모 추가 (최대 2명)</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </Fragment>
+        ))}
+
+        <PhoneField
+          label="학생 휴대폰"
+          required={false}
+          value={studentPhone}
+          editable={!submitting}
+          onChangeText={setStudentPhone}
+        />
+
+        <View style={s.inviteSection}>
+          <Text style={s.sectionLabel}>입력 내용 확인</Text>
+          <View style={s.summary}>
+            {inviteSummary.map((row, i) => (
+              <Fragment key={row.label}>
+                {i > 0 ? <View style={s.divider} /> : null}
+                <View style={s.summaryRow}>
+                  <Text style={s.summaryLabel}>{row.label}</Text>
+                  <Text style={s.summaryValue}>{row.value}</Text>
+                </View>
+              </Fragment>
+            ))}
           </View>
-        )}
+          {/* 전송 실패 토스트가 떠 있는 동안에는 디자인대로 안내 상자를 숨기고 그 자리에 토스트를 보여 줍니다. */}
+          {message ? null : (
+            <View style={s.notice}>
+              <Text style={s.noticeText}>
+                {'과외를 먼저 저장해요. 학부모 카카오 초대 발송은 아직 연결되지 않았어요.'}
+              </Text>
+            </View>
+          )}
+        </View>
       </View>
     </TutoringFormLayout>
   );

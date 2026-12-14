@@ -49,14 +49,17 @@ export function CancellationComplete({ result, teacherLabel, onHome, onCoordinat
               <Text style={v.summaryText}>
                 {result.parentConsented
                   ? '보강 날짜를 학부모님께 물어볼 수 있어요'
-                  : '보강 날짜 조율은 수신 동의 후 가능해요'}
+                  : (result.makeupUnavailableMessage ?? '보강 날짜 조율은 수신 동의 후 가능해요')}
               </Text>
             </View>
           </View>
         </ScrollView>
         <View style={[s.footer, { paddingBottom: 40 }]}>
           {!result.parentConsented && (
-            <Text style={v.consentHint}>학부모 연락처 동의 후 보강 날짜를 물어볼 수 있어요.</Text>
+            <Text style={v.consentHint}>
+              {result.makeupUnavailableMessage ??
+                '학부모 연락처 동의 후 보강 날짜를 물어볼 수 있어요.'}
+            </Text>
           )}
           <ActionButton label="홈으로" onPress={onHome} />
           {result.parentConsented && (

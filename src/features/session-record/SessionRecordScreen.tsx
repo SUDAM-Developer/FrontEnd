@@ -38,6 +38,12 @@ import type {
 
 type Props = {
   lesson: LessonContext;
+  allowBookEditing?: boolean;
+  sharingAvailable?: boolean;
+  homeworkToParent?: boolean;
+  numericProgress?: boolean;
+  saveBlocked?: boolean;
+  saveError?: string;
   onSaveRecord: SaveRecord;
   onSaveCancellation: SaveCancellation;
   onBack: () => void;
@@ -49,10 +55,17 @@ type Props = {
   initialDirect?: boolean;
   initialSheet?: boolean;
   initialCompletion?: CancellationResult;
+  initialSaved?: { record: SessionRecord; result: SessionRecordResult };
   onRecorded?: (record: SessionRecord) => void;
 };
 export function SessionRecordScreen({
   lesson,
+  allowBookEditing = true,
+  sharingAvailable = true,
+  homeworkToParent = false,
+  numericProgress = false,
+  saveBlocked = false,
+  saveError,
   onSaveRecord,
   onSaveCancellation,
   onBack,
@@ -64,6 +77,7 @@ export function SessionRecordScreen({
   initialDirect = false,
   initialSheet = false,
   initialCompletion,
+  initialSaved,
   onRecorded,
 }: Props) {
   const [books, setBooks] = useState<Textbook[]>(lesson.textbooks);
@@ -83,24 +97,35 @@ export function SessionRecordScreen({
   const [nextHomework, setNextHomework] = useState(initialDirect ? '직접' : '');
   const [customHomework, setCustomHomework] = useState('');
   const [observation, setObservation] = useState('');
-  const [editingBook, setEditingBook] = useState(lesson.textbooks.length === 0);
+  const [editingBook, setEditingBook] = useState(allowBookEditing && lesson.textbooks.length === 0);
   const [sheet, setSheet] = useState(initialSheet);
   const [completion, setCompletion] = useState<CancellationResult | undefined>(initialCompletion);
   const [saved, setSaved] = useState<{ record: SessionRecord; result: SessionRecordResult } | null>(
-    null,
+    initialSaved ?? null,
   );
   const [discard, setDiscard] = useState(false);
   const nextBookId = useRef(0);
   const submit = useSubmission();
   const validProgress =
-    books.length > 0 &&
+    (books.length > 0 || !allowBookEditing) &&
     books.every(
       (book) =>
         Boolean(progress[book.id]) &&
-        (progress[book.id] !== '직접' || Boolean(customProgress[book.id]?.trim())),
+        (progress[book.id] !== '직접' || Boolean(customProgress[book.id]?.trim())) &&
+        (!numericProgress ||
+          progress[book.id] === '안 함' ||
+          /^\d+$/.test(
+            progress[book.id] === '직접'
+              ? (customProgress[book.id] ?? '')
+              : (progress[book.id] ?? ''),
+          )),
     );
   const canSave =
-    validProgress && selectedUnderstanding !== null && homework !== null && !editingBook;
+    !saveBlocked &&
+    validProgress &&
+    selectedUnderstanding !== null &&
+    (homework !== null || (numericProgress && !lesson.previousHomework)) &&
+    !editingBook;
   const dirty =
     Object.values(progress).some(Boolean) ||
     selectedUnderstanding !== null ||
@@ -110,7 +135,13 @@ export function SessionRecordScreen({
     books.length !== lesson.textbooks.length ||
     editingBook;
   function save() {
-    if (!canSave || submit.pending || !selectedUnderstanding || !homework) return;
+    if (
+      !canSave ||
+      submit.pending ||
+      !selectedUnderstanding ||
+      (!homework && (!numericProgress || Boolean(lesson.previousHomework)))
+    )
+      return;
     Keyboard.dismiss();
     const entries: BookProgress[] = books.map((book) => ({
       book: { ...book, suggestions: [...book.suggestions] },
@@ -121,7 +152,7 @@ export function SessionRecordScreen({
       lessonId: lesson.lessonId,
       progress: entries,
       understanding: selectedUnderstanding,
-      previousHomework: homework,
+      previousHomework: homework ?? '안함',
       nextHomework:
         nextHomework === '직접'
           ? customHomework.trim()
@@ -153,6 +184,8 @@ export function SessionRecordScreen({
     return (
       <RecordComplete
         lesson={lesson}
+        sharingAvailable={sharingAvailable}
+        homeworkToParent={homeworkToParent}
         record={saved.record}
         result={saved.result}
         onShare={onShare}
@@ -191,7 +224,7 @@ export function SessionRecordScreen({
           <Pressable
             role="button"
             accessibilityLabel="휴강 기록하기"
-            disabled={submit.pending}
+            disabled={submit.pending || saveBlocked}
             onPress={() => {
               Keyboard.dismiss();
               setSheet(true);
@@ -266,7 +299,8 @@ export function SessionRecordScreen({
                     accessibilityLabel={`${book.name} 진도 직접 입력`}
                     value={customProgress[book.id] ?? ''}
                     editable={!submit.pending}
-                    maxLength={100}
+                    maxLength={numericProgress ? 9 : 100}
+                    keyboardType={numericProgress ? 'number-pad' : 'default'}
                     placeholder="진도를 직접 입력해주세요"
                     onChangeText={(value) => {
                       submit.clearError();
@@ -287,24 +321,28 @@ export function SessionRecordScreen({
                 )}
               </TextbookProgressCard>
             ))}
-            {editingBook && (
-              <BookEditor
-                number={books.length + 1}
-                disabled={submit.pending}
-                onRegister={register}
-                onCancel={() => setEditingBook(false)}
-              />
+            {allowBookEditing && (
+              <>
+                {editingBook && (
+                  <BookEditor
+                    number={books.length + 1}
+                    disabled={submit.pending}
+                    onRegister={register}
+                    onCancel={() => setEditingBook(false)}
+                  />
+                )}
+                <Pressable
+                  role="button"
+                  accessibilityLabel="교재 추가"
+                  disabled={editingBook || submit.pending}
+                  onPress={() => setEditingBook(true)}
+                  style={s.add}
+                >
+                  <Text style={s.plus}>＋</Text>
+                  <Text style={s.addText}>교재 추가</Text>
+                </Pressable>
+              </>
             )}
-            <Pressable
-              role="button"
-              accessibilityLabel="교재 추가"
-              disabled={editingBook || submit.pending}
-              onPress={() => setEditingBook(true)}
-              style={s.add}
-            >
-              <Text style={s.plus}>＋</Text>
-              <Text style={s.addText}>교재 추가</Text>
-            </Pressable>
           </View>
           <View style={s.section}>
             <Text style={s.label}>이해도</Text>
@@ -321,11 +359,14 @@ export function SessionRecordScreen({
           </View>
           <View style={s.section}>
             <Text style={s.label}>지난 숙제 수행</Text>
+            {numericProgress && (
+              <Text style={s.previous}>{lesson.previousHomework ?? '지난 숙제가 없어요'}</Text>
+            )}
             <Choices
               label="지난 숙제 수행"
               options={['완료', '일부', '안함'] as const}
               value={homework}
-              disabled={submit.pending}
+              disabled={submit.pending || (numericProgress && !lesson.previousHomework)}
               onChange={(value) => {
                 submit.clearError();
                 setHomework(value);
@@ -353,7 +394,7 @@ export function SessionRecordScreen({
                   editable={!submit.pending}
                   value={customHomework}
                   onChangeText={setCustomHomework}
-                  maxLength={300}
+                  maxLength={numericProgress ? 100 : 300}
                   placeholder="다음 숙제를 입력해주세요"
                 />
               </View>
@@ -366,15 +407,15 @@ export function SessionRecordScreen({
               editable={!submit.pending}
               value={observation}
               onChangeText={setObservation}
-              maxLength={500}
+              maxLength={numericProgress ? 100 : 500}
               placeholder="예: 원서를 이전보다 흥미롭게 공부함"
             />
           </View>
         </ScrollView>
         <View style={s.footer}>
-          {submit.error ? (
+          {submit.error || saveError ? (
             <View role="alert" style={s.toast}>
-              <Text style={s.toastText}>다시 시도해주세요</Text>
+              <Text style={s.toastText}>{saveError ?? '다시 시도해주세요'}</Text>
             </View>
           ) : (
             <Text style={s.hint}>진도·이해도·지난 숙제를 고르면 저장할 수 있어요</Text>
@@ -393,6 +434,8 @@ export function SessionRecordScreen({
           lesson={lesson}
           onClose={() => setSheet(false)}
           onSave={onSaveCancellation}
+          blockedMessage={saveBlocked ? saveError : undefined}
+          errorMessage={saveError}
           onComplete={(result) => {
             setSheet(false);
             setCompletion(result);

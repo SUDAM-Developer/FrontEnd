@@ -109,6 +109,7 @@ export function TutoringFormLayout({
   children,
 }: TutoringFormLayoutProps) {
   const back = () => {
+    if (submitting) return;
     if (router.canGoBack()) router.back();
     else router.replace('/home');
   };
@@ -117,7 +118,13 @@ export function TutoringFormLayout({
     <SafeAreaView edges={['top', 'bottom']} style={s.safe}>
       <View style={s.phone}>
         <View style={s.navBar}>
-          <Pressable role="button" accessibilityLabel="뒤로 가기" onPress={back} hitSlop={8}>
+          <Pressable
+            role="button"
+            accessibilityLabel="뒤로 가기"
+            disabled={submitting}
+            onPress={back}
+            hitSlop={8}
+          >
             <Image source={arrowBackImage} style={s.icon} />
           </Pressable>
           <Text role="heading" style={s.title}>

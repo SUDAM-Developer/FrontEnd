@@ -141,7 +141,7 @@ export type ApiShareResponse = {
   url: string;
   title: string;
   description: string;
-  buttonTitle: string;
+  buttonTitle: string | null;
 };
 
 /** BackEnd dev의 ReportDeliveryListResponse.Item에서 확인한 목록 응답입니다. */
