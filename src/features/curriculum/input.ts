@@ -1,0 +1,58 @@
+export const gradeOptions = ['초6', '중1', '중2', '중3', '고1', '고2', '고3', '기타'] as const;
+export const subjectOptions = ['수학', '영어', '국어', '과학', '기타'] as const;
+export const levelOptions = ['상위권', '중상위권', '중위권', '하위권', '기타'] as const;
+export const goalOptions = ['내신 대비', '수능 대비', '선행', '기초 다지기', '기타'] as const;
+export const periodOptions = ['1개월', '3개월', '6개월', '1년', '기타'] as const;
+export const weeklyOptions = ['주 1회', '주 2회', '주 3회', '기타'] as const;
+
+/** 하단 버튼 위 안내 문구를 정하는 이용권 상태 */
+export type VoucherStatus = 'used' | 'pending' | 'required';
+
+export type StudentInfo = {
+  studentName: string;
+  grade: (typeof gradeOptions)[number] | null;
+  subject: (typeof subjectOptions)[number] | null;
+  level: (typeof levelOptions)[number] | null;
+  goal: (typeof goalOptions)[number] | null;
+  name: string;
+  exam: string;
+  period: (typeof periodOptions)[number] | null;
+  weekly: (typeof weeklyOptions)[number] | null;
+  memo: string;
+};
+
+export const emptyStudentInfo: StudentInfo = {
+  studentName: '',
+  grade: null,
+  subject: null,
+  level: null,
+  goal: null,
+  name: '',
+  exam: '',
+  period: null,
+  weekly: null,
+  memo: '',
+};
+
+/** 별표(*)가 붙은 일곱 항목을 모두 채웠는지 봅니다. */
+export const isStudentInfoComplete = (info: StudentInfo) =>
+  info.studentName.trim().length > 0 &&
+  info.grade !== null &&
+  info.subject !== null &&
+  info.level !== null &&
+  info.goal !== null &&
+  info.period !== null &&
+  info.weekly !== null;
+
+export function voucherHelpText(status: VoucherStatus, studentName: string): string {
+  switch (status) {
+    case 'used':
+      return studentName.trim()
+        ? `${studentName.trim()} 학생 커리큘럼 이용권을 썼어요`
+        : '커리큘럼 이용권을 썼어요';
+    case 'pending':
+      return '입금 확인 중이에요 · 확인되면 커리큘럼을 받을 수 있어요';
+    case 'required':
+      return '커리큘럼은 커리큘럼 이용권으로 받아요';
+  }
+}
