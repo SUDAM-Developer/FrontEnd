@@ -1,3 +1,6 @@
+import { LiveSubscription } from '@/features/subscription/LiveSubscription';
+import { ApiError } from '@/apis/client';
+import type { TutoringCreateRequest } from './createModel';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { useTutoringDraft } from './TutoringDraftProvider';
 import { buildTutoringRequest } from './createModel';
@@ -63,6 +66,7 @@ export function InviteScreen() {
   const [studentPhone, setStudentPhone] = useState('');
   const router = useRouter();
   const sharing = useKakaoShare();
+  const [subscriptionBody, setSubscriptionBody] = useState<TutoringCreateRequest | null>(null);
   const [firstInvoiceId, setFirstInvoiceId] = useState<number | null>(null);
   const draft = useTutoringDraft();
   const [submitting, setSubmitting] = useState(false);
@@ -142,6 +146,11 @@ export function InviteScreen() {
       draft.reset();
     } catch (error) {
       if (!active.current) return;
+      if (error instanceof ApiError && error.code === 'TUTORING402_1' && body) {
+        setUncertain(false);
+        setSubscriptionBody(body);
+        return;
+      }
       const knownFailure = creationFailureIsFinal(error) || !hasPendingCreation();
       setUncertain(!knownFailure);
       setMessage(
@@ -201,6 +210,17 @@ export function InviteScreen() {
       loadingOverlay={false}
       toast={message || undefined}
     >
+      {subscriptionBody && (
+        <LiveSubscription
+          body={subscriptionBody}
+          onClose={() => setSubscriptionBody(null)}
+          onSaved={() => {
+            setSubscriptionBody(null);
+            draft.reset();
+            router.replace('/students');
+          }}
+        />
+      )}
       {!draft.student || !draft.textbook || !draft.settlement ? (
         <View>
           <Text>앞 단계의 입력 정보가 없어요. 학생 정보부터 입력해 주세요.</Text>

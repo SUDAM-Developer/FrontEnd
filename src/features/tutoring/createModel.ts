@@ -171,4 +171,8 @@ export function buildTutoringRequest(
     },
   };
 }
-export type TutoringCreateRequest = ReturnType<typeof buildTutoringRequest>;
+export type TutoringCreateRequest = ReturnType<typeof buildTutoringRequest> & {
+  draftId?: number;
+  consultStudentId?: number;
+  curriculumId?: number;
+};

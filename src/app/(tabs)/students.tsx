@@ -14,6 +14,7 @@ export default function Screen() {
       <StudentsScreen
         state={state}
         onRetry={retry}
+        onContinueDraft={(id) => router.push(`/tutoring/resume/${id}`)}
         onOpenStudent={(id) => router.push(`/student/${id}`)}
         onInvite={(id) =>
           void sharing.share({ kind: 'INVITE_RESEND', tutoringId: Number(id) }).catch(() => {})
