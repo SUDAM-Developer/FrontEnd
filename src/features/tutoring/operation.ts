@@ -12,6 +12,18 @@ export const initialOperation: OperationPreferences = {
   paymentTiming: 'PREPAID',
   homeworkReminder: true,
 };
+/** 질문 화면에서 아직 답하지 않은 항목은 null입니다. 모두 답해야 다음으로 넘어갈 수 있습니다. */
+export type OperationAnswers = {
+  [K in keyof OperationPreferences]: OperationPreferences[K] | null;
+};
+
+export const emptyOperationAnswers: OperationAnswers = {
+  reportFrequency: null,
+  settlementSessionCount: null,
+  paymentTiming: null,
+  homeworkReminder: null,
+};
+
 export const reportLabels: Record<ReportFrequency, string> = {
   EVERY_LESSON: '매 수업 후',
   SETTLEMENT_ONLY: '정산 때만',
