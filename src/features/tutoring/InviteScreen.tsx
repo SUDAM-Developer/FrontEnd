@@ -121,7 +121,11 @@ export function InviteScreen() {
     try {
       const request = new AbortController();
       controller.current = request;
-      const result = await createTutoring(body, request.signal);
+      if (!globalThis.crypto?.randomUUID) {
+        setMessage('저장 요청을 안전하게 준비하지 못했어요. 최신 브라우저에서 다시 시도해 주세요.');
+        return;
+      }
+      const result = await createTutoring(body, request.signal, globalThis.crypto.randomUUID());
       if (!active.current) return;
       rememberShareRecipients(result.tutoringId, result.participants ?? []);
       setSavedId(result.tutoringId);
