@@ -1,4 +1,5 @@
-import { request } from './client';
+import { request, ApiError } from './client';
+import { sessionRevision, subscribeSession } from './session';
 import type { ApiTutoringListResponse } from './models';
 
 /** 수업 중인 과외의 학생 목록. Swagger의 Item 이름 충돌은 백엔드 실제 DTO로 확인했습니다. */
@@ -17,19 +18,92 @@ export type CreatedTutoring = {
     linkUrl: string;
   }[];
 };
-export async function createTutoring(
-  body: import('@/features/tutoring/createModel').TutoringCreateRequest,
-  signal: AbortSignal,
-) {
-  // 생성 요청은 응답이 유실된 경우 임의로 재전송하지 않습니다.
-  const result = await request<CreatedTutoring>('/api/v1/tutorings', {
+type CreateBody = import('@/features/tutoring/createModel').TutoringCreateRequest;
+type CreateAttempt = {
+  key: string;
+  serialized: string;
+  body: CreateBody;
+  startedAt: number;
+  revision: number;
+  pending?: Promise<CreatedTutoring>;
+  result?: CreatedTutoring;
+};
+let createAttempt: CreateAttempt | null = null;
+subscribeSession(() => {
+  createAttempt = null;
+});
+/** 결과를 확인하지 못한 요청은 입력을 바꾸지 않고 같은 키로만 재시도합니다. */
+export function hasPendingCreation() {
+  return createAttempt !== null && !createAttempt.result;
+}
+export function creationFailureIsFinal(error: unknown) {
+  return (
+    error instanceof ApiError &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    ![408, 409, 429].includes(error.status) &&
+    error.code !== 'IDEMPOTENCY422_1'
+  );
+}
+export function retryTutoringCreation(signal: AbortSignal) {
+  if (!createAttempt || createAttempt.result)
+    return Promise.reject(new Error('다시 확인할 저장 요청이 없어요.'));
+  return createTutoring(createAttempt.body, signal);
+}
+export function createTutoring(body: CreateBody, signal: AbortSignal): Promise<CreatedTutoring> {
+  const serialized = JSON.stringify(body);
+  let attempt = createAttempt;
+  if (attempt && attempt.serialized !== serialized && !attempt.result)
+    return Promise.reject(
+      new Error('이전 저장 결과를 먼저 확인해 주세요. 입력을 바꿔 다시 제출할 수 없어요.'),
+    );
+  if (attempt?.serialized === serialized && attempt.result) return Promise.resolve(attempt.result);
+  if (attempt?.pending) return attempt.pending;
+  if (!attempt || attempt.result) {
+    if (!globalThis.crypto?.randomUUID)
+      return Promise.reject(
+        new Error('안전한 저장 요청을 준비하지 못했어요. 최신 브라우저에서 다시 시도해 주세요.'),
+      );
+    attempt = {
+      key: globalThis.crypto.randomUUID(),
+      serialized,
+      body: JSON.parse(serialized) as CreateBody,
+      startedAt: Date.now(),
+      revision: sessionRevision(),
+    };
+    createAttempt = attempt;
+  }
+  const current = attempt;
+  // 서버 완료 응답 보관은 24시간입니다. 만료에 가까운 요청은 재전송하지 않습니다.
+  if (Date.now() - current.startedAt >= 23 * 60 * 60 * 1000)
+    return Promise.reject(
+      new Error(
+        '이전 저장 요청의 확인 기한이 지났어요. 다시 제출하지 말고 저장 여부를 확인해 주세요.',
+      ),
+    );
+  const pending = request<CreatedTutoring>('/api/v1/tutorings', {
     method: 'POST',
-    body,
+    body: current.body,
     signal,
-  });
-  if (!Number.isSafeInteger(result?.tutoringId) || result.tutoringId <= 0)
-    throw new Error('저장 결과를 확인하지 못했어요. 학생 목록에서 먼저 확인해 주세요.');
-  return result;
+    idempotencyKey: current.key,
+  })
+    .then((result) => {
+      if (current.revision !== sessionRevision() || createAttempt !== current)
+        throw new Error('로그인 상태가 변경됐어요. 화면을 다시 열어 주세요.');
+      if (!Number.isSafeInteger(result?.tutoringId) || result.tutoringId <= 0)
+        throw new Error('저장 결과를 확인하지 못했어요. 같은 요청으로 다시 확인해 주세요.');
+      current.result = result;
+      return result;
+    })
+    .catch((error: unknown) => {
+      if (creationFailureIsFinal(error) && createAttempt === current) createAttempt = null;
+      throw error;
+    })
+    .finally(() => {
+      current.pending = undefined;
+    });
+  current.pending = pending;
+  return pending;
 }
 
 /** 현재 과외에 연결된 실제 학부모 ID를 조회합니다. */
