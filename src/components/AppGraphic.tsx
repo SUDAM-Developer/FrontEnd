@@ -6,6 +6,7 @@ import caution from '../../assets/images/graphics/caution.png';
 import calendar from '../../assets/images/graphics/calendar.png';
 import link from '../../assets/images/graphics/link.png';
 import nothingFound from '../../assets/images/graphics/nothingFound.png';
+import noLesson from '../../assets/images/graphics/noLesson.png';
 import payment from '../../assets/images/graphics/payment.png';
 import variant2 from '../../assets/images/graphics/variant2.png';
 import waiting from '../../assets/images/graphics/waiting.png';
@@ -16,6 +17,7 @@ export const appGraphicNames = [
   'calendar',
   'link',
   'nothingFound',
+  'noLesson',
   'payment',
   'variant2',
   'waiting',
@@ -28,6 +30,7 @@ const sources = {
   calendar,
   link,
   nothingFound,
+  noLesson,
   payment,
   variant2,
   waiting,
