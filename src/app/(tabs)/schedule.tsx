@@ -1,4 +1,5 @@
 import { saveEvent, deleteEvent } from '@/apis/events';
+import { LiveTimeChange } from '@/features/lesson-api/LiveTimeChange';
 import { LiveMakeup } from '@/features/lesson-api/LiveMakeup';
 import { lessonRef } from '@/features/lesson-api/model';
 import type { ScheduleLesson } from '@/apis/schedules';
@@ -16,6 +17,7 @@ import { useSubmission } from '@/features/session-record/useSubmission';
 export default function Screen() {
   const router = useRouter();
   const [adjusting, setAdjusting] = useState<ScheduleLesson | null>(null);
+  const [adjustMode, setAdjustMode] = useState<'choose' | 'makeup' | 'time'>('choose');
   const [month, setMonth] = useState(() => todayInSeoul().slice(0, 7));
   const [date, setDate] = useState(todayInSeoul);
   const [notice, setNotice] = useState<string | null>(null);
@@ -94,6 +96,7 @@ export default function Screen() {
         onAdjust={(lesson) => {
           try {
             lessonRef(lesson);
+            setAdjustMode('choose');
             setAdjusting(lesson);
           } catch {
             setNotice('수업 정보를 확인할 수 없어요. 다시 조회해 주세요.');
@@ -103,18 +106,51 @@ export default function Screen() {
       {adjusting && (
         <Modal transparent visible animationType="slide" onRequestClose={() => setAdjusting(null)}>
           <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' }}>
-            <LiveMakeup
-              tutoringId={adjusting.tutoringId}
-              reference={lessonRef(adjusting)}
-              studentName={adjusting.studentName}
-              date={adjusting.date}
-              time={adjusting.startTime}
-              onClose={() => {
-                setAdjusting(null);
-                daily.retry();
-                monthly.retry();
-              }}
-            />
+            {adjustMode === 'choose' ? (
+              <View style={{ padding: 24, backgroundColor: '#fff', gap: 16 }}>
+                <Text role="heading">수업 조율</Text>
+                <Text>
+                  {adjusting.studentName} · {adjusting.date} {adjusting.startTime}
+                </Text>
+                {adjusting.status === 'SCHEDULED' && !adjusting.hasRecord && (
+                  <ActionButton label="수업 시간 변경" onPress={() => setAdjustMode('time')} />
+                )}
+                <ActionButton
+                  label="휴강·보강 조율"
+                  variant="secondary"
+                  onPress={() => setAdjustMode('makeup')}
+                />
+                <ActionButton
+                  label="조율 닫기"
+                  variant="secondary"
+                  onPress={() => setAdjusting(null)}
+                />
+              </View>
+            ) : adjustMode === 'time' ? (
+              <LiveTimeChange
+                tutoringId={adjusting.tutoringId}
+                reference={lessonRef(adjusting)}
+                studentName={adjusting.studentName}
+                onClose={() => {
+                  setAdjusting(null);
+                  daily.retry();
+                  monthly.retry();
+                }}
+              />
+            ) : (
+              <LiveMakeup
+                tutoringId={adjusting.tutoringId}
+                reference={lessonRef(adjusting)}
+                studentName={adjusting.studentName}
+                date={adjusting.date}
+                time={adjusting.startTime}
+                onClose={() => {
+                  setAdjusting(null);
+                  daily.retry();
+                  monthly.retry();
+                }}
+              />
+            )}
           </View>
         </Modal>
       )}

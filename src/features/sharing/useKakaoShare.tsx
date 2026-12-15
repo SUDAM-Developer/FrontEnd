@@ -25,6 +25,7 @@ type Dialog = {
   error?: string;
   opened?: boolean;
   confirmed?: boolean;
+  confirmationBlocked?: boolean;
 };
 export function useKakaoShare() {
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -157,7 +158,8 @@ export function useKakaoShare() {
   }
   async function confirmSent() {
     const current = pending.current;
-    if (!dialog?.payload || !current?.opened || current.confirming) return;
+    if (!dialog?.payload || !current?.opened || current.confirming || dialog.confirmationBlocked)
+      return;
     current.confirming = true;
     const snapshot = dialog;
     setDialog({ ...snapshot, busy: true, error: undefined });
@@ -177,7 +179,13 @@ export function useKakaoShare() {
         setDialog({
           ...snapshot,
           busy: false,
-          error: error instanceof Error ? error.message : '발송 확인을 저장하지 못했어요.',
+          error:
+            snapshot.options.kind === 'TIME_CHANGE'
+              ? `${error instanceof Error ? error.message : '시간 반영 결과를 확인하지 못했어요.'} 다시 전송하거나 반영하지 말고 창을 닫아 일정을 확인해 주세요.`
+              : error instanceof Error
+                ? error.message
+                : '발송 확인을 저장하지 못했어요.',
+          confirmationBlocked: snapshot.options.kind === 'TIME_CHANGE',
         });
     } finally {
       current.confirming = false;
@@ -211,11 +219,13 @@ export function useKakaoShare() {
             <>
               <Text>
                 {dialog.confirmed
-                  ? '보냈어요 확인을 처리했어요.'
+                  ? dialog.options.kind === 'TIME_CHANGE'
+                    ? '수업 시간 변경을 반영했어요.'
+                    : '보냈어요 확인을 처리했어요.'
                   : '카카오톡에서 실제로 보냈다면 아래 버튼을 눌러 주세요. 공유 창을 여는 것만으로는 보냄 처리하지 않습니다.'}
               </Text>
               {dialog.error && <Text role="alert">{dialog.error}</Text>}
-              {!dialog.confirmed && (
+              {!dialog.confirmed && !dialog.confirmationBlocked && (
                 <ActionButton
                   label="보냈어요"
                   loading={dialog.busy}

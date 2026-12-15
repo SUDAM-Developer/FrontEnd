@@ -14,7 +14,15 @@ const reportSource = (
 const reportUrl = url(reportSource);
 const source = (await readFile(new URL('../src/apis/shares.ts', import.meta.url), 'utf8'))
   .replace("'./client'", JSON.stringify(clientUrl))
-  .replace("'./reports'", JSON.stringify(reportUrl));
+  .replace("'./reports'", JSON.stringify(reportUrl))
+  .replace(
+    "'./timeChanges'",
+    JSON.stringify(
+      url(
+        'export const applyTimeChange=(id,signal)=>globalThis.__shareRequest(`/api/v1/time-changes/${id}/apply`,{method:"POST",signal});',
+      ),
+    ),
+  );
 const api = await import(url(source));
 test('초대는 sourceId 없이, 첫 교육비는 실제 invoiceId로 공유를 생성한다', async () => {
   globalThis.__shareRequest = async (path, options) => {
@@ -85,4 +93,17 @@ test('홈의 발송 확인 전 건수는 첫 페이지 길이가 아닌 서버 t
     delete globalThis.__shareRequest;
     calls.length = 0;
   }
+});
+
+test('시간 변경 보냈어요는 일반 공유 발송 확인 대신 시간 반영 API를 호출한다', async () => {
+  const timeCalls = [];
+  globalThis.__shareRequest = async (path, options) => {
+    timeCalls.push({ path, options });
+    return { status: 'APPLIED' };
+  };
+  await api.confirmShareDelivery('TIME_CHANGE', 501, 72, new AbortController().signal);
+  assert.deepEqual(
+    timeCalls.map((v) => v.path),
+    ['/api/v1/time-changes/72/apply'],
+  );
 });

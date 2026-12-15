@@ -1,4 +1,5 @@
 export type ShareKind =
+  | 'TIME_CHANGE'
   | 'INVITE'
   | 'INVITE_RESEND'
   | 'LESSON_UPDATE'
@@ -8,6 +9,7 @@ export type ShareKind =
   | 'PAYMENT_RESEND'
   | 'FIRST_INVOICE';
 import { request } from './client';
+import { applyTimeChange } from './timeChanges';
 import { confirmReportSend } from './reports';
 import type { ApiShareResponse, ApiInvoiceItemResponse } from './models';
 export const createShare = (
@@ -45,6 +47,11 @@ export async function confirmShareDelivery(
   sourceId: number | undefined,
   signal?: AbortSignal,
 ) {
+  if (kind === 'TIME_CHANGE') {
+    if (!Number.isSafeInteger(sourceId) || sourceId! <= 0)
+      throw new Error('시간 변경 요청을 확인해 주세요.');
+    return applyTimeChange(sourceId!, signal);
+  }
   if (kind === 'SETTLEMENT_REPORT' || kind === 'PAYMENT_RESEND') {
     if (!Number.isSafeInteger(sourceId) || sourceId! <= 0)
       throw new Error('발송 대상을 확인할 수 없어요.');
