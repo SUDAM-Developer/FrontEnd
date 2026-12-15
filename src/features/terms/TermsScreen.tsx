@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ActionButton } from '@/components/ActionButton';
@@ -9,6 +9,7 @@ import { semantic } from '@/styles/colors';
 import { gap, grid, lineWeight, padding, radius } from '@/styles/measurement';
 import { typography } from '@/styles/typography';
 import { TermsCheckbox } from './TermsCheckbox';
+import { TermsDocumentSheet } from './TermsDocumentSheet';
 import { termsItems } from './terms';
 import type { SaveTerms, TermId, TermsDocuments } from './terms';
 
@@ -158,27 +159,13 @@ export default function TermsScreen({ onSave, documents, initialChecked = false 
         </View>
       </View>
       <Loading visible={saving} />
-      <Modal
-        visible={document !== undefined}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setDocumentId(null)}
-      >
-        <View style={s.modalBackdrop}>
-          <View accessibilityViewIsModal style={s.documentDialog}>
-            <Text role="heading" style={s.documentTitle}>
-              {document?.label}
-            </Text>
-            <ScrollView style={s.documentScroll} contentContainerStyle={s.documentBody}>
-              <Text style={s.documentText}>
-                {(documentId && documents?.[documentId]) ||
-                  '약관 원문이 아직 등록되지 않았어요. 현재 화면은 구현 확인용이며, 실제 가입 전에는 확정된 약관 원문을 연결해야 해요.'}
-              </Text>
-            </ScrollView>
-            <ActionButton label="닫기" onPress={() => setDocumentId(null)} />
-          </View>
-        </View>
-      </Modal>
+      {document && (
+        <TermsDocumentSheet
+          title={document.title}
+          body={documents?.[document.id]}
+          onClose={() => setDocumentId(null)}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -252,24 +239,4 @@ const s = StyleSheet.create({
     color: semantic.text.default.inverse,
     textDecorationLine: 'underline',
   },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: '#00000066',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: padding[24],
-  },
-  documentDialog: {
-    width: '100%',
-    maxWidth: 390,
-    maxHeight: '80%',
-    backgroundColor: semantic.surface.input,
-    borderRadius: radius.large,
-    padding: padding[24],
-    gap: gap[16],
-  },
-  documentTitle: { ...typography.heading[1].semiBold, color: semantic.text.default.strong },
-  documentScroll: { flexShrink: 1 },
-  documentBody: { paddingBottom: padding[8] },
-  documentText: { ...typography.body[3].regular, color: semantic.text.default.normal },
 });
