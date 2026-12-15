@@ -1,0 +1,304 @@
+import arrowBackImage from '../../../assets/images/arrow_back.svg';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { Image } from 'expo-image';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActionButton } from '@/components/ActionButton';
+import { Chip } from '@/components/Chip';
+import { FieldLabel, TextField } from '@/components/FormFields';
+import { TextInput } from '@/components/TextInput';
+import { semantic } from '@/styles/colors';
+import { gap, padding, radius } from '@/styles/measurement';
+import { lineHeight, typography } from '@/styles/typography';
+import {
+  emptyStudentInfo,
+  goalOptions,
+  gradeOptions,
+  isStudentInfoComplete,
+  levelOptions,
+  periodOptions,
+  subjectOptions,
+  voucherHelpText,
+  weeklyOptions,
+} from './input';
+import type { StudentInfo, VoucherStatus } from './input';
+
+type Props = {
+  initialInfo?: StudentInfo;
+  voucherStatus: VoucherStatus;
+  onBack: () => void;
+  /** 상담 카톡 캡쳐로 채우기를 눌렀을 때 */
+  onFillFromCapture?: () => void;
+  /** 필수 항목을 모두 채웠을 때만 불립니다. 입력 글자의 앞뒤 공백은 지워서 넘깁니다. */
+  onSubmit: (info: StudentInfo) => void;
+};
+
+/** T-26 학생 정보 입력 */
+export function StudentInfoScreen({
+  initialInfo = emptyStudentInfo,
+  voucherStatus,
+  onBack,
+  onFillFromCapture,
+  onSubmit,
+}: Props) {
+  const [info, setInfo] = useState(initialInfo);
+  // 입금 확인 중에는 초안을 받을 수 없습니다.
+  const canSubmit = isStudentInfoComplete(info) && voucherStatus !== 'pending';
+  const update = (change: Partial<StudentInfo>) =>
+    setInfo((current) => ({ ...current, ...change }));
+
+  function submit() {
+    Keyboard.dismiss();
+    onSubmit({
+      ...info,
+      studentName: info.studentName.trim(),
+      name: info.name.trim(),
+      exam: info.exam.trim(),
+      memo: info.memo.trim(),
+    });
+  }
+
+  return (
+    <SafeAreaView edges={['top', 'bottom']} style={s.safe}>
+      <KeyboardAvoidingView
+        style={s.phone}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={s.navBar}>
+          <Pressable role="button" accessibilityLabel="뒤로 가기" onPress={onBack} hitSlop={8}>
+            <Image source={arrowBackImage} style={s.icon} />
+          </Pressable>
+          <Text role="heading" style={s.title}>
+            학생 정보
+          </Text>
+          <View style={s.icon} />
+        </View>
+
+        <ScrollView
+          style={s.scroll}
+          contentContainerStyle={s.content}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
+          <View style={s.notice}>
+            <Text style={s.noticeText}>
+              상담에서 들은 내용을 넣으면 비슷한 학생 사례를 바탕으로 커리큘럼 초안을 만들어요.
+            </Text>
+          </View>
+
+          <View style={s.form}>
+            <TextField
+              label="학생 이름"
+              value={info.studentName}
+              onChangeText={(studentName) => update({ studentName })}
+              inset
+            />
+            <OptionGroup label="학년">
+              {gradeOptions.map((option) => (
+                <Chip
+                  key={option}
+                  muted
+                  role="radio"
+                  label={option}
+                  selected={info.grade === option}
+                  onPress={() => update({ grade: option })}
+                />
+              ))}
+            </OptionGroup>
+            <OptionGroup label="과목">
+              {subjectOptions.map((option) => (
+                <Chip
+                  key={option}
+                  muted
+                  role="radio"
+                  label={option}
+                  selected={info.subject === option}
+                  onPress={() => update({ subject: option })}
+                />
+              ))}
+            </OptionGroup>
+            <OptionGroup label="현재 성적">
+              {levelOptions.map((option) => (
+                <Chip
+                  key={option}
+                  muted
+                  role="radio"
+                  label={option}
+                  selected={info.level === option}
+                  onPress={() => update({ level: option })}
+                />
+              ))}
+            </OptionGroup>
+            <OptionGroup label="목표">
+              {goalOptions.map((option) => (
+                <Chip
+                  key={option}
+                  muted
+                  role="radio"
+                  label={option}
+                  selected={info.goal === option}
+                  onPress={() => update({ goal: option })}
+                />
+              ))}
+            </OptionGroup>
+            <TextField
+              label="이름"
+              required={false}
+              value={info.name}
+              onChangeText={(name) => update({ name })}
+              inset
+            />
+            <TextField
+              label="다가오는 시험"
+              required={false}
+              value={info.exam}
+              onChangeText={(exam) => update({ exam })}
+              placeholder="12월 기말고사"
+            />
+            <OptionGroup label="기간">
+              {periodOptions.map((option) => (
+                <Chip
+                  key={option}
+                  muted
+                  role="radio"
+                  label={option}
+                  selected={info.period === option}
+                  onPress={() => update({ period: option })}
+                />
+              ))}
+            </OptionGroup>
+            <OptionGroup label="수업 횟수">
+              {weeklyOptions.map((option) => (
+                <Chip
+                  key={option}
+                  muted
+                  role="radio"
+                  label={option}
+                  selected={info.weekly === option}
+                  onPress={() => update({ weekly: option })}
+                />
+              ))}
+            </OptionGroup>
+
+            <View style={s.memo}>
+              <View style={s.memoHeader}>
+                <Text style={s.memoTitle}>상담 메모</Text>
+                <Pressable
+                  role="button"
+                  accessibilityLabel="상담 카톡 캡쳐로 채우기"
+                  onPress={onFillFromCapture}
+                  style={s.memoLink}
+                >
+                  <Text style={s.memoLinkText}>상담 카톡 캡쳐로 채우기</Text>
+                </Pressable>
+              </View>
+              <TextInput
+                accessibilityLabel="상담 메모"
+                multiline
+                inset
+                value={info.memo}
+                onChangeText={(memo) => update({ memo })}
+                placeholder="학부모님이 말씀하신 고민, 목표, 학원 경험 등"
+                helperText="커리큘럼에 반영돼요"
+              />
+            </View>
+          </View>
+        </ScrollView>
+
+        <View style={s.cta}>
+          {/* 필수 항목을 모두 채우기 전에는 이용권 안내를 보여 주지 않습니다. */}
+          {isStudentInfoComplete(info) ? (
+            <Text style={s.helpText}>{voucherHelpText(voucherStatus, info.studentName)}</Text>
+          ) : null}
+          <ActionButton label="커리큘럼 초안 받기" disabled={!canSubmit} onPress={submit} />
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+/** 라벨 + 칩 묶음 (필수 항목) */
+function OptionGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <View style={s.group}>
+      <View style={s.groupLabel}>
+        <FieldLabel label={label} />
+      </View>
+      <View role="radiogroup" accessibilityLabel={label} style={s.options}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  safe: { flex: 1, alignItems: 'center', backgroundColor: semantic.surface.input },
+  phone: { flex: 1, width: '100%', maxWidth: 390 },
+  navBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: padding[24],
+    paddingVertical: padding[12],
+  },
+  icon: { width: 24, height: 24 },
+  title: { ...typography.body[1].bold, textAlign: 'center', color: semantic.text.default.strong },
+  scroll: { flex: 1 },
+  content: { paddingHorizontal: padding[24], gap: gap[8] },
+  notice: {
+    paddingHorizontal: padding[12],
+    paddingVertical: padding[8],
+    borderRadius: radius.small,
+    backgroundColor: semantic.surface.focused,
+  },
+  noticeText: {
+    ...typography.caption[1].medium,
+    lineHeight: lineHeight[12],
+    color: semantic.text.brand.assistive,
+  },
+  form: { paddingVertical: padding[12], gap: gap[20] },
+  group: { gap: gap[8] },
+  groupLabel: { paddingHorizontal: padding[4] },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: gap[8] },
+  memo: { gap: gap[4] },
+  memoHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: padding[8],
+  },
+  memoTitle: {
+    ...typography.body[4].semiBold,
+    lineHeight: lineHeight[13],
+    paddingHorizontal: padding[8],
+    color: semantic.text.default.neutral,
+  },
+  memoLink: { height: 24, justifyContent: 'center', paddingHorizontal: padding[12] },
+  memoLinkText: {
+    ...typography.body[4].semiBold,
+    lineHeight: lineHeight[13],
+    color: semantic.action.default,
+  },
+  cta: {
+    gap: gap[12],
+    paddingHorizontal: padding[24],
+    paddingVertical: padding[20],
+    backgroundColor: semantic.surface.input,
+  },
+  helpText: {
+    ...typography.caption[1].medium,
+    lineHeight: lineHeight[12],
+    textAlign: 'center',
+    color: semantic.text.brand.assistive,
+  },
+});
