@@ -20,6 +20,7 @@ import scLogo from '../../../assets/images/banks/sc.png';
 import shinhanLogo from '../../../assets/images/banks/shinhan.png';
 import suhyupLogo from '../../../assets/images/banks/suhyup.png';
 import tossbankLogo from '../../../assets/images/banks/tossbank.png';
+import uriLogo from '../../../assets/images/banks/uri.svg';
 import { useCallback, useState } from 'react';
 import { getBanks } from '@/apis/banks';
 import type { Bank } from '@/apis/banks';
@@ -40,6 +41,7 @@ type BankLogo = { logo: number; fit?: 'cover' | 'contain' };
 const BANK_LOGOS: Record<string, BankLogo> = {
   '004': { logo: kookminLogo, fit: 'contain' },
   '088': { logo: shinhanLogo },
+  '020': { logo: uriLogo },
   '081': { logo: hanaLogo },
   '011': { logo: nonghyupLogo },
   '003': { logo: ibkLogo },
