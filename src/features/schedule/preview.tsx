@@ -1,3 +1,4 @@
+import { categoryCodes } from './eventModel';
 import { useRef, useState } from 'react';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Modal, Text, View } from 'react-native';
@@ -109,13 +110,31 @@ export function SchedulePreview() {
     date,
     isToday: date === '2026-10-14',
     events: [
-      ...(!empty && date === '2026-10-14' ? [{ category: '교재비', memo: '교재 2권' }] : []),
+      ...(!empty && date === '2026-10-14'
+        ? [
+            {
+              eventId: 1,
+              category: 'TEXTBOOK_FEE' as const,
+              categoryName: '교재비',
+              tutoringId: null,
+              studentName: null,
+              date,
+              memo: '교재 2권',
+              shareWithParent: false,
+            },
+          ]
+        : []),
       ...events
         .filter((event) => event.date === date)
-        .map((event) => ({
+        .map((event, index) => ({
+          eventId: index + 2,
           ...event,
-          studentName: students.find((student) => student.tutoringId === event.tutoringId)
-            ?.studentName,
+          category: categoryCodes[event.category as keyof typeof categoryCodes],
+          categoryName: event.category,
+          shareWithParent: event.visibleToParent,
+          studentName:
+            students.find((student) => student.tutoringId === event.tutoringId)?.studentName ??
+            null,
         })),
     ],
     sessions: !empty && date === '2026-10-14' ? lessons : [],

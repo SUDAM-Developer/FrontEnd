@@ -1,6 +1,8 @@
 import { request } from './client';
+import { parseEvent } from '@/features/schedule/eventModel';
+import type { TeacherEvent } from '@/features/schedule/eventModel';
 /** Swagger의 Lesson 이름 충돌을 백엔드 DailyScheduleResponse DTO와 대조했습니다. */
-export type ScheduleStudent = { tutoringId: number; studentName: string };
+export type ScheduleStudent = { tutoringId: number; studentName: string; hasParentLink?: boolean };
 export type CalendarDay = {
   date: string;
   lessons: { tutoringId: number; canceled: boolean; makeup: boolean }[];
@@ -45,7 +47,7 @@ export type ScheduleLesson = {
 export type DailySchedule = {
   date: string;
   isToday: boolean;
-  events: unknown[];
+  events: TeacherEvent[];
   sessions: ScheduleLesson[];
   upcoming: ScheduleLesson[];
 };
@@ -53,5 +55,11 @@ export const getMonthlySchedule = (yearMonth: string, signal?: AbortSignal) =>
   request<MonthlySchedule>(`/api/v1/schedules/monthly?yearMonth=${encodeURIComponent(yearMonth)}`, {
     signal,
   });
-export const getDailySchedule = (date: string, signal?: AbortSignal) =>
-  request<DailySchedule>(`/api/v1/schedules/daily?date=${encodeURIComponent(date)}`, { signal });
+export async function getDailySchedule(date: string, signal?: AbortSignal) {
+  const v = await request<DailySchedule>(
+    `/api/v1/schedules/daily?date=${encodeURIComponent(date)}`,
+    { signal },
+  );
+  if (!v || !Array.isArray(v.events)) throw new Error('날짜별 일정을 확인할 수 없어요.');
+  return { ...v, events: v.events.map(parseEvent) };
+}

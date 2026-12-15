@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import { apiMessage } from '@/hooks/useApiResource';
+import { UncertainEventError } from '@/apis/events';
+import { validEventDate, eventInput } from './eventModel';
+import type { TeacherEvent } from './eventModel';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -33,20 +37,44 @@ type Props = {
   onClose: () => void;
   onSave?: (value: ScheduleEventInput, signal: AbortSignal) => Promise<void>;
   onSaved?: (value: ScheduleEventInput) => void;
+  initialEvent?: TeacherEvent;
+  onDelete?: (signal: AbortSignal) => Promise<void>;
+  onDeleted?: () => void;
 };
-export function AddScheduleSheet({ students, initialDate, onClose, onSave, onSaved }: Props) {
-  const [category, setCategory] = useState<string>('학교 시험');
-  const [student, setStudent] = useState<number | 'none' | null>(null);
-  const [date, setDate] = useState(initialDate);
-  const [memo, setMemo] = useState('');
-  const [visible, setVisible] = useState(false);
+export function AddScheduleSheet({
+  students,
+  initialDate,
+  onClose,
+  onSave,
+  onSaved,
+  initialEvent,
+  onDelete,
+  onDeleted,
+}: Props) {
+  const initial = initialEvent ? eventInput(initialEvent) : null;
+  const [category, setCategory] = useState<string>(initial?.category ?? '학교 시험');
+  const [message, setMessage] = useState('');
+  const [uncertain, setUncertain] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [student, setStudent] = useState<number | 'none' | null>(
+    initial ? (initial.tutoringId ?? 'none') : null,
+  );
+  const [date, setDate] = useState(initial?.date ?? initialDate);
+  const [memo, setMemo] = useState(initial?.memo ?? '');
+  const [visible, setVisible] = useState(initial?.visibleToParent ?? false);
   const [choosingStudent, setChoosingStudent] = useState(false);
   const [choosingDate, setChoosingDate] = useState(false);
   const submission = useSubmission();
   const insets = useSafeAreaInsets();
   const selected = students.find((item) => item.tutoringId === student);
   const shareable = selected?.hasParentLink === true;
-  const valid = category.length > 0 && student !== null && /^\d{4}-\d{2}-\d{2}$/.test(date);
+  const valid =
+    category.length > 0 &&
+    student !== null &&
+    validEventDate(date) &&
+    memo.trim().length <= 40 &&
+    (student === 'none' || !!selected) &&
+    (!visible || shareable);
   const close = () => {
     if (!submission.pending) {
       if (choosingDate) setChoosingDate(false);
@@ -54,7 +82,8 @@ export function AddScheduleSheet({ students, initialDate, onClose, onSave, onSav
     }
   };
   function save() {
-    if (!onSave || !valid || submission.pending) return;
+    if (!onSave || !valid || submission.pending || uncertain) return;
+    setMessage('');
     const value = {
       category,
       tutoringId: typeof student === 'number' ? student : null,
@@ -63,7 +92,17 @@ export function AddScheduleSheet({ students, initialDate, onClose, onSave, onSav
       visibleToParent: shareable && visible,
     };
     void submission.run(
-      (signal) => onSave(value, signal),
+      async (signal) => {
+        try {
+          await onSave(value, signal);
+        } catch (error) {
+          if (!signal.aborted) {
+            setMessage(apiMessage(error));
+            setUncertain(error instanceof UncertainEventError);
+          }
+          throw error;
+        }
+      },
       () => {
         onSaved?.(value);
         onClose();
@@ -85,7 +124,7 @@ export function AddScheduleSheet({ students, initialDate, onClose, onSave, onSav
         />
         <View
           role="dialog"
-          accessibilityLabel="일정 추가하기"
+          accessibilityLabel={initialEvent ? '일정 수정하기' : '일정 추가하기'}
           accessibilityViewIsModal
           style={[s.sheet, { paddingBottom: Math.max(24, insets.bottom) }]}
         >
@@ -108,7 +147,7 @@ export function AddScheduleSheet({ students, initialDate, onClose, onSave, onSav
             <>
               <ScrollView contentContainerStyle={s.form} keyboardShouldPersistTaps="handled">
                 <Text role="heading" style={s.title}>
-                  일정 추가하기
+                  {initialEvent ? '일정 수정하기' : '일정 추가하기'}
                 </Text>
                 <Text style={s.subtitle}>
                   수업 말고 챙길 날을 넣어요. 달력에는 네모로 표시돼요.
@@ -197,6 +236,7 @@ export function AddScheduleSheet({ students, initialDate, onClose, onSave, onSav
                     onChangeText={setMemo}
                     editable={!submission.pending}
                     placeholder="메모를 입력해 주세요"
+                    maxLength={40}
                   />
                 </View>
                 <View>
@@ -204,17 +244,19 @@ export function AddScheduleSheet({ students, initialDate, onClose, onSave, onSav
                     <Text style={s.label}>학부모님 링크에도 보이기</Text>
                     <ToggleSwitch
                       accessibilityLabel="학부모님 링크에도 보이기"
-                      value={visible && shareable}
+                      value={visible}
                       onValueChange={setVisible}
-                      disabled={!shareable || submission.pending}
+                      disabled={(!shareable && !visible) || submission.pending}
                     />
                   </View>
                   <Text style={s.hint}>
-                    {selected && selected.hasParentLink === undefined
-                      ? '학부모 링크 여부를 확인하기 전에는 공유할 수 없어요.'
-                      : visible && shareable
-                        ? '학부모 링크에도 보여요. 회차와 정산에는 영향이 없어요.'
-                        : '선생님만 보는 일정이에요. 회차와 정산에는 영향이 없어요.'}
+                    {visible && !shareable
+                      ? '학부모 링크를 사용할 수 없어요. 공유를 끄거나 다른 학생을 선택해 주세요.'
+                      : selected && selected.hasParentLink === undefined
+                        ? '학부모 링크 여부를 확인하기 전에는 공유할 수 없어요.'
+                        : visible && shareable
+                          ? '학부모 링크에도 보여요. 회차와 정산에는 영향이 없어요.'
+                          : '선생님만 보는 일정이에요. 회차와 정산에는 영향이 없어요.'}
                   </Text>
                 </View>
                 {!onSave && (
@@ -224,17 +266,73 @@ export function AddScheduleSheet({ students, initialDate, onClose, onSave, onSav
                 )}
                 {submission.error && (
                   <Text role="alert" style={s.error}>
-                    저장하지 못했어요. 입력한 내용을 유지했으니 다시 시도해 주세요.
+                    {message || '저장하지 못했어요. 입력한 내용을 유지했으니 다시 시도해 주세요.'}
                   </Text>
                 )}
               </ScrollView>
               <View style={s.footer}>
                 <ActionButton
-                  label={submission.error ? '다시 추가하기' : '추가하기'}
+                  label={
+                    initialEvent ? '수정 저장하기' : submission.error ? '다시 추가하기' : '추가하기'
+                  }
                   loading={submission.pending}
-                  disabled={!onSave || !valid}
+                  disabled={!onSave || !valid || uncertain}
                   onPress={save}
                 />
+                {initialEvent &&
+                  onDelete &&
+                  (deleting ? (
+                    <>
+                      <Text role="alert" style={s.error}>
+                        이 일정을 삭제할까요? 삭제하면 달력과 학부모 링크에서 사라져요.
+                      </Text>
+                      <ActionButton
+                        label="일정 삭제 확정"
+                        variant="danger"
+                        disabled={submission.pending}
+                        onPress={() => {
+                          setMessage('');
+                          void submission.run(
+                            async (signal) => {
+                              try {
+                                await onDelete(signal);
+                              } catch (error) {
+                                if (!signal.aborted) setMessage(apiMessage(error));
+                                throw error;
+                              }
+                            },
+                            () => {
+                              onDeleted?.();
+                              onClose();
+                            },
+                          );
+                        }}
+                      />
+                      <ActionButton
+                        label="삭제 취소"
+                        variant="secondary"
+                        disabled={submission.pending}
+                        onPress={() => setDeleting(false)}
+                      />
+                    </>
+                  ) : (
+                    <ActionButton
+                      label="일정 삭제"
+                      variant="secondary"
+                      disabled={submission.pending}
+                      onPress={() => setDeleting(true)}
+                    />
+                  ))}
+                {uncertain && (
+                  <ActionButton
+                    label="달력에서 저장 결과 확인"
+                    variant="secondary"
+                    onPress={() => {
+                      onDeleted?.();
+                      onClose();
+                    }}
+                  />
+                )}
               </View>
             </>
           )}

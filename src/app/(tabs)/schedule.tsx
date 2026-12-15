@@ -1,3 +1,4 @@
+import { saveEvent, deleteEvent } from '@/apis/events';
 import { LiveMakeup } from '@/features/lesson-api/LiveMakeup';
 import { lessonRef } from '@/features/lesson-api/model';
 import type { ScheduleLesson } from '@/apis/schedules';
@@ -61,6 +62,21 @@ export default function Screen() {
         }}
         exportPending={exporting.pending}
         onExport={exportMonth}
+        onSaveEvent={async (value, signal) => {
+          await saveEvent(value, signal);
+        }}
+        onUpdateEvent={async (id, value, signal) => {
+          await saveEvent(value, signal, id);
+        }}
+        onDeleteEvent={async (id, signal) => {
+          await deleteEvent(id, signal);
+        }}
+        onEventSaved={(value) => {
+          setMonth(value.date.slice(0, 7));
+          setDate(value.date);
+          monthly.retry();
+          daily.retry();
+        }}
         onRecord={(lesson) => {
           try {
             const ref = lessonRef(lesson);
