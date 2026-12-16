@@ -10,7 +10,7 @@
 - 저장 중: 공통 로딩 및 버튼 점 표시, 입력·과목 선택·중복 제출 차단
 - 저장 실패: 입력 유지 및 재시도 안내. 완료 버튼으로 재시도
 - 저장: `POST /api/v1/users/me/profile` (`saveProfile`)
-- T-23: `시작하기`를 누르면 `PUT /api/v1/users/me/onboarding-stage`로 단계를 저장합니다. 첫 과외 준비(`PREPARING`)는 `/home`, 이미 과외 중(`TEACHING`)은 `/tutoring/operation`으로 이동합니다. 실패하면 선택을 유지하고 다시 시도합니다.
+- T-23: `시작하기`를 누르면 `PUT /api/v1/users/me/onboarding-stage`로 단계를 저장합니다. 첫 과외 준비(`PREPARING`)는 소개서(`/introduction`), 이미 과외 중(`TEACHING`)은 `/tutoring/operation`으로 이동합니다. 실패하면 선택을 유지하고 다시 시도합니다. 뒤로 가기는 방금 입력한 프로필(`/profile?from=lesson-step`)을 다시 열고 `PUT`으로 고칩니다.
 
 ## 개발 미리보기
 
