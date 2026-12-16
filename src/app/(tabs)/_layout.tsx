@@ -12,7 +12,7 @@ export default function TabsLayout() {
           <View style={s.phone}>
             <Tabs
               tabBar={(props) => <MainTabBar {...props} />}
-              screenOptions={{ headerTitleAlign: 'center' }}
+              screenOptions={{ headerTitleAlign: 'center', animation: 'fade' }}
             >
               <Tabs.Screen
                 name="home"
