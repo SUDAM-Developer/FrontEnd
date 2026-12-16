@@ -5,17 +5,17 @@ import { publicStyles as s } from '@/features/parent-links/PublicSections';
 export function IntroNotice({
   message,
   onRetry,
-  retryLabel = '상태 새로고침',
-  busy = false,
   onInput,
   onHome,
+  onGenerate,
+  generateLabel = '무료 진단 받기',
 }: {
   message: string;
   onRetry?: () => void;
-  retryLabel?: string;
-  busy?: boolean;
   onInput?: () => void;
   onHome: () => void;
+  onGenerate?: () => void;
+  generateLabel?: string;
 }) {
   return (
     <SafeAreaView style={s.safe}>
@@ -26,7 +26,8 @@ export function IntroNotice({
         <Text role="status" style={s.text}>
           {message}
         </Text>
-        {onRetry && <ActionButton label={retryLabel} disabled={busy} onPress={onRetry} />}
+        {onGenerate && <ActionButton label={generateLabel} onPress={onGenerate} />}
+        {onRetry && <ActionButton label="상태 새로고침" onPress={onRetry} />}
         {onInput && <ActionButton label="입력 정보 수정" variant="secondary" onPress={onInput} />}
         <ActionButton label="홈으로" variant="secondary" onPress={onHome} />
       </ScrollView>

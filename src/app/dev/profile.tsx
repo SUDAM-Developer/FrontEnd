@@ -29,6 +29,7 @@ export default function ProfilePreview() {
   return (
     <ProfileScreen
       onSave={save}
+      nextRoute="/dev/lesson-step"
       initialProfile={
         scenario === 'loading' || scenario === 'error'
           ? { name: '김나연', subjects: ['영어'] }

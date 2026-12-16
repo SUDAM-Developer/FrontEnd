@@ -20,6 +20,7 @@ export default function CurriculumScreen() {
       <ApiState
         message={state.status === 'error' ? state.message : undefined}
         onRetry={state.status === 'error' ? retry : undefined}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
       />
     );
   const data = state.data;

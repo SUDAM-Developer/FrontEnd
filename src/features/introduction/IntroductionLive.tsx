@@ -2,13 +2,14 @@ import { useCallback, useState } from 'react';
 import { Redirect, useRouter } from 'expo-router';
 import {
   getIntroduction,
-  generateIntroduction,
   saveIntroduction,
+  generateIntroduction,
   editIntroduction,
   changeIntroductionLength,
   markIntroductionCopied,
 } from '@/apis/introduction';
 import { getCheckout } from '@/apis/payments';
+import { ApiError } from '@/apis/client';
 import { useApiResource, apiMessage } from '@/hooks/useApiResource';
 import { ApiState } from '@/components/ApiState';
 import { useSubmission } from '@/features/session-record/useSubmission';
@@ -17,10 +18,20 @@ import { IntroductionInputScreen } from './IntroductionInputScreen';
 import { IntroductionDiagnosisScreen } from './IntroductionDiagnosisScreen';
 import { DraftScreen } from './DraftScreen';
 import { IntroNotice } from './IntroNotice';
+import { GeneratingOverlay, RegenerateConfirm } from './GenerationDialogs';
 import { introInputBody, restoreIntroInput, diagnosisView, introSummary } from './apiModel';
 import type { IntroResponse, IntroKey } from './apiModel';
 import type { IntroductionDraft, DraftSectionKey } from './draft';
+import type { IntroductionInput } from './input';
 import { usePendingRefresh } from './usePendingRefresh';
+const errorCode = (error: unknown) => (error instanceof ApiError ? error.code : '');
+
+function generationMessage(error: unknown) {
+  if (errorCode(error) === 'AI503_1')
+    return '입력 내용은 저장돼 있어요. 소개서를 만들지 못했으니 다시 시도해 주세요.';
+  return apiMessage(error);
+}
+
 export function IntroductionEntry() {
   const { state, retry } = useApiResource(getIntroduction);
   if (state.status !== 'ready')
@@ -47,6 +58,8 @@ export function IntroductionInputLive() {
   const { state, retry } = useApiResource(getIntroduction);
   const submit = useSubmission();
   const [error, setError] = useState('');
+  const [confirming, setConfirming] = useState<IntroductionInput | null>(null);
+  const [generating, setGenerating] = useState(false);
   usePendingRefresh(state.status === 'ready' && state.data.aiStatus === 'PENDING', retry);
   if (state.status !== 'ready')
     return (
@@ -64,47 +77,56 @@ export function IntroductionInputLive() {
         onHome={() => router.replace('/home')}
       />
     );
+  const create = (input: IntroductionInput) =>
+    void submit.run(
+      async (signal) => {
+        setError('');
+        try {
+          const body = introInputBody(input);
+          await saveIntroduction(body, signal);
+          setGenerating(true);
+          return await generateIntroduction(signal);
+        } catch (e) {
+          if (!signal.aborted) {
+            // 이미 만드는 중이면 새로 요청하지 않고 진행 상태를 보여 줍니다.
+            if (errorCode(e) === 'INTRO409_1') router.replace('/introduction/diagnosis');
+            else setError(generationMessage(e));
+          }
+          throw e;
+        } finally {
+          if (!signal.aborted) setGenerating(false);
+        }
+      },
+      (next) =>
+        router.replace(
+          next.status === 'UNLOCKED' ? '/introduction/full' : '/introduction/diagnosis',
+        ),
+    );
   return (
-    <IntroductionInputScreen
-      apiMode
-      initialInput={restoreIntroInput(data.inputs)}
-      referenceCount={data.referenceCount === null ? null : String(data.referenceCount)}
-      submitting={submit.pending}
-      errorMessage={error}
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
-      onSubmit={(input) =>
-        void submit.run(
-          async (signal) => {
-            setError('');
-            try {
-              await saveIntroduction(introInputBody(input), signal);
-              return await generateIntroduction(signal);
-            } catch (e) {
-              if (!signal.aborted) setError(apiMessage(e));
-              throw e;
-            }
-          },
-          () => router.replace('/introduction/diagnosis'),
-        )
-      }
-    />
+    <>
+      <IntroductionInputScreen
+        apiMode
+        initialInput={restoreIntroInput(data.inputs)}
+        referenceCount={data.referenceCount === null ? null : String(data.referenceCount)}
+        submitting={submit.pending}
+        errorMessage={error}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+        onSubmit={(input) => (data.sections.length ? setConfirming(input) : create(input))}
+      />
+      <RegenerateConfirm
+        visible={confirming !== null}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => {
+          if (confirming) create(confirming);
+          setConfirming(null);
+        }}
+      />
+      <GeneratingOverlay visible={generating} />
+    </>
   );
 }
 export function IntroductionDiagnosisLive() {
   const router = useRouter();
-  const generation = useSubmission();
-  const [generationError, setGenerationError] = useState('');
-  const regenerate = () => {
-    void generation.run(async (signal) => {
-      try {
-        setGenerationError('');
-        return await generateIntroduction(signal);
-      } catch (e) {
-        setGenerationError(apiMessage(e));
-        throw e;
-      }
-    }, retry);
-  };
   const { state, retry } = useApiResource(
     useCallback(async (signal: AbortSignal) => {
       const [intro, checkout] = await Promise.all([
@@ -115,6 +137,25 @@ export function IntroductionDiagnosisLive() {
     }, []),
   );
   usePendingRefresh(state.status === 'ready' && state.data.intro.aiStatus === 'PENDING', retry);
+  const submit = useSubmission();
+  const [error, setError] = useState('');
+  const generate = () =>
+    void submit.run(
+      async (signal) => {
+        setError('');
+        try {
+          return await generateIntroduction(signal);
+        } catch (e) {
+          if (!signal.aborted) {
+            if (errorCode(e) === 'INTRO404_1') router.push('/introduction/input');
+            else if (errorCode(e) === 'INTRO409_1') retry();
+            else setError(generationMessage(e));
+          }
+          throw e;
+        }
+      },
+      () => retry(),
+    );
   if (state.status !== 'ready')
     return (
       <IntroductionDiagnosisScreen
@@ -134,50 +175,54 @@ export function IntroductionDiagnosisLive() {
   if (intro.status === 'UNLOCKED') return <Redirect href="/introduction/full" />;
   if (intro.sections.length === 0)
     return (
-      <IntroNotice
-        message={
-          generation.pending
-            ? '소개서를 생성하고 있어요. 잠시 기다려 주세요.'
-            : generationError ||
-              (intro.aiStatus === 'PENDING'
-                ? '소개서 내용을 준비하고 있어요.'
-                : intro.aiStatus === 'FAILED'
-                  ? '소개서 생성 결과를 확인하지 못했어요. 입력 정보는 유지됩니다.'
-                  : '저장된 진단 결과가 아직 없어요. 진단을 생성하거나 입력 정보를 확인해 주세요.')
-        }
-        onRetry={intro.aiStatus === 'PENDING' ? retry : regenerate}
-        retryLabel={intro.aiStatus === 'PENDING' ? '상태 새로고침' : '진단 생성하기'}
-        busy={generation.pending}
-        onInput={() => router.push('/introduction/input')}
-        onHome={() => router.replace('/home')}
-      />
+      <>
+        <IntroNotice
+          message={
+            error ||
+            (intro.aiStatus === 'PENDING'
+              ? '소개서 내용을 준비하고 있어요.'
+              : intro.aiStatus === 'FAILED'
+                ? '소개서를 만들지 못했어요. 입력 정보는 유지됩니다.'
+                : '저장된 진단 결과가 아직 없어요.')
+          }
+          onRetry={retry}
+          onGenerate={intro.inputs && intro.aiStatus !== 'PENDING' ? generate : undefined}
+          generateLabel={intro.aiStatus === 'FAILED' || error ? '다시 시도' : '무료 진단 받기'}
+          onInput={() => router.push('/introduction/input')}
+          onHome={() => router.replace('/home')}
+        />
+        <GeneratingOverlay visible={submit.pending} />
+      </>
     );
   return (
-    <IntroductionDiagnosisScreen
-      resource={{ status: 'ready', data: diagnosisView(intro, checkout.amount) }}
-      paymentStatus={checkout.pendingRequestId ? 'pending' : 'unpaid'}
-      description={`소개서 ${intro.sections.length}칸의 구성과 저장된 내용을 확인해 주세요. 잠긴 본문은 결제 승인 후 확인할 수 있어요.`}
-      onRegenerate={intro.aiStatus !== 'PENDING' ? regenerate : undefined}
-      regenerating={generation.pending}
-      notice={
-        generationError ||
-        (intro.aiStatus === 'PENDING'
-          ? '새 소개서를 준비하고 있어요. 현재 저장된 내용을 표시합니다.'
-          : intro.aiStatus === 'FAILED'
-            ? '새 생성 결과를 확인하지 못했어요. 현재 저장된 내용을 표시합니다.'
-            : undefined)
-      }
-      onEditInput={() => router.push('/introduction/input')}
-      onBack={() => router.replace('/home')}
-      onLater={() => router.replace('/home')}
-      onRetry={retry}
-      onPurchase={() => router.push('/payment?product=BUNDLE')}
-      onPaymentStatus={() =>
-        checkout.pendingRequestId
-          ? router.push(`/payment/status/${checkout.pendingRequestId}`)
-          : retry()
-      }
-    />
+    <>
+      <IntroductionDiagnosisScreen
+        onGenerate={intro.aiStatus === 'FAILED' ? generate : undefined}
+        resource={{ status: 'ready', data: diagnosisView(intro, checkout.amount) }}
+        paymentStatus={checkout.pendingRequestId ? 'pending' : 'unpaid'}
+        description={`소개서 ${intro.sections.length}칸의 구성과 저장된 내용을 확인해 주세요. 잠긴 본문은 결제 승인 후 확인할 수 있어요.`}
+        notice={
+          error
+            ? error
+            : intro.aiStatus === 'PENDING'
+              ? '새 소개서를 준비하고 있어요. 현재 저장된 내용을 표시합니다.'
+              : intro.aiStatus === 'FAILED'
+                ? '새 생성 결과를 확인하지 못했어요. 현재 저장된 내용을 표시합니다.'
+                : undefined
+        }
+        onEditInput={() => router.push('/introduction/input')}
+        onBack={() => router.replace('/home')}
+        onLater={() => router.replace('/home')}
+        onRetry={retry}
+        onPurchase={() => router.push('/payment?product=BUNDLE')}
+        onPaymentStatus={() =>
+          checkout.pendingRequestId
+            ? router.push(`/payment/status/${checkout.pendingRequestId}`)
+            : retry()
+        }
+      />
+      <GeneratingOverlay visible={submit.pending} />
+    </>
   );
 }
 const keys: Record<IntroKey, DraftSectionKey> = {
@@ -202,6 +247,7 @@ export function IntroductionFullLive() {
   const { state, retry } = useApiResource(getIntroduction);
   const router = useRouter();
   const [latest, setLatest] = useState<{ source: IntroResponse; data: IntroResponse } | null>(null);
+  const [version, setVersion] = useState(0);
   usePendingRefresh(state.status === 'ready' && state.data.aiStatus === 'PENDING', retry);
   if (state.status !== 'ready')
     return (
@@ -232,6 +278,26 @@ export function IntroductionFullLive() {
     );
   return (
     <DraftScreen
+      key={version}
+      initialToast={version > 0}
+      confirmRegenerate
+      onRegenerate={async (signal) => {
+        try {
+          const next = await generateIntroduction(signal);
+          if (next.status !== 'UNLOCKED' || next.sections.some((s) => s.isLocked))
+            throw new Error('새 초안을 확인할 수 없어요.');
+          setLatest({ source, data: next });
+          // 칸 상태와 AI 초안 표시를 새 응답으로 다시 시작합니다.
+          setVersion((v) => v + 1);
+          return fullDraft(next);
+        } catch (e) {
+          if (!signal.aborted) {
+            if (errorCode(e) === 'INTRO404_1') router.push('/introduction/input');
+            else if (errorCode(e) === 'INTRO409_1') retry();
+          }
+          throw e;
+        }
+      }}
       initialDraft={fullDraft(intro)}
       summary={introSummary(intro)}
       initialMode={intro.lengthMode === 'SHORT' ? 'short' : 'normal'}
@@ -245,12 +311,6 @@ export function IntroductionFullLive() {
       }))}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
       onEditInput={() => router.push('/introduction/input')}
-      onRegenerate={async (signal) => {
-        const next = await generateIntroduction(signal);
-        if (next.status !== 'UNLOCKED') throw new Error('소개서 상태를 다시 확인해 주세요.');
-        setLatest({ source, data: next });
-        return fullDraft(next);
-      }}
       onSaveSection={async (key, body, signal) => {
         const code = (Object.keys(keys) as IntroKey[]).find((k) => keys[k] === key)!;
         const next = await editIntroduction(code, body, signal);

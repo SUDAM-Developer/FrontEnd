@@ -4,6 +4,7 @@ import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import aiStarImage from '../../../assets/images/ai_star.svg';
 import inlineInfoImage from '../../../assets/images/inline_info.svg';
 import { useEffect, useRef, useState } from 'react';
+import { RegenerateConfirm } from './GenerationDialogs';
 import {
   Pressable,
   ScrollView,
@@ -41,6 +42,8 @@ type Props = {
   summary: string;
   onBack: () => void;
   onRegenerate?: RegenerateDraft;
+  /** true면 다시 만들기 전에 고친 내용이 사라진다고 확인받습니다. */
+  confirmRegenerate?: boolean;
   onEditInput?: () => void;
   onSaveSection?: (
     key: DraftSectionKey,
@@ -63,6 +66,7 @@ export function DraftScreen({
   summary,
   onBack,
   onRegenerate,
+  confirmRegenerate = false,
   onEditInput,
   onSaveSection,
   onModeChange,
@@ -84,6 +88,7 @@ export function DraftScreen({
   const [mode, setMode] = useState<DraftMode>(initialMode);
   const [editingKey, setEditingKey] = useState<DraftSectionKey | null>(initialEditingKey ?? null);
   const [regenerating, setRegenerating] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [regenerated, setRegenerated] = useState(initialToast);
   const [toast, setToast] = useState<string | null>(initialToast ? TOAST_DONE : null);
   const controller = useRef<AbortController | null>(null);
@@ -302,7 +307,8 @@ export function DraftScreen({
                   fullWidth
                   label="다시 만들기"
                   loading={regenerating}
-                  onPress={regenerate}
+                  disabled={submission.pending}
+                  onPress={() => (confirmRegenerate ? setAsking(true) : void regenerate())}
                 />
               </View>
             )}
@@ -312,7 +318,7 @@ export function DraftScreen({
                   variant="secondary"
                   fullWidth
                   label="입력 정보 수정"
-                  disabled={submission.pending || Boolean(editingKey)}
+                  disabled={submission.pending || regenerating || Boolean(editingKey)}
                   onPress={onEditInput}
                 />
               </View>
@@ -329,6 +335,14 @@ export function DraftScreen({
           </View>
         </View>
       </View>
+      <RegenerateConfirm
+        visible={asking}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => {
+          setAsking(false);
+          void regenerate();
+        }}
+      />
     </SafeAreaView>
   );
 }

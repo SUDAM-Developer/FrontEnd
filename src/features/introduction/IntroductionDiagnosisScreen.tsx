@@ -21,8 +21,8 @@ type Props = {
   description?: string;
   notice?: string;
   onEditInput?: () => void;
-  onRegenerate?: () => void;
-  regenerating?: boolean;
+  /** 생성에 실패했을 때만 넘깁니다. */
+  onGenerate?: () => void;
 };
 export function IntroductionDiagnosisScreen({
   resource,
@@ -35,8 +35,7 @@ export function IntroductionDiagnosisScreen({
   description,
   notice,
   onEditInput,
-  onRegenerate,
-  regenerating = false,
+  onGenerate,
 }: Props) {
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -98,14 +97,7 @@ export function IntroductionDiagnosisScreen({
                 {notice}
               </Text>
             )}
-            {onRegenerate && (
-              <ActionButton
-                label="진단 다시 만들기"
-                variant="secondary"
-                loading={regenerating}
-                onPress={onRegenerate}
-              />
-            )}
+            {onGenerate && <ActionButton label="다시 시도" onPress={onGenerate} />}
             {onEditInput && (
               <ActionButton label="입력 정보 수정" variant="secondary" onPress={onEditInput} />
             )}

@@ -1,7 +1,5 @@
-import { chooseOnboardingStage } from '@/apis/onboarding';
-import { useSubmission } from '@/features/session-record/useSubmission';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -27,24 +25,57 @@ const STEPS: { id: LessonStep; title: string; description: string }[] = [
   },
 ];
 
-// TODO: 단계별 이동 경로는 기획 확정 후 바꿉니다. 지금은 첫 과외 준비 홈, 과외 만들기로 보냅니다.
-const NEXT_ROUTE = { first: '/home', existing: '/tutoring/operation' } as const;
+// 첫 과외 준비는 소개서부터, 이미 과외 중이면 기록·일정·정산의 시작인 과외 등록부터 합니다.
+const NEXT_ROUTE = { first: '/introduction', existing: '/tutoring/operation' } as const;
+
+type Props = {
+  /** 선택한 단계를 저장합니다. 넘기지 않으면 저장 없이 이동합니다(개발 미리보기). */
+  onSave?: (step: LessonStep, signal: AbortSignal) => Promise<void>;
+  /** 프로필 입력으로 돌아갑니다. */
+  onBack: () => void;
+};
 
 /** 선생님이 지금 어떤 단계인지 고르는 화면 (T-23) */
-export function LessonStepSelectScreen() {
-  const submission = useSubmission();
+export function LessonStepSelectScreen({ onSave, onBack }: Props) {
   const [selected, setSelected] = useState<LessonStep | null>(null);
 
-  const back = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace('/profile');
-  };
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+
+  async function submit() {
+    if (!selected || (request.current && !request.current.signal.aborted)) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setSaving(true);
+    setFailed(false);
+    try {
+      await onSave?.(selected, controller.signal);
+      if (controller.signal.aborted) return;
+      // 다음 화면에서 뒤로 오면 다시 고를 수 있도록, 이 화면을 남기고 저장 상태를 풉니다.
+      request.current = null;
+      setSaving(false);
+      router.push(NEXT_ROUTE[selected]);
+    } catch {
+      if (controller.signal.aborted) return;
+      request.current = null;
+      setSaving(false);
+      setFailed(true);
+    }
+  }
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={s.safe}>
       <View style={s.phone}>
         <View style={s.navBar}>
-          <Pressable role="button" accessibilityLabel="뒤로 가기" onPress={back} hitSlop={8}>
+          <Pressable
+            role="button"
+            accessibilityLabel="뒤로 가기"
+            disabled={saving}
+            onPress={onBack}
+            hitSlop={8}
+          >
             <Image source={arrowBackImage} style={s.icon} />
           </Pressable>
           <Text role="heading" style={s.navTitle}>
@@ -71,28 +102,25 @@ export function LessonStepSelectScreen() {
                 title={step.title}
                 description={step.description}
                 selected={selected === step.id}
-                onPress={() => setSelected(step.id)}
+                onPress={() => {
+                  if (!saving) setSelected(step.id);
+                }}
               />
             ))}
           </View>
+          {failed && (
+            <Text role="alert" style={s.error}>
+              선택한 단계를 저장하지 못했어요. 다시 시도해 주세요.
+            </Text>
+          )}
         </View>
 
         <View style={s.cta}>
-          {submission.error && (
-            <Text role="alert">과외 단계를 저장하지 못했어요. 다시 시도해 주세요.</Text>
-          )}
           <ActionButton
-            label="시작하기"
-            disabled={!selected || submission.pending}
-            loading={submission.pending}
-            onPress={() => {
-              if (selected)
-                void submission.run(
-                  (signal) =>
-                    chooseOnboardingStage(selected === 'first' ? 'PREPARING' : 'TEACHING', signal),
-                  () => router.replace(NEXT_ROUTE[selected]),
-                );
-            }}
+            label={failed ? '다시 시도' : '시작하기'}
+            disabled={!selected}
+            loading={saving}
+            onPress={() => void submit()}
           />
         </View>
       </View>
@@ -121,5 +149,6 @@ const s = StyleSheet.create({
   title: { ...typography.heading[1].bold, color: semantic.text.default.neutral },
   helper: { ...typography.body[5].medium, color: semantic.text.default.weak },
   cards: { gap: gap[8] },
+  error: { ...typography.body[5].medium, color: semantic.text.default.weak },
   cta: { paddingHorizontal: padding[24], paddingVertical: padding[20] },
 });

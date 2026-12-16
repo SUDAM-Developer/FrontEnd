@@ -1,5 +1,6 @@
 import { getHomeTodos } from '@/apis/home';
 import { getDailySchedule } from '@/apis/schedules';
+import type { ScheduleLesson } from '@/apis/schedules';
 import { todayInSeoul } from '@/features/schedule/dates';
 import { apiMessage } from '@/hooks/useApiResource';
 import type { HomeTask, HomeLesson } from './types';
@@ -8,6 +9,8 @@ export type HomeSummary = {
   date: string;
   lessons: HomeLesson[] | null;
   scheduleError?: string;
+  /** 지금 이후 가장 가까운 수업 */
+  nextLesson: ScheduleLesson | null;
   tasks: HomeTask[];
   taskErrors: string[];
 };
@@ -24,6 +27,7 @@ export async function loadHomeSummary(signal: AbortSignal): Promise<HomeSummary>
   return {
     date,
     lessons: data?.lessons ?? null,
+    nextLesson: data?.raw.upcoming?.[0] ?? null,
     scheduleError: daily.status === 'rejected' ? apiMessage(daily.reason) : undefined,
     tasks: [
       { id: 'records', label: '미기록 수업', count: todo?.unrecordedSessionCount ?? null },

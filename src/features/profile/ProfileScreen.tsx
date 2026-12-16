@@ -28,8 +28,20 @@ import {
 } from './profile';
 import type { ProfileValue, SaveProfile } from './profile';
 
-type Props = { onSave?: SaveProfile; initialProfile?: ProfileValue };
-export default function ProfileScreen({ onSave, initialProfile }: Props) {
+type Props = {
+  onSave?: SaveProfile;
+  initialProfile?: ProfileValue;
+  /** 저장 후 이동할 화면. 개발 미리보기는 로그인 없는 경로를 넘깁니다. */
+  nextRoute?: '/lesson-step' | '/dev/lesson-step';
+  /** 넘기면 기본 뒤로 가기(약관) 대신 사용합니다. */
+  onBack?: () => void;
+};
+export default function ProfileScreen({
+  onSave,
+  initialProfile,
+  nextRoute = '/lesson-step',
+  onBack,
+}: Props) {
   const router = useRouter();
   const { name, setName, selected, setSelected, setProfile } = useOnboarding();
   const [draftName, setDraftName] = useState(initialProfile?.name ?? name);
@@ -78,7 +90,7 @@ export default function ProfileScreen({ onSave, initialProfile }: Props) {
       setSelected(value.subjects);
       setProfile(value);
       if (router.canDismiss()) router.dismissAll();
-      router.replace('/lesson-step');
+      router.replace(nextRoute);
     } catch {
       if (mounted.current && !request.signal.aborted) setFailed(true);
     } finally {
@@ -96,7 +108,8 @@ export default function ProfileScreen({ onSave, initialProfile }: Props) {
         subject === '기타' && otherSubject.trim() ? otherSubject.trim() : subject,
       ),
     );
-    if (router.canGoBack()) router.back();
+    if (onBack) onBack();
+    else if (router.canGoBack()) router.back();
     else router.replace('/terms');
   }
 
