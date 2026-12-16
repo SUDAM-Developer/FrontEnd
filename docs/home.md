@@ -3,6 +3,7 @@
 ## 연결 범위
 
 - GET `/api/v1/users/me/settings`: 로그인한 선생님 이름·과목. 예시 이름·과목으로 대체하지 않습니다.
+- 첫 과외 준비 완료(T-29): 잠금이 풀리고 카드가 4/4면 완료 안내와 첫 수업을 보여 줍니다. 첫 수업은 일일 일정의 `upcoming` 첫 항목, "초대함"은 그 과외 상세의 `receiveStatus`로 정합니다. 닫기는 PATCH `/api/v1/onboarding`(카드 숨기기)입니다.
 - GET `/api/v1/onboarding`: 첫 과외 준비 카드, 진행률, 추천 단계, 소개서 진단·가격, 탭 잠금. 리포트·입금 0건으로 준비 중 상태를 추정하지 않습니다.
 - PATCH `/api/v1/onboarding` `{ cardHidden: true }`: 서버가 canHide=true일 때만 카드 숨기기 제공. 저장 실패 시 카드를 유지합니다.
 - GET `/api/v1/schedules/daily?date=YYYY-MM-DD`: 한국 날짜의 오늘 수업. 학생·학년·과목·정규 시간표·현재 수업 시각·인정 회차·정산 단위를 표시합니다. nullable 회차를 1회차로 채우지 않습니다.
