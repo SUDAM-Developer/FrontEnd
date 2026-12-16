@@ -264,7 +264,6 @@ export function HomeScreen({
                         ? `${task.label} 건수 확인 불가`
                         : `${task.label} ${task.count}건`
                     }
-                    disabled={!task.count}
                     onPress={() => onTask(task)}
                     style={[s.task, index > 0 && s.taskBorder]}
                   >
