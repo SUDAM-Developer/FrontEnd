@@ -52,7 +52,11 @@ export function LessonStepSelectScreen({ onSave, onBack }: Props) {
     setFailed(false);
     try {
       await onSave?.(selected, controller.signal);
-      if (!controller.signal.aborted) router.replace(NEXT_ROUTE[selected]);
+      if (controller.signal.aborted) return;
+      // 다음 화면에서 뒤로 오면 다시 고를 수 있도록, 이 화면을 남기고 저장 상태를 풉니다.
+      request.current = null;
+      setSaving(false);
+      router.push(NEXT_ROUTE[selected]);
     } catch {
       if (controller.signal.aborted) return;
       request.current = null;
