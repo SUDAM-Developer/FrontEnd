@@ -65,6 +65,11 @@ export default function Screen() {
       }}
       onEditProfile={() => router.push('/settings/profile')}
       onOpenSentRecords={() => router.push('/settings/sent-records')}
+      onOpenIntroduction={() => router.push('/introduction')}
+      onOpenPaymentHistory={() => router.push('/payment/history')}
+      onPurchaseCurriculum={() => router.push('/curriculum')}
+      onExtendCurriculum={() => router.push('/curriculum')}
+      onOpenSubscription={() => router.push('/payment?product=SUBSCRIPTION')}
       toast={toast}
       onToastHide={hideToast}
       onLogout={() => leave(logout)}

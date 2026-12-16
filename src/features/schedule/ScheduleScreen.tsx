@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { TeacherEvent } from './eventModel';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CalendarIcon } from '@/components/CalendarIcon';
@@ -27,6 +28,8 @@ type Props = {
   students?: EventStudent[];
   onSaveEvent?: (value: ScheduleEventInput, signal: AbortSignal) => Promise<void>;
   onEventSaved?: (value: ScheduleEventInput) => void;
+  onUpdateEvent?: (id: number, value: ScheduleEventInput, signal: AbortSignal) => Promise<void>;
+  onDeleteEvent?: (id: number, signal: AbortSignal) => Promise<void>;
 };
 export function ScheduleScreen({
   month,
@@ -44,8 +47,11 @@ export function ScheduleScreen({
   students,
   onSaveEvent,
   onEventSaved,
+  onUpdateEvent,
+  onDeleteEvent,
 }: Props) {
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<TeacherEvent | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const entries = students ?? (monthly.status === 'ready' ? monthly.data.students : []);
   const colorFor = (id: number) =>
@@ -199,31 +205,24 @@ export function ScheduleScreen({
             </Text>
           ) : (
             <View style={s.list}>
-              {daily.data.events.map((raw, index) => {
-                if (!raw || typeof raw !== 'object')
-                  return (
-                    <Text key={index} style={s.empty}>
-                      일정 정보를 확인할 수 없어요.
-                    </Text>
-                  );
-                const item = raw as Record<string, unknown>;
-                if (typeof item.category !== 'string')
-                  return (
-                    <Text key={index} style={s.empty}>
-                      일정 표시 형식의 연결을 준비 중이에요.
-                    </Text>
-                  );
-                return (
+              {daily.data.events.map((item) => (
+                <View key={`event-${item.eventId}`}>
                   <ScheduleListCard
-                    key={`event-${index}`}
                     type="schedule"
-                    title={`${item.category}${typeof item.studentName === 'string' ? ` ${item.studentName}` : ''}`}
+                    title={`${item.categoryName}${item.studentName ? ` ${item.studentName}` : ''}`}
                     timeLabel="종일"
-                    detail={typeof item.memo === 'string' && item.memo ? item.memo : '메모 없음'}
+                    detail={item.memo || '메모 없음'}
                     markerColor="#219BFF"
                   />
-                );
-              })}
+                  {onUpdateEvent && (
+                    <ActionButton
+                      label={`${item.categoryName} 일정 수정`}
+                      variant="secondary"
+                      onPress={() => setEditing(item)}
+                    />
+                  )}
+                </View>
+              ))}
               {daily.data.sessions.map((lesson, index) => card(lesson, false, index))}
               {daily.data.events.length === 0 && daily.data.sessions.length === 0 && (
                 <Text style={s.empty}>수업이 없는 날이에요</Text>
@@ -242,16 +241,37 @@ export function ScheduleScreen({
           </View>
         )}
       </ScrollView>
-      {adding && (
+      {(adding || editing) && (
         <AddScheduleSheet
           students={entries}
           initialDate={selectedDate}
-          onClose={() => setAdding(false)}
-          onSave={onSaveEvent}
+          initialEvent={editing ?? undefined}
+          onClose={() => {
+            setAdding(false);
+            setEditing(null);
+            if (editing) {
+              onRetryDay();
+              onRetryMonth();
+            }
+          }}
+          onSave={
+            editing
+              ? (value, signal) => onUpdateEvent!(editing.eventId, value, signal)
+              : onSaveEvent
+          }
+          onDelete={
+            editing && onDeleteEvent
+              ? (signal) => onDeleteEvent(editing.eventId, signal)
+              : undefined
+          }
+          onDeleted={() => {
+            onRetryDay();
+            onRetryMonth();
+          }}
           onSaved={(value) => {
             onEventSaved?.(value);
             setNotice(
-              `${dateLabel(value.date)} ${value.category} 일정을 넣었어요${value.visibleToParent ? ' · 학부모 링크에도 보여요' : ''}`,
+              `${dateLabel(value.date)} ${value.category} 일정을 ${editing ? '수정했어요' : '넣었어요'}${value.visibleToParent ? ' · 학부모 링크에도 보여요' : ''}`,
             );
           }}
         />

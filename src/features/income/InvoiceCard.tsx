@@ -1,3 +1,4 @@
+import { ActionButton } from '@/components/ActionButton';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { s } from './styles';
@@ -6,9 +7,11 @@ import type { IncomeInvoice } from './types';
 export function InvoiceCard({
   invoice,
   onConfirm,
+  onShare,
 }: {
   invoice: IncomeInvoice;
   onConfirm: () => void;
+  onShare?: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const group = invoiceGroup(invoice);
@@ -85,6 +88,9 @@ export function InvoiceCard({
             </Text>
           )}
         </View>
+      )}
+      {!paid && onShare && (
+        <ActionButton label="교육비 안내 보내기" variant="secondary" size="M" onPress={onShare} />
       )}
     </View>
   );

@@ -4,7 +4,7 @@ import { ReportDetailScreen } from '@/features/report/ReportDetailScreen';
 import { invoiceFee, loadReportComment, loadReportDetail } from '@/features/report/apiData';
 import { useApiResource } from '@/hooks/useApiResource';
 import { ApiState } from '@/components/ApiState';
-import { saveReportComment, confirmReportSend } from '@/apis/reports';
+import { saveReportComment } from '@/apis/reports';
 import { adjustInvoice } from '@/apis/billing';
 
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
@@ -64,7 +64,6 @@ function ReportDetailRoute() {
             sourceId: Number(id),
             recipients: state.data.parents.filter((v) => v.participantId === participantId),
           });
-          await confirmReportSend(id);
           retry();
         }}
       />

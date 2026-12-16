@@ -35,12 +35,18 @@ export function DepositStatusScreen({
   onHome,
   onOpenIntroduction,
   onRequestAgain,
+  subtitle,
+  showIntroduction = true,
+  onRefresh,
 }: {
   data: DepositStatusData;
   onBack: () => void;
   onHome: () => void;
   onOpenIntroduction: () => void;
   onRequestAgain: () => void;
+  subtitle?: string;
+  showIntroduction?: boolean;
+  onRefresh?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const item = content[data.state];
@@ -65,7 +71,7 @@ export function DepositStatusScreen({
           <Text role="heading" style={[s.title, approved && s.approvedTitle]}>
             {item.title}
           </Text>
-          <Text style={s.subtitle}>{item.subtitle}</Text>
+          <Text style={s.subtitle}>{subtitle ?? item.subtitle}</Text>
         </View>
         <View style={s.card}>
           <View style={s.amountRow}>
@@ -95,16 +101,22 @@ export function DepositStatusScreen({
         {data.state === 'pending' && (
           <View style={s.notice}>
             <Text style={s.noticeText}>
-              입금자명이 다르거나 금액이 맞지 않으면 확인이 늦어질 수 있어요. 확인이 안 되면
-              카톡으로 연락드려요.
+              {subtitle
+                ? '입금자명이 다르거나 금액이 맞지 않으면 확인이 늦어질 수 있어요. 상태 새로고침으로 확인해 주세요.'
+                : '입금자명이 다르거나 금액이 맞지 않으면 확인이 늦어질 수 있어요. 확인이 안 되면 카톡으로 연락드려요.'}
             </Text>
           </View>
         )}
       </ScrollView>
       <View style={[s.footer, { paddingBottom: Math.max(padding[16], insets.bottom) }]}>
+        {onRefresh && (
+          <ActionButton label="상태 새로고침" variant="secondary" onPress={onRefresh} />
+        )}
         {approved ? (
           <>
-            <ActionButton label="소개서 전문 보기" fullWidth onPress={onOpenIntroduction} />
+            {showIntroduction && (
+              <ActionButton label="소개서 전문 보기" fullWidth onPress={onOpenIntroduction} />
+            )}
             <ActionButton label="홈으로" fullWidth variant="secondary" onPress={onHome} />
           </>
         ) : rejected ? (

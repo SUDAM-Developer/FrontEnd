@@ -19,8 +19,8 @@ export const saveReportComment = (id: string, text: string, signal?: AbortSignal
   });
 export const getReportInvoice = (id: string, signal?: AbortSignal) =>
   request<ApiReportInvoiceResponse>(`${reportPath(id)}/invoice`, { signal });
-export const confirmReportSend = (id: string) =>
-  request<ApiReportSendResponse>(`${reportPath(id)}/send`, { method: 'POST' });
+export const confirmReportSend = (id: string, signal?: AbortSignal) =>
+  request<ApiReportSendResponse>(`${reportPath(id)}/send`, { method: 'POST', signal });
 /** Swagger의 Item 이름 충돌은 백엔드 실제 DTO로 확인했습니다. */
 export const getReportDeliveries = (signal?: AbortSignal) =>
   request<{ items: ApiReportDeliveryItem[] }>('/api/v1/reports/deliveries', { signal });

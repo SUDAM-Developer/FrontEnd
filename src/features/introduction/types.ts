@@ -15,6 +15,7 @@ export type DiagnosisSection = {
   /** 무료 공개 항목에만 내용이 들어옵니다. 잠긴 전문을 프론트로 내려주지 않습니다. */
   previewText?: string;
   previewNote?: string;
+  isAiDraft?: boolean;
 };
 export type IntroductionDiagnosis = {
   profileLabel: string;

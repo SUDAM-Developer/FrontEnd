@@ -1,4 +1,3 @@
-import { confirmRenotification } from '@/apis/shares';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { Tabs } from 'expo-router';
 import { IncomeScreen } from '@/features/income/IncomeScreen';
@@ -14,13 +13,20 @@ export default function Screen() {
       <IncomeScreen
         state={state}
         onRetry={retry}
+        onShareInvoice={async (invoice) => {
+          await sharing.share({
+            kind: 'PAYMENT_RESEND',
+            sourceId: Number(invoice.id),
+            recipients: invoice.parents ?? [],
+          });
+          retry();
+        }}
         onResend={async (id, participantId) => {
           await sharing.share({
             kind: 'PAYMENT_RESEND',
             sourceId: Number(id),
             recipients: [{ participantId }],
           });
-          await confirmRenotification(id);
           retry();
         }}
         onConfirmPayment={async (id, amount) => {

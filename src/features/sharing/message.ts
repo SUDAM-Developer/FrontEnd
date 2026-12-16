@@ -1,6 +1,7 @@
 import type { ApiShareResponse } from '@/apis/models';
 import type { ShareKind } from '@/apis/shares';
 const images: Record<ShareKind, string> = {
+  TIME_CHANGE: 'dayoff',
   INVITE: 'invitation',
   INVITE_RESEND: 'invitation',
   LESSON_UPDATE: 'lesson-update',
@@ -8,15 +9,19 @@ const images: Record<ShareKind, string> = {
   MAKEUP: 'dayoff',
   SETTLEMENT_REPORT: 'report',
   PAYMENT_RESEND: 'report',
+  FIRST_INVOICE: 'report',
 };
 /** 주소는 서버 응답만 사용하며 문서 화면이 없는 유형의 버튼을 임의로 만들지 않습니다. */
 export function shareMessage(share: ApiShareResponse, kind: ShareKind, origin: string) {
-  if (['INVITE', 'INVITE_RESEND', 'PAYMENT_RESEND'].includes(kind))
-    throw new Error('받는 분이 열어볼 문서 API를 준비 중이에요. 아직 발송하지 않았습니다.');
-  if (!Number.isSafeInteger(share.shareId) || share.shareId <= 0)
+  if (!share || !Number.isSafeInteger(share.shareId) || share.shareId <= 0)
     throw new Error('공유 정보를 확인할 수 없어요.');
-  const base = new URL(origin);
-  const url = new URL(share.url);
+  let base: URL, url: URL;
+  try {
+    base = new URL(origin);
+    url = new URL(share.url);
+  } catch {
+    throw new Error('공유 링크를 확인할 수 없어요.');
+  }
   if (
     base.protocol !== 'https:' ||
     url.protocol !== 'https:' ||
@@ -32,10 +37,13 @@ export function shareMessage(share: ApiShareResponse, kind: ShareKind, origin: s
   const supported =
     kind === 'MAKEUP'
       ? /^\/l\/[^/]+\/makeup-requests\/[1-9]\d*$/.test(route)
-      : kind === 'SETTLEMENT_REPORT'
-        ? /^\/l\/[^/]+\/reports\/[1-9]\d*$/.test(route)
-        : ['LESSON_UPDATE', 'HOMEWORK', 'INVITE', 'INVITE_RESEND'].includes(kind) &&
-          root.test(route);
+      : ['FIRST_INVOICE', 'PAYMENT_RESEND'].includes(kind)
+        ? /^\/l\/[^/]+\/invoices\/[1-9]\d*$/.test(route)
+        : kind === 'SETTLEMENT_REPORT'
+          ? /^\/l\/[^/]+\/reports\/[1-9]\d*$/.test(route)
+          : ['TIME_CHANGE', 'LESSON_UPDATE', 'HOMEWORK', 'INVITE', 'INVITE_RESEND'].includes(
+              kind,
+            ) && root.test(route);
   if (!supported)
     throw new Error('받는 분이 열어볼 화면을 준비 중이에요. 아직 발송하지 않았습니다.');
   const link = { mobileWebUrl: share.url, webUrl: share.url };

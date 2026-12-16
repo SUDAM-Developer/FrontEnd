@@ -5,7 +5,7 @@ import { SessionPreview } from '@/features/session-record/preview';
 export default function Screen() {
   const { lessonId } = useLocalSearchParams<{ lessonId?: string }>();
   const lesson = homePreviewData.lessons.find((item) => item.id === lessonId);
-  if (!CAN_PREVIEW || !lesson) return <Redirect href="/home" />;
+  if (!CAN_PREVIEW || !lesson || lesson.sessionNumber === null) return <Redirect href="/home" />;
   return (
     <SessionPreview
       lessonOverride={{

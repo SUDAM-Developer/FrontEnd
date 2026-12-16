@@ -114,6 +114,7 @@ export type ApiAccount = { provider: 'KAKAO' };
 export type ApiIntro = { status: string; unlockedAt: string | null };
 
 export type ApiCurriculumPass = {
+  items?: import('@/features/curriculum/model').CurriculumPass[];
   availableCount: number;
   nearestExpiresAt: string | null;
   hasPendingRequest: boolean;

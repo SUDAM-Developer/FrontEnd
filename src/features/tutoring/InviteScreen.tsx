@@ -1,9 +1,16 @@
-import { rememberShareRecipients } from '@/features/sharing/recipients';
+import { LiveSubscription } from '@/features/subscription/LiveSubscription';
+import { ApiError } from '@/apis/client';
+import type { TutoringCreateRequest } from './createModel';
+import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { useTutoringDraft } from './TutoringDraftProvider';
 import { buildTutoringRequest } from './createModel';
-import { createTutoring } from '@/apis/tutorings';
-import { isUncertain, markUncertain } from '@/features/lesson-api/recovery';
-import { ApiError } from '@/apis/client';
+import {
+  createTutoring,
+  retryTutoringCreation,
+  hasPendingCreation,
+  creationFailureIsFinal,
+} from '@/apis/tutorings';
+
 import { ActionButton } from '@/components/ActionButton';
 import { useEffect, useRef } from 'react';
 import addImage from '../../../assets/images/add.svg';
@@ -58,14 +65,17 @@ export function InviteScreen() {
   const [parents, setParents] = useState<Parent[]>([emptyParent()]);
   const [studentPhone, setStudentPhone] = useState('');
   const router = useRouter();
+  const sharing = useKakaoShare();
+  const [subscriptionBody, setSubscriptionBody] = useState<TutoringCreateRequest | null>(null);
+  const [firstInvoiceId, setFirstInvoiceId] = useState<number | null>(null);
   const draft = useTutoringDraft();
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState(() =>
-    isUncertain('tutoring-create')
-      ? '이전 저장 결과를 확인하지 못했어요. 다시 제출하지 말고 담당자에게 저장 여부를 확인해 주세요.'
+    hasPendingCreation()
+      ? '이전 저장 결과를 확인하지 못했어요. 입력을 바꾸지 않고 같은 요청으로 다시 확인할 수 있어요.'
       : '',
   );
-  const [uncertain, setUncertain] = useState(() => isUncertain('tutoring-create'));
+  const [uncertain, setUncertain] = useState(() => hasPendingCreation());
   const [savedId, setSavedId] = useState<number | null>(null);
   const locked = useRef(false);
   const active = useRef(true);
@@ -100,17 +110,18 @@ export function InviteScreen() {
   // 첫 번째 학부모 번호는 필수, 나머지 번호는 입력했다면 올바른 형식이어야 합니다.
   const optionalOk = (phone: string) => phone.length === 0 || isValidPhone(phone);
   const canProceed =
-    Boolean(draft.student && draft.textbook && draft.settlement) &&
-    !uncertain &&
-    isValidPhone(parents[0].phone) &&
-    parents.slice(1).every((p) => optionalOk(p.phone)) &&
-    optionalOk(studentPhone);
+    uncertain ||
+    (Boolean(draft.student && draft.textbook && draft.settlement) &&
+      !uncertain &&
+      isValidPhone(parents[0].phone) &&
+      parents.slice(1).every((p) => optionalOk(p.phone)) &&
+      optionalOk(studentPhone));
 
   async function submit() {
     if (!canProceed || locked.current) return;
     let body;
     try {
-      body = buildTutoringRequest(draft, parents, studentPhone);
+      if (!uncertain) body = buildTutoringRequest(draft, parents, studentPhone);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : '입력값을 확인해 주세요.');
       return;
@@ -121,29 +132,33 @@ export function InviteScreen() {
     try {
       const request = new AbortController();
       controller.current = request;
-      if (!globalThis.crypto?.randomUUID) {
-        setMessage('저장 요청을 안전하게 준비하지 못했어요. 최신 브라우저에서 다시 시도해 주세요.');
-        return;
-      }
-      const result = await createTutoring(body, request.signal, globalThis.crypto.randomUUID());
+      const result = uncertain
+        ? await retryTutoringCreation(request.signal)
+        : await createTutoring(body!, request.signal);
       if (!active.current) return;
-      rememberShareRecipients(result.tutoringId, result.participants ?? []);
+      setFirstInvoiceId(
+        Number.isSafeInteger(result.firstInvoice?.invoiceId) && result.firstInvoice!.invoiceId > 0
+          ? result.firstInvoice!.invoiceId
+          : null,
+      );
       setSavedId(result.tutoringId);
       // 과외 저장 성공은 카카오 초대 발송 완료가 아닙니다.
       draft.reset();
     } catch (error) {
       if (!active.current) return;
-      const knownFailure =
-        error instanceof ApiError &&
-        error.status >= 400 &&
-        error.status < 500 &&
-        ![408, 409, 429].includes(error.status);
+      if (error instanceof ApiError && error.code === 'TUTORING402_1' && body) {
+        setUncertain(false);
+        setSubscriptionBody(body);
+        return;
+      }
+      const knownFailure = creationFailureIsFinal(error) || !hasPendingCreation();
       setUncertain(!knownFailure);
-      if (!knownFailure) markUncertain('tutoring-create');
       setMessage(
         knownFailure
-          ? error.message
-          : '저장 결과를 확인하지 못했어요. 학생 목록에 없어도 다시 제출하지 말고 담당자에게 저장 여부를 확인해 주세요.',
+          ? error instanceof Error
+            ? error.message
+            : '저장하지 못했어요. 다시 확인해 주세요.'
+          : '저장 결과를 확인하지 못했어요. 이 화면을 유지한 채 잠시 후 같은 요청으로 다시 확인해 주세요. 입력값과 중복 방지 키는 그대로 유지됩니다.',
       );
     } finally {
       locked.current = false;
@@ -162,12 +177,26 @@ export function InviteScreen() {
         <Text role="heading">과외를 저장했어요</Text>
         <ActionButton
           label="학부모 초대 보내기"
-          disabled
-          accessibilityHint="수업 계획서 조회 연결 후 이용할 수 있어요"
+          onPress={() =>
+            void sharing.share({ kind: 'INVITE', tutoringId: savedId }).catch(() => {})
+          }
         />
+        {firstInvoiceId && (
+          <ActionButton
+            label="첫 교육비 안내 보내기"
+            variant="secondary"
+            onPress={() =>
+              void sharing
+                .share({ kind: 'FIRST_INVOICE', sourceId: firstInvoiceId, tutoringId: savedId })
+                .catch(() => {})
+            }
+          />
+        )}
         <Text>
-          학부모 카카오 초대 발송은 아직 연결되지 않았어요. 과외 저장과 초대 발송은 별도입니다.
+          학부모별 링크를 선택하고 카카오톡에서 보내 주세요. 실제 전송 후 ‘보냈어요’를 눌러
+          확인합니다.
         </Text>
+        {sharing.dialog}
       </TutoringFormLayout>
     );
 
@@ -177,10 +206,21 @@ export function InviteScreen() {
       canProceed={canProceed}
       submitting={submitting}
       onNext={submit}
-      ctaLabel="과외 저장하기"
+      ctaLabel={uncertain ? '같은 저장 요청 다시 확인' : '과외 저장하기'}
       loadingOverlay={false}
       toast={message || undefined}
     >
+      {subscriptionBody && (
+        <LiveSubscription
+          body={subscriptionBody}
+          onClose={() => setSubscriptionBody(null)}
+          onSaved={() => {
+            setSubscriptionBody(null);
+            draft.reset();
+            router.replace('/students');
+          }}
+        />
+      )}
       {!draft.student || !draft.textbook || !draft.settlement ? (
         <View>
           <Text>앞 단계의 입력 정보가 없어요. 학생 정보부터 입력해 주세요.</Text>
@@ -193,19 +233,22 @@ export function InviteScreen() {
       {uncertain ? (
         <ActionButton label="학생 목록에서 확인하기" onPress={() => router.replace('/students')} />
       ) : null}
-      <View pointerEvents={submitting ? 'none' : 'auto'} accessibilityElementsHidden={submitting}>
+      <View
+        pointerEvents={submitting || uncertain ? 'none' : 'auto'}
+        accessibilityElementsHidden={submitting}
+      >
         {parents.map((parent, index) => (
           <Fragment key={index}>
             <PhoneField
               label={index === 0 ? '학부모 휴대폰 번호' : `학부모 휴대폰 번호 ${index + 1}`}
               required={index === 0}
               value={parent.phone}
-              editable={!submitting}
+              editable={!submitting && !uncertain}
               onChangeText={(phone) => updateParent(index, { phone })}
             />
             <View>
               <ChipSelectField
-                disabled={submitting}
+                disabled={submitting || uncertain}
                 label={index === 0 ? '호칭' : `호칭 ${index + 1}`}
                 required={false}
                 strong
@@ -218,7 +261,7 @@ export function InviteScreen() {
                 <Pressable
                   role="button"
                   accessibilityLabel="학부모 추가"
-                  disabled={submitting}
+                  disabled={submitting || uncertain}
                   onPress={() => setParents((prev) => [...prev, emptyParent()])}
                   style={({ pressed }) => [s.addButton, pressed && s.addButtonPressed]}
                 >
@@ -234,7 +277,7 @@ export function InviteScreen() {
           label="학생 휴대폰"
           required={false}
           value={studentPhone}
-          editable={!submitting}
+          editable={!submitting && !uncertain}
           onChangeText={setStudentPhone}
         />
 
@@ -255,7 +298,7 @@ export function InviteScreen() {
           {message ? null : (
             <View style={s.notice}>
               <Text style={s.noticeText}>
-                {'과외를 먼저 저장해요. 학부모 카카오 초대 발송은 아직 연결되지 않았어요.'}
+                {'과외를 저장한 뒤 카카오톡으로 학부모님께 초대와 교육비 안내를 보낼 수 있어요.'}
               </Text>
             </View>
           )}

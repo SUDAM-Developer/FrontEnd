@@ -12,8 +12,16 @@ function expiryLabel(value: string | null) {
 }
 
 function introductionStatus({ status, unlockedAt }: ApiSettingsResponse['intro']) {
-  // 서버에 확정된 상태값은 NONE뿐이라, 나머지는 열린 시각이 있을 때만 열림으로 봅니다.
-  const result: IntroductionStatus = unlockedAt ? 'open' : status === 'NONE' ? 'none' : 'unknown';
+  const result: IntroductionStatus =
+    unlockedAt || status === 'UNLOCKED'
+      ? 'open'
+      : status === 'DIAGNOSED'
+        ? 'diagnosed'
+        : status === 'PENDING'
+          ? 'pending'
+          : status === 'NONE'
+            ? 'none'
+            : 'unknown';
   return result;
 }
 
@@ -36,7 +44,11 @@ export function toSettingsView(data: ApiSettingsResponse): SettingsView {
     subjects: data.profile.subjects.map((subject) => subject.name),
     introduction: introductionStatus(data.intro),
     curriculum: curriculumView(data.curriculumPass),
-    // 연장 사용 여부와 입금 내역은 응답에 없어 표시하지 않습니다.
+    canExtendCurriculum:
+      data.curriculumPass.items?.some(
+        (item) => item.status === 'AVAILABLE' && item.extendable && !item.extended,
+      ) ?? false,
+    // 이용권 연장은 후속 범위이며 입금 내역은 별도 API 화면에서 조회합니다.
     subscriptionLabel: subscriptionLabel(data.subscription),
     pushEnabled: data.notification.pushEnabled,
   };

@@ -3,7 +3,12 @@ export type HomeLesson = {
   studentName: string;
   description: string;
   schedule: string;
-  sessionNumber: number;
+  sessionNumber: number | null;
+  source?: import('@/apis/schedules').ScheduleLesson;
+  recordable?: boolean;
+  statusLabel?: string;
+  progressNote?: string;
+  timeLabel?: string;
   completedCount: number;
   totalCount: number;
 };

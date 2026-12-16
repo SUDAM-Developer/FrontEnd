@@ -1,3 +1,5 @@
+import { useSubmission } from '@/features/session-record/useSubmission';
+import { apiMessage } from '@/hooks/useApiResource';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import aiStarImage from '../../../assets/images/ai_star.svg';
 import inlineInfoImage from '../../../assets/images/inline_info.svg';
@@ -38,8 +40,18 @@ type Props = {
   /** 선생님 정보 요약 (예: 이화여대 영어교육과 · 영어 · 고등학생) */
   summary: string;
   onBack: () => void;
-  onRegenerate: RegenerateDraft;
-  onCopy: (text: string) => void;
+  onRegenerate?: RegenerateDraft;
+  onEditInput?: () => void;
+  onSaveSection?: (
+    key: DraftSectionKey,
+    body: string,
+    signal: AbortSignal,
+  ) => Promise<{ body: string; isAiDraft: boolean }>;
+  onModeChange?: (mode: DraftMode, signal: AbortSignal) => Promise<DraftMode>;
+  sectionDefinitions?: { key: DraftSectionKey; label: string; short: boolean; aiDraft: boolean }[];
+  typicalLength?: { min: number; max: number } | null;
+  totalLength?: number;
+  onCopy: (text: string, signal?: AbortSignal) => void | Promise<void>;
   /** 아래 값은 화면 비교용 미리보기에서 시작 상태를 정할 때만 사용합니다. */
   initialMode?: DraftMode;
   initialEditingKey?: DraftSectionKey;
@@ -51,11 +63,23 @@ export function DraftScreen({
   summary,
   onBack,
   onRegenerate,
+  onEditInput,
+  onSaveSection,
+  onModeChange,
+  sectionDefinitions,
+  typicalLength,
+  totalLength,
   onCopy,
   initialMode = 'normal',
   initialEditingKey,
   initialToast = false,
 }: Props) {
+  const submission = useSubmission();
+  const definitions =
+    sectionDefinitions ?? sectionsFor('normal').map((s) => ({ ...s, aiDraft: true }));
+  const [aiTags, setAiTags] = useState(() =>
+    Object.fromEntries(definitions.map((s) => [s.key, s.aiDraft])),
+  );
   const [draft, setDraft] = useState(initialDraft);
   const [mode, setMode] = useState<DraftMode>(initialMode);
   const [editingKey, setEditingKey] = useState<DraftSectionKey | null>(initialEditingKey ?? null);
@@ -72,7 +96,7 @@ export function DraftScreen({
   useEffect(() => () => controller.current?.abort(), []);
 
   async function regenerate() {
-    if (regenerating) return;
+    if (regenerating || !onRegenerate) return;
     controller.current?.abort();
     const request = new AbortController();
     controller.current = request;
@@ -92,11 +116,82 @@ export function DraftScreen({
     }
   }
 
+  function toggleField(key: DraftSectionKey) {
+    if (submission.pending || regenerating) return;
+    if (editingKey !== key) {
+      if (editingKey && onSaveSection) return;
+      setEditingKey(key);
+      return;
+    }
+    if (!onSaveSection) {
+      setEditingKey(null);
+      return;
+    }
+    void submission.run(
+      async (signal) => {
+        try {
+          return await onSaveSection(key, draft[key], signal);
+        } catch (error) {
+          if (!signal.aborted) setToast(apiMessage(error));
+          throw error;
+        }
+      },
+      (result) => {
+        setDraft((prev) => ({ ...prev, [key]: result.body }));
+        setAiTags((prev) => ({ ...prev, [key]: result.isAiDraft }));
+        setEditingKey(null);
+        setToast('수정 내용을 저장했어요');
+      },
+    );
+  }
+  function selectMode(next: DraftMode) {
+    if (submission.pending || regenerating || (editingKey && onModeChange)) return;
+    if (!onModeChange) {
+      setMode(next);
+      setEditingKey(null);
+      return;
+    }
+    void submission.run(
+      async (signal) => {
+        try {
+          return await onModeChange(next, signal);
+        } catch (error) {
+          if (!signal.aborted) setToast(apiMessage(error));
+          throw error;
+        }
+      },
+      (value) => setMode(value),
+    );
+  }
+  const visibleDefinitions = definitions.filter((s) => mode === 'normal' || s.short);
+  function copy() {
+    if (submission.pending || regenerating || (editingKey && onSaveSection)) return;
+    const text = sectionDefinitions
+      ? visibleDefinitions.map((s) => `[${s.label}]\n${draft[s.key]}`).join('\n\n')
+      : draftToText(draft, mode);
+    void submission.run(
+      async (signal) => {
+        try {
+          await onCopy(text, signal);
+        } catch (error) {
+          if (!signal.aborted) setToast(apiMessage(error));
+          throw error;
+        }
+      },
+      () => setToast('소개서를 복사했어요'),
+    );
+  }
   return (
     <SafeAreaView edges={['top', 'bottom']} style={s.safe}>
       <View style={s.phone}>
         <View style={s.navBar}>
-          <Pressable role="button" accessibilityLabel="뒤로 가기" onPress={onBack} hitSlop={8}>
+          <Pressable
+            role="button"
+            accessibilityLabel="뒤로 가기"
+            disabled={submission.pending || regenerating}
+            onPress={onBack}
+            hitSlop={8}
+          >
             <Image source={arrowBackImage} style={s.icon} />
           </Pressable>
           <Text role="heading" style={s.navTitle}>
@@ -128,7 +223,12 @@ export function DraftScreen({
             <View style={s.inlineMessage}>
               <Image source={inlineInfoImage} style={s.inlineIcon} />
               <Text style={s.inlineMessageText}>
-                지금 {countDraftChars(draft)}자 · 인기 선생님 소개서는 보통 900~2,300자예요
+                지금 {totalLength ?? countDraftChars(draft)}자
+                {typicalLength === undefined
+                  ? ' · 인기 선생님 소개서는 보통 900~2,300자예요'
+                  : typicalLength
+                    ? ` · 보통 ${typicalLength.min.toLocaleString('ko-KR')}~${typicalLength.max.toLocaleString('ko-KR')}자예요`
+                    : ''}
               </Text>
             </View>
             <View role="tablist" style={s.segmented}>
@@ -139,14 +239,16 @@ export function DraftScreen({
                     key={item.mode}
                     role="tab"
                     aria-selected={selected}
-                    onPress={() => {
-                      setMode(item.mode);
-                      setEditingKey(null);
-                    }}
+                    disabled={
+                      submission.pending || regenerating || Boolean(editingKey && onModeChange)
+                    }
+                    onPress={() => selectMode(item.mode)}
                     style={[s.segment, selected && s.segmentSelected]}
                   >
                     <Text style={[s.segmentText, selected && s.segmentTextSelected]}>
-                      {item.label}
+                      {sectionDefinitions
+                        ? `${item.mode === 'short' ? '짧게 · 핵심' : '보통 · 전체'} ${definitions.filter((s) => item.mode === 'normal' || s.short).length}칸`
+                        : item.label}
                     </Text>
                   </Pressable>
                 );
@@ -155,19 +257,31 @@ export function DraftScreen({
           </View>
 
           <View style={s.contents}>
-            {sectionsFor(mode).map(({ key, label }) => (
+            {visibleDefinitions.map(({ key, label }) => (
               <DraftField
                 key={key}
                 label={label}
                 value={draft[key]}
                 editing={editingKey === key}
-                onToggle={() => setEditingKey(editingKey === key ? null : key)}
+                aiDraft={aiTags[key]}
+                disabled={
+                  submission.pending ||
+                  regenerating ||
+                  Boolean(onSaveSection && editingKey && editingKey !== key)
+                }
+                onToggle={() => toggleField(key)}
                 onChange={(value) => setDraft((prev) => ({ ...prev, [key]: value }))}
               />
             ))}
             <Text style={s.footnote}>
-              학부모님 문의가 오면 상담에서 들은 내용을 &apos;학생 정보 넣기&apos;에 적어 주세요.
-              커리큘럼 초안으로 이어져요.
+              {onSaveSection ? (
+                '수정한 내용을 저장한 뒤 복사해 사용해 주세요.'
+              ) : (
+                <>
+                  학부모님 문의가 오면 상담에서 들은 내용을 &apos;학생 정보 넣기&apos;에 적어
+                  주세요. 커리큘럼 초안으로 이어져요.
+                </>
+              )}
             </Text>
           </View>
         </ScrollView>
@@ -181,21 +295,35 @@ export function DraftScreen({
             </View>
           ) : null}
           <View style={s.actions}>
-            <View style={s.action}>
-              <ActionButton
-                variant="secondary"
-                fullWidth
-                label="다시 만들기"
-                loading={regenerating}
-                onPress={regenerate}
-              />
-            </View>
+            {onRegenerate && (
+              <View style={s.action}>
+                <ActionButton
+                  variant="secondary"
+                  fullWidth
+                  label="다시 만들기"
+                  loading={regenerating}
+                  onPress={regenerate}
+                />
+              </View>
+            )}
+            {onEditInput && (
+              <View style={s.action}>
+                <ActionButton
+                  variant="secondary"
+                  fullWidth
+                  label="입력 정보 수정"
+                  disabled={submission.pending || Boolean(editingKey)}
+                  onPress={onEditInput}
+                />
+              </View>
+            )}
             <View style={s.action}>
               <ActionButton
                 fullWidth
                 label="복사하기"
-                disabled={regenerating}
-                onPress={() => onCopy(draftToText(draft, mode))}
+                loading={submission.pending}
+                disabled={regenerating || Boolean(editingKey && onSaveSection)}
+                onPress={copy}
               />
             </View>
           </View>
@@ -209,12 +337,16 @@ function DraftField({
   label,
   value,
   editing,
+  aiDraft = true,
+  disabled = false,
   onToggle,
   onChange,
 }: {
   label: string;
   value: string;
   editing: boolean;
+  aiDraft?: boolean;
+  disabled?: boolean;
   onToggle: () => void;
   onChange: (value: string) => void;
 }) {
@@ -223,14 +355,17 @@ function DraftField({
       <View style={s.fieldHeader}>
         <View style={s.fieldTitle}>
           <Text style={s.fieldLabel}>{label}</Text>
-          <View style={s.aiTag}>
-            <Image source={aiStarImage} style={s.aiStar} />
-            <Text style={s.aiTagText}>AI 초안</Text>
-          </View>
+          {aiDraft && (
+            <View style={s.aiTag}>
+              <Image source={aiStarImage} style={s.aiStar} />
+              <Text style={s.aiTagText}>AI 초안</Text>
+            </View>
+          )}
         </View>
         <Pressable
           role="button"
           accessibilityLabel={`${label} ${editing ? '수정 완료' : '직접 수정'}`}
+          disabled={disabled}
           onPress={onToggle}
           hitSlop={{ top: 10, bottom: 10 }}
           style={s.linkButton}
@@ -242,6 +377,8 @@ function DraftField({
         {editing ? (
           <RNTextInput
             multiline
+            editable={!disabled}
+            maxLength={1000}
             autoFocus
             scrollEnabled={false}
             value={value}
@@ -406,10 +543,11 @@ const s = StyleSheet.create({
     textAlign: 'center',
   },
   actions: {
-    width: 334,
+    width: '100%',
+    gap: gap[8],
     alignSelf: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  action: { width: 164 },
+  action: { flex: 1 },
 });

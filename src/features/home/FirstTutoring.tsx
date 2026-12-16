@@ -9,47 +9,72 @@ export function FirstTutoring({
   onStep,
   completed = [],
   preparation,
+  showIntro = true,
+  onHide,
+  hiding = false,
+  errorMessage,
 }: {
   onStep: (step: PreparationStep) => void;
   completed?: PreparationStep[];
   preparation?: PreparationState;
+  showIntro?: boolean;
+  onHide?: () => void;
+  hiding?: boolean;
+  errorMessage?: string;
 }) {
   const value = preparation ?? { introduction: 'not-started', completed };
   const active = activePreparationStep(value);
   return (
     <View>
-      <View style={s.intro}>
-        <Text role="heading" style={s.title}>
-          첫 과외 준비를 함께 시작해요
-        </Text>
-        <Text style={s.description}>
-          네 단계를 마치고 과외를 만들면 기록 · 일정 · 정산이 열려요
-        </Text>
-        {value.introduction !== 'not-started' && (
-          <View style={s.diagnosis}>
-            <IntroductionDiagnosisCard
-              status={value.introduction}
-              description={value.diagnosisDescription}
-              onPress={() => onStep('introduction')}
-            />
+      {showIntro && (
+        <>
+          <View style={s.intro}>
+            <Text role="heading" style={s.title}>
+              첫 과외 준비를 함께 시작해요
+            </Text>
+            <Text style={s.description}>
+              네 단계를 마치고 과외를 만들면 기록 · 일정 · 정산이 열려요
+            </Text>
+            {value.introduction !== 'not-started' && (
+              <View style={s.diagnosis}>
+                <IntroductionDiagnosisCard
+                  status={value.introduction}
+                  description={value.diagnosisDescription}
+                  onPress={() => onStep('introduction')}
+                />
+              </View>
+            )}
           </View>
-        )}
-      </View>
-      <View style={s.divider} />
+          <View style={s.divider} />
+        </>
+      )}
       <View style={s.steps}>
         <Text role="heading" style={s.progress}>
-          첫 과외 준비 <Text style={s.count}>{preparationCount(value.completed)}</Text>/4
+          첫 과외 준비{' '}
+          <Text style={s.count}>{value.completedCount ?? preparationCount(value.completed)}</Text>/4
         </Text>
+        {value.canHide && onHide && (
+          <Pressable
+            role="button"
+            accessibilityLabel="첫 과외 준비 카드 숨기기"
+            disabled={hiding}
+            onPress={onHide}
+          >
+            <Text style={s.link}>{hiding ? '숨기는 중' : '카드 닫기 ×'}</Text>
+          </Pressable>
+        )}
+        {errorMessage && <Text role="alert">{errorMessage}</Text>}
         {preparationSteps.map((step, index) => {
           const done = value.completed.includes(step.id) && active !== step.id;
           const description =
-            step.id === 'introduction' && value.introduction === 'approved'
+            value.subtitles?.[step.id] ??
+            (step.id === 'introduction' && value.introduction === 'approved'
               ? '소개서 전문 열림 · 다시 보기, 복사'
               : step.id === 'introduction' && value.introduction !== 'not-started'
                 ? '진단 결과 보기 · 전문은 결제 후'
                 : step.id === 'student' && value.studentDescription
                   ? value.studentDescription
-                  : step.description;
+                  : step.description);
           return (
             <LessonStepCard
               key={step.id}

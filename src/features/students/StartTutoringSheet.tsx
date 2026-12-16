@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
@@ -37,13 +38,23 @@ export function StartTutoringSheet({
         </Text>
         {notice && (
           <Text role="alert" style={s.notice}>
-            커리큘럼 받기는 준비 중이에요.
+            커리큘럼 생성은 연결 준비 중이에요. 이용권 조회·연장은 이용권 화면에서 확인할 수 있어요.
           </Text>
         )}
       </View>
       <View style={[s.actions, { paddingBottom: Math.max(insets.bottom, 52) }]}>
         {/* TODO: T-26 학생 정보 입력 화면이 생기면 이동으로 바꿉니다. */}
         <ActionButton label="학생 정보로 커리큘럼 받기" onPress={() => setNotice(true)} />
+        <ActionButton
+          label="커리큘럼 이용권 보기"
+          variant="secondary"
+          onPress={() =>
+            bottomSheet.close(() => {
+              onClose();
+              router.push('/curriculum');
+            })
+          }
+        />
         <ActionButton
           label="바로 과외 만들기"
           variant="secondary"

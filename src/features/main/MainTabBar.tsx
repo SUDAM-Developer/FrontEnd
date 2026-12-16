@@ -1,3 +1,4 @@
+import { usePreparation } from '@/features/home/PreparationProvider';
 import { Image } from 'expo-image';
 import homeIcon from '../../../assets/images/navigation/home.svg';
 import homeActiveIcon from '../../../assets/images/navigation/home-active.svg';
@@ -37,6 +38,7 @@ export function MainNavigation({
   active = 'home',
   bottomInset = 0,
   preparationLocked = false,
+  navigationPending = false,
   onSelect,
   onLockedPress,
 }: {
@@ -44,6 +46,7 @@ export function MainNavigation({
   active?: string;
   bottomInset?: number;
   preparationLocked?: boolean;
+  navigationPending?: boolean;
   onSelect: (id: string) => void;
   onLockedPress?: () => void;
 }) {
@@ -57,6 +60,7 @@ export function MainNavigation({
           <Pressable
             key={item.id}
             role="tab"
+            disabled={navigationPending && item.id !== 'home'}
             aria-selected={focused}
             accessibilityLabel={locked ? `${item.label}, 첫 과외를 만들면 열려요` : item.label}
             onPress={() => (locked ? onLockedPress?.() : onSelect(item.id))}
@@ -87,6 +91,7 @@ export function MainTabBar({
   navigateToTab,
   insets,
 }: BottomTabBarProps) {
+  const { state: preparation } = usePreparation();
   return (
     <MainNavigation
       items={state.routes.map((route) => ({
@@ -95,6 +100,8 @@ export function MainTabBar({
       }))}
       active={state.routes[state.index].name}
       bottomInset={insets.bottom}
+      preparationLocked={preparation.status === 'ready' && preparation.data.tabsLocked}
+      navigationPending={preparation.status !== 'ready'}
       onSelect={(name) => {
         const route = state.routes.find((item) => item.name === name);
         if (!route) return;

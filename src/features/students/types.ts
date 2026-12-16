@@ -1,5 +1,5 @@
 /** 구독 입금을 확인하는 동안 저장해 둔 과외. pending: 확인 중, approved: 승인, rejected: 반려 */
-export type DraftStatus = 'pending' | 'approved' | 'rejected';
+export type DraftStatus = 'pending' | 'approved' | 'rejected' | 'paymentRequired';
 
 export type StudentDraft = {
   id: string;
@@ -22,7 +22,7 @@ export type Student = {
   parentAccepted: boolean;
 };
 
-export type StudentsData = { drafts: StudentDraft[]; students: Student[] };
+export type StudentsData = { drafts: StudentDraft[]; students: Student[]; draftError?: string };
 
 export type StudentsState =
   | { status: 'loading' }

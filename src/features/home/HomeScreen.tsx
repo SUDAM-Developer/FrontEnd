@@ -19,6 +19,13 @@ type Props = {
   loading?: boolean;
   firstTutoring?: boolean;
   preparation?: PreparationState;
+  preparationVisible?: boolean;
+  onHidePreparation?: () => void;
+  hidingPreparation?: boolean;
+  preparationError?: string;
+  scheduleError?: string;
+  taskError?: string;
+  onRetryData?: () => void;
   onPreparationStep: (step: PreparationStep) => void;
   onStudents: () => void;
   onProfile: () => void;
@@ -31,6 +38,13 @@ export function HomeScreen({
   loading = false,
   firstTutoring = false,
   preparation,
+  preparationVisible = firstTutoring,
+  onHidePreparation,
+  hidingPreparation,
+  preparationError,
+  scheduleError,
+  taskError,
+  onRetryData,
   onPreparationStep,
   onStudents,
   onProfile,
@@ -89,9 +103,23 @@ export function HomeScreen({
               </Pressable>
             </View>
           )}
-          {firstTutoring ? (
-            <FirstTutoring onStep={onPreparationStep} preparation={preparation} />
-          ) : (
+          {preparationVisible && (
+            <FirstTutoring
+              onStep={onPreparationStep}
+              preparation={preparation}
+              showIntro={firstTutoring}
+              onHide={onHidePreparation}
+              hiding={hidingPreparation}
+              errorMessage={preparationError}
+            />
+          )}
+          {firstTutoring && !preparationVisible && (
+            <View style={s.section}>
+              <Text style={s.sectionTitle}>첫 과외를 준비하고 있어요</Text>
+              <ActionButton label="과외 만들기" onPress={() => onPreparationStep('tutoring')} />
+            </View>
+          )}
+          {!firstTutoring && (
             <View style={s.section}>
               <View style={s.sectionHeader}>
                 <Text style={s.sectionTitle}>{data.dateLabel}</Text>
@@ -123,7 +151,12 @@ export function HomeScreen({
                         key={lesson.id}
                         style={[s.lesson, { width: cardWidth, marginRight: 16 }]}
                       >
-                        <Text style={s.session}>오늘 {lesson.sessionNumber}회차</Text>
+                        <Text style={s.session}>
+                          {lesson.sessionNumber === null
+                            ? '회차 확인 필요'
+                            : `오늘 ${lesson.sessionNumber}회차`}
+                          {lesson.statusLabel ? ` · ${lesson.statusLabel}` : ''}
+                        </Text>
                         <View style={s.lessonRow}>
                           <View style={s.lessonInfo}>
                             <View style={s.studentRow}>
@@ -131,9 +164,17 @@ export function HomeScreen({
                               <Text style={s.description}>{lesson.description}</Text>
                             </View>
                             <Text style={s.schedule}>{lesson.schedule}</Text>
+                            {lesson.timeLabel && (
+                              <Text style={s.description}>{lesson.timeLabel}</Text>
+                            )}
                           </View>
                           <ActionButton
-                            label="기록하기"
+                            label={
+                              lesson.recordable === false && lesson.statusLabel
+                                ? lesson.statusLabel
+                                : '기록하기'
+                            }
+                            disabled={lesson.recordable === false}
                             size="S"
                             onPress={() => onRecord(lesson)}
                           />
@@ -150,9 +191,8 @@ export function HomeScreen({
                           ))}
                         </View>
                         <Text style={s.progressText}>
-                          오늘 기록하면 정산{' '}
-                          {Math.min(lesson.completedCount + 1, lesson.totalCount)}/
-                          {lesson.totalCount}회차가 돼요
+                          {lesson.progressNote ??
+                            `오늘 기록하면 정산 ${Math.min(lesson.completedCount + 1, lesson.totalCount)}/${lesson.totalCount}회차가 돼요`}
                         </Text>
                       </View>
                     ))}
@@ -163,8 +203,12 @@ export function HomeScreen({
                 <View style={[s.tasks, { padding: 20, gap: 8 }]}>
                   <Text style={s.taskLabel}>수업 일정은 아직 확인할 수 없어요</Text>
                   <Text style={s.description}>
-                    학생·일정 연결을 준비 중이에요. 등록된 수업이 없다는 뜻은 아니에요.
+                    {scheduleError ??
+                      '일정을 불러오지 못했어요. 등록된 수업이 없다는 뜻은 아니에요.'}
                   </Text>
+                  {onRetryData && (
+                    <ActionButton label="오늘 수업 다시 불러오기" onPress={onRetryData} />
+                  )}
                 </View>
               )}
               {data.scheduleAvailable !== false && data.lessons.length === 0 && (
@@ -208,7 +252,7 @@ export function HomeScreen({
                 ]}
               >
                 <Text style={s.sectionTitle}>할 일</Text>
-                <Text style={s.sectionCount}>{todoCount}</Text>
+                <Text style={s.sectionCount}>{todoCount ?? '-'}</Text>
               </View>
               <View style={[s.tasks, data.lessons.length === 0 && s.emptyTasks]}>
                 {data.tasks.map((task, index) => (
@@ -231,6 +275,16 @@ export function HomeScreen({
                   </Pressable>
                 ))}
               </View>
+              {taskError && (
+                <View style={s.tasks}>
+                  <Text role="alert" style={s.description}>
+                    {taskError}
+                  </Text>
+                  {onRetryData && (
+                    <ActionButton label="할 일 다시 불러오기" onPress={onRetryData} />
+                  )}
+                </View>
+              )}
             </View>
           )}
         </ScrollView>

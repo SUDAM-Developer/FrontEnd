@@ -1,0 +1,263 @@
+import { useCallback, useState } from 'react';
+import { Redirect, useRouter } from 'expo-router';
+import {
+  getIntroduction,
+  saveIntroduction,
+  editIntroduction,
+  changeIntroductionLength,
+  markIntroductionCopied,
+} from '@/apis/introduction';
+import { getCheckout } from '@/apis/payments';
+import { useApiResource, apiMessage } from '@/hooks/useApiResource';
+import { ApiState } from '@/components/ApiState';
+import { useSubmission } from '@/features/session-record/useSubmission';
+import { copyText } from '@/utils/copyText';
+import { IntroductionInputScreen } from './IntroductionInputScreen';
+import { IntroductionDiagnosisScreen } from './IntroductionDiagnosisScreen';
+import { DraftScreen } from './DraftScreen';
+import { IntroNotice } from './IntroNotice';
+import { introInputBody, restoreIntroInput, diagnosisView, introSummary } from './apiModel';
+import type { IntroResponse, IntroKey } from './apiModel';
+import type { IntroductionDraft, DraftSectionKey } from './draft';
+import { usePendingRefresh } from './usePendingRefresh';
+export function IntroductionEntry() {
+  const { state, retry } = useApiResource(getIntroduction);
+  if (state.status !== 'ready')
+    return (
+      <ApiState
+        message={state.status === 'error' ? state.message : undefined}
+        onRetry={state.status === 'error' ? retry : undefined}
+      />
+    );
+  return (
+    <Redirect
+      href={
+        state.data.status === 'UNLOCKED'
+          ? '/introduction/full'
+          : state.data.status === 'NONE'
+            ? '/introduction/input'
+            : '/introduction/diagnosis'
+      }
+    />
+  );
+}
+export function IntroductionInputLive() {
+  const router = useRouter();
+  const { state, retry } = useApiResource(getIntroduction);
+  const submit = useSubmission();
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  usePendingRefresh(state.status === 'ready' && state.data.aiStatus === 'PENDING', retry);
+  if (state.status !== 'ready')
+    return (
+      <ApiState
+        message={state.status === 'error' ? state.message : undefined}
+        onRetry={state.status === 'error' ? retry : undefined}
+      />
+    );
+  const data = state.data;
+  if (data.aiStatus === 'PENDING')
+    return (
+      <IntroNotice
+        message="소개서를 준비하고 있어요. 완료 후 입력을 수정할 수 있습니다."
+        onRetry={retry}
+        onHome={() => router.replace('/home')}
+      />
+    );
+  return (
+    <IntroductionInputScreen
+      apiMode
+      initialInput={restoreIntroInput(data.inputs)}
+      referenceCount={data.referenceCount === null ? null : String(data.referenceCount)}
+      submitting={submit.pending}
+      errorMessage={error}
+      savedMessage={
+        saved
+          ? '입력 내용을 저장했어요. 진단 생성은 아직 연결되지 않았으며, 기존 진단 결과는 바뀌지 않습니다.'
+          : undefined
+      }
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+      onSubmit={(input) =>
+        void submit.run(
+          async (signal) => {
+            setError('');
+            try {
+              return await saveIntroduction(introInputBody(input), signal);
+            } catch (e) {
+              if (!signal.aborted) setError(apiMessage(e));
+              throw e;
+            }
+          },
+          () => setSaved(true),
+        )
+      }
+    />
+  );
+}
+export function IntroductionDiagnosisLive() {
+  const router = useRouter();
+  const { state, retry } = useApiResource(
+    useCallback(async (signal: AbortSignal) => {
+      const [intro, checkout] = await Promise.all([
+        getIntroduction(signal),
+        getCheckout('BUNDLE', signal),
+      ]);
+      return { intro, checkout };
+    }, []),
+  );
+  usePendingRefresh(state.status === 'ready' && state.data.intro.aiStatus === 'PENDING', retry);
+  if (state.status !== 'ready')
+    return (
+      <IntroductionDiagnosisScreen
+        resource={
+          state.status === 'error'
+            ? { status: 'error', message: state.message }
+            : { status: 'loading' }
+        }
+        onBack={() => router.replace('/home')}
+        onLater={() => router.replace('/home')}
+        onRetry={retry}
+        onPurchase={() => {}}
+        onPaymentStatus={() => {}}
+      />
+    );
+  const { intro, checkout } = state.data;
+  if (intro.status === 'UNLOCKED') return <Redirect href="/introduction/full" />;
+  if (intro.sections.length === 0)
+    return (
+      <IntroNotice
+        message={
+          intro.aiStatus === 'PENDING'
+            ? '소개서 내용을 준비하고 있어요.'
+            : intro.aiStatus === 'FAILED'
+              ? '소개서 생성 결과를 확인하지 못했어요. 입력 정보는 유지됩니다.'
+              : '저장된 진단 결과가 아직 없어요. 입력 저장은 가능하지만 진단 생성은 연결 준비 중입니다.'
+        }
+        onRetry={retry}
+        onInput={() => router.push('/introduction/input')}
+        onHome={() => router.replace('/home')}
+      />
+    );
+  return (
+    <IntroductionDiagnosisScreen
+      resource={{ status: 'ready', data: diagnosisView(intro, checkout.amount) }}
+      paymentStatus={checkout.pendingRequestId ? 'pending' : 'unpaid'}
+      description={`소개서 ${intro.sections.length}칸의 구성과 저장된 내용을 확인해 주세요. 잠긴 본문은 결제 승인 후 확인할 수 있어요.`}
+      notice={
+        intro.aiStatus === 'PENDING'
+          ? '새 소개서를 준비하고 있어요. 현재 저장된 내용을 표시합니다.'
+          : intro.aiStatus === 'FAILED'
+            ? '새 생성 결과를 확인하지 못했어요. 현재 저장된 내용을 표시합니다.'
+            : undefined
+      }
+      onEditInput={() => router.push('/introduction/input')}
+      onBack={() => router.replace('/home')}
+      onLater={() => router.replace('/home')}
+      onRetry={retry}
+      onPurchase={() => router.push('/payment?product=BUNDLE')}
+      onPaymentStatus={() =>
+        checkout.pendingRequestId
+          ? router.push(`/payment/status/${checkout.pendingRequestId}`)
+          : retry()
+      }
+    />
+  );
+}
+const keys: Record<IntroKey, DraftSectionKey> = {
+  HEADLINE: 'headline',
+  ABOUT: 'about',
+  STYLE: 'method',
+  FIT: 'fit',
+  CURRICULUM: 'curriculum',
+  CARE: 'management',
+  PROOF: 'achievement',
+  GUIDE: 'guide',
+};
+function fullDraft(v: IntroResponse): IntroductionDraft {
+  return Object.fromEntries(
+    Object.entries(keys).map(([key, id]) => [
+      id,
+      v.sections.find((s) => s.sectionKey === key)?.body ?? '',
+    ]),
+  ) as IntroductionDraft;
+}
+export function IntroductionFullLive() {
+  const { state, retry } = useApiResource(getIntroduction);
+  const router = useRouter();
+  const [latest, setLatest] = useState<{ source: IntroResponse; data: IntroResponse } | null>(null);
+  usePendingRefresh(state.status === 'ready' && state.data.aiStatus === 'PENDING', retry);
+  if (state.status !== 'ready')
+    return (
+      <ApiState
+        message={state.status === 'error' ? state.message : undefined}
+        onRetry={state.status === 'error' ? retry : undefined}
+      />
+    );
+  const source = state.data;
+  const intro = latest?.source === source ? latest.data : source;
+  if (intro.status !== 'UNLOCKED') return <Redirect href="/introduction" />;
+  if (
+    !intro.sections.length ||
+    intro.sections.some((s) => s.isLocked) ||
+    intro.aiStatus === 'PENDING'
+  )
+    return (
+      <IntroNotice
+        message={
+          intro.aiStatus === 'PENDING'
+            ? '소개서 내용을 준비하고 있어요.'
+            : '승인된 소개서 내용이 아직 준비되지 않았어요. 임의의 초안을 표시하지 않습니다.'
+        }
+        onRetry={retry}
+        onInput={() => router.push('/introduction/input')}
+        onHome={() => router.replace('/home')}
+      />
+    );
+  return (
+    <DraftScreen
+      initialDraft={fullDraft(intro)}
+      summary={introSummary(intro)}
+      initialMode={intro.lengthMode === 'SHORT' ? 'short' : 'normal'}
+      typicalLength={intro.typicalLength}
+      totalLength={intro.totalLength}
+      sectionDefinitions={intro.sections.map((s) => ({
+        key: keys[s.sectionKey],
+        label: s.title,
+        short: s.core,
+        aiDraft: s.isAiDraft,
+      }))}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+      onEditInput={() => router.push('/introduction/input')}
+      onSaveSection={async (key, body, signal) => {
+        const code = (Object.keys(keys) as IntroKey[]).find((k) => keys[k] === key)!;
+        const next = await editIntroduction(code, body, signal);
+        const section = next.sections.find((s) => s.sectionKey === code);
+        if (
+          next.status !== 'UNLOCKED' ||
+          !section ||
+          section.isLocked ||
+          typeof section.body !== 'string'
+        )
+          throw new Error('저장된 내용을 확인할 수 없어요.');
+        setLatest({ source, data: next });
+        return { body: section.body, isAiDraft: section.isAiDraft };
+      }}
+      onModeChange={async (mode, signal) => {
+        const next = await changeIntroductionLength(mode === 'short' ? 'SHORT' : 'NORMAL', signal);
+        if (next.status !== 'UNLOCKED' || !next.lengthMode)
+          throw new Error('저장된 길이 모드를 확인할 수 없어요.');
+        setLatest({ source, data: next });
+        return next.lengthMode === 'SHORT' ? 'short' : 'normal';
+      }}
+      onCopy={async (text, signal) => {
+        await copyText(text);
+        try {
+          const next = await markIntroductionCopied(signal);
+          setLatest({ source, data: next });
+        } catch {
+          throw new Error('글은 복사했지만 복사 기록은 저장하지 못했어요.');
+        }
+      }}
+    />
+  );
+}

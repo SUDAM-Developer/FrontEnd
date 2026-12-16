@@ -9,12 +9,22 @@ export function SubscriptionSheet({
   onClose,
   onRequest,
   onRequested,
+  notice,
+  errorMessage,
+  requestLabel,
+  onReload,
+  onViewPayment,
 }: {
   offer: SubscriptionOffer;
   onClose: () => void;
   /** 호출부에서 입력한 과외 정보 저장과 입금 확인 요청을 처리합니다. */
   onRequest?: (signal: AbortSignal) => Promise<void>;
   onRequested: () => void;
+  notice?: string;
+  errorMessage?: string;
+  requestLabel?: string;
+  onReload?: () => void;
+  onViewPayment?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const submit = useSubmission();
@@ -64,6 +74,7 @@ export function SubscriptionSheet({
                 </Text>
               </View>
             </View>
+            {notice && <Text style={s.noticeText}>{notice}</Text>}
             <View style={s.notice}>
               <Text style={s.noticeText}>
                 [입금했어요]를 누르면 입력한 과외 정보는 저장되고, 수담이 입금을 확인하면 이어서
@@ -74,19 +85,36 @@ export function SubscriptionSheet({
           <View style={[s.footer, { paddingBottom: Math.max(24, insets.bottom) }]}>
             {submit.error && (
               <Text role="alert" style={s.error}>
-                입금 확인을 요청하지 못했어요. 입력한 과외 정보는 유지했으니 다시 시도해 주세요.
+                {errorMessage ??
+                  '입금 확인을 요청하지 못했어요. 입력한 과외 정보는 유지했으니 다시 시도해 주세요.'}
               </Text>
             )}
-            {!onRequest && (
+            {!onRequest && !onViewPayment && (
               <Text style={s.error}>과외 정보 저장·입금 확인 요청 연결을 준비 중이에요.</Text>
             )}
             <ActionButton
-              label="입금했어요"
+              label={requestLabel ?? '입금했어요'}
               fullWidth
               disabled={!onRequest}
               loading={submit.pending}
               onPress={request}
             />
+            {onViewPayment && (
+              <ActionButton
+                label="기존 입금 상태 보기"
+                variant="secondary"
+                disabled={submit.pending}
+                onPress={onViewPayment}
+              />
+            )}
+            {onReload && (
+              <ActionButton
+                label="구독 안내 다시 불러오기"
+                variant="secondary"
+                disabled={submit.pending}
+                onPress={onReload}
+              />
+            )}
             <ActionButton
               label="다음에 할게요"
               fullWidth

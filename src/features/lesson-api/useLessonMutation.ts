@@ -9,7 +9,10 @@ export function useLessonMutation(key = '') {
   const [message, setMessage] = useState(initial ? warning : '');
   const [blocked, setBlocked] = useState(initial);
   const uncertain = useRef(initial);
-  async function run<T>(action: () => Promise<T>): Promise<T> {
+  async function run<T>(
+    action: () => Promise<T>,
+    safeError?: (error: unknown) => boolean,
+  ): Promise<T> {
     if (uncertain.current)
       throw new Error('다시 제출하지 말고 담당자에게 저장 여부를 확인해 주세요.');
     const owner = sessionRevision();
@@ -19,16 +22,17 @@ export function useLessonMutation(key = '') {
     } catch (error) {
       if (owner !== sessionRevision()) throw error;
       const safe =
-        error instanceof ApiError &&
-        error.status >= 400 &&
-        error.status < 500 &&
-        ![408, 409, 429].includes(error.status);
+        safeError?.(error) === true ||
+        (error instanceof ApiError &&
+          error.status >= 400 &&
+          error.status < 500 &&
+          ![408, 409, 429].includes(error.status));
       if (!safe) {
         uncertain.current = true;
         if (key) markUncertain(key);
         setBlocked(true);
       }
-      setMessage(safe ? error.message : warning);
+      setMessage(safe && error instanceof Error ? error.message : warning);
       throw error;
     }
   }

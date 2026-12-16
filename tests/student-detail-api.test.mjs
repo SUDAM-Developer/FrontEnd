@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import ts from 'typescript';
+import {
+  parseDetail,
+  parseSettings,
+  tuitionValue,
+  positiveId,
+  endSummary,
+} from '../src/features/student-detail/model.ts';
+const detail = () => ({
+  tutoringId: 7,
+  status: 'ACTIVE',
+  endedAt: null,
+  student: { name: '실제학생', gradeLabel: '중2', subjectName: '수학' },
+  cycle: { cycleNo: 2, recognizedCount: 3, settlementSessionCount: 8 },
+  currentPolicy: {
+    settlementSessionCount: 8,
+    paymentTiming: 'POSTPAID',
+    tuitionFee: 400000,
+    unitPrice: 50000,
+    sameDayCancelRecognized: false,
+    account: { bankName: '우리', accountNumber: '1002-123-456789', accountHolder: '최수민' },
+  },
+  scheduledPolicy: null,
+  policyHistory: [],
+  textbooks: [],
+  curriculum: null,
+  settings: {
+    parentUpdateFrequency: 'EVERY_SESSION',
+    homeworkNotifyEnabled: false,
+    unpaidReminderEnabled: true,
+  },
+  receivers: [],
+  schedules: [],
+  upcoming: null,
+  endPreview: {
+    recognizedCount: 3,
+    settlementSessionCount: 8,
+    unitPrice: 50000,
+    paymentTiming: 'POSTPAID',
+    finalAmount: 150000,
+    refundableAmount: 0,
+    prepaidPaid: false,
+  },
+});
+test('학생 상세의 ID·정산·공유 설정을 검증하고 빈 교재와 null 커리큘럼을 그대로 유지한다', () => {
+  const v = detail();
+  assert.equal(parseDetail(v, '7'), v);
+  assert.equal(v.curriculum, null);
+  assert.deepEqual(v.textbooks, []);
+  assert.throws(() => parseDetail(v, '8'));
+  assert.throws(() => positiveId('0'));
+  assert.throws(() => positiveId('7/records'));
+  assert.throws(() => parseSettings({ ...v.settings, parentUpdateFrequency: 'UNKNOWN' }));
+  assert.throws(() => parseDetail({ ...v, cycle: { ...v.cycle, recognizedCount: null } }, '7'));
+  assert.throws(() =>
+    parseDetail({ ...v, schedules: [{ dayOfWeek: 8, startTime: '18:00', endTime: '19:00' }] }, '7'),
+  );
+});
+test('수업료는 서버 범위 안의 정수만 허용하고 종료 안내는 서버 금액을 사용한다', () => {
+  assert.equal(tuitionValue('10000'), 10000);
+  assert.equal(tuitionValue('10000000'), 10000000);
+  for (const v of ['9999', '10000001', '1e5', '10,000', '10000.5', ''])
+    assert.throws(() => tuitionValue(v));
+  assert.match(endSummary(detail().endPreview), /150,000원/);
+  assert.match(
+    endSummary({
+      ...detail().endPreview,
+      paymentTiming: 'PREPAID',
+      prepaidPaid: true,
+      refundableAmount: 230000,
+    }),
+    /230,000원/,
+  );
+});
+const url = (s) =>
+  `data:text/javascript;base64,${Buffer.from(ts.transpileModule(s, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')}`;
+const model = url(
+  await readFile(new URL('../src/features/student-detail/model.ts', import.meta.url), 'utf8'),
+);
+const client = url('export const request=(p,o)=>globalThis.__studentRequest(p,o);');
+let source = await readFile(new URL('../src/apis/studentDetail.ts', import.meta.url), 'utf8');
+source = source
+  .replace("'./client'", JSON.stringify(client))
+  .replaceAll("'@/features/student-detail/model'", JSON.stringify(model));
+const api = await import(url(source));
+test('상세 조회·설정·다음 사이클 수업료·종료를 정확한 경로와 본문으로 전송한다', async () => {
+  const calls = [];
+  const signal = new AbortController().signal;
+  globalThis.__studentRequest = async (p, o) => {
+    calls.push({ p, o });
+    if (p.endsWith('/settings')) return detail().settings;
+    if (p.endsWith('/policies')) return { policyId: 19, tuitionFee: 600000, effectiveCycleNo: 3 };
+    if (p.endsWith('/end'))
+      return {
+        tutoringId: 7,
+        status: 'ENDED',
+        endedAt: '2026-12-15T12:00:00',
+        linkExpiresAt: null,
+      };
+    return detail();
+  };
+  await api.getStudentDetail('7', signal);
+  await api.saveSharingSettings(
+    '7',
+    { ...detail().settings, presetType: 'THOROUGH', anyField: true },
+    signal,
+  );
+  await api.changeTuition('7', '600000', signal);
+  await api.endTutoring('7', true, signal);
+  assert.deepEqual(
+    calls.map((c) => c.p),
+    [
+      '/api/v1/tutorings/7',
+      '/api/v1/tutorings/7/settings',
+      '/api/v1/tutorings/7/policies',
+      '/api/v1/tutorings/7/end',
+    ],
+  );
+  assert.deepEqual(calls[1].o.body, detail().settings);
+  assert.deepEqual(calls[2].o.body, { tuitionFee: 600000 });
+  assert.deepEqual(calls[3].o.body, { createFinalReport: true });
+  assert.ok(calls.every((c) => c.o.signal === signal));
+});

@@ -1,3 +1,6 @@
+import { getCurrentTutoringDraft } from '@/apis/tutoringDrafts';
+import { gradeName, subjectNames } from '@/features/tutoring/savedDraftModel';
+import { apiMessage } from '@/hooks/useApiResource';
 import { getTutorings } from '@/apis/tutorings';
 import type { ApiTutoringItem } from '@/apis/models';
 import type { StudentsData } from './types';
@@ -16,11 +19,40 @@ export function scheduleLines(schedules: ApiTutoringItem['schedules']) {
 }
 
 export async function loadStudents(signal: AbortSignal): Promise<StudentsData> {
-  const result = await getTutorings(signal);
+  const [active, saved] = await Promise.allSettled([
+    getTutorings(signal),
+    getCurrentTutoringDraft(signal),
+  ]);
+  if (active.status === 'rejected') throw active.reason;
+  const result = active.value;
+  const draft = saved.status === 'fulfilled' ? saved.value : null;
   if (!Array.isArray(result.items)) throw new Error('학생 목록 응답 형식을 확인할 수 없어요.');
   return {
-    // TODO: 저장해 둔 과외(승인 대기·승인 완료) 조회 API가 나오면 연결합니다.
-    drafts: [],
+    draftError: saved.status === 'rejected' ? apiMessage(saved.reason) : undefined,
+    drafts: draft
+      ? [
+          {
+            id: String(draft.draftId),
+            studentName: draft.studentName,
+            description: [
+              gradeName(draft.payload.student.gradeLevel, draft.payload.student.gradeOther),
+              draft.payload.student.subjects
+                .map((v) =>
+                  v === 'OTHER' ? (draft.payload.student.subjectOther ?? '기타') : subjectNames[v],
+                )
+                .join(' · '),
+            ].join(' · '),
+            status: (
+              {
+                PENDING: 'pending',
+                APPROVED: 'approved',
+                REJECTED: 'rejected',
+                PAYMENT_REQUIRED: 'paymentRequired',
+              } as const
+            )[draft.status],
+          },
+        ]
+      : [],
     students: result.items.map((item) => ({
       id: String(item.tutoringId),
       name: item.studentName,

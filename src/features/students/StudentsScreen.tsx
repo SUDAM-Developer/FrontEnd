@@ -16,6 +16,9 @@ type Props = {
   state: StudentsState;
   onRetry?: () => void;
   grouping?: StudentGrouping;
+  onInvite?: (id: string) => void;
+  onOpenStudent?: (id: string) => void;
+  onContinueDraft?: (id: string) => void;
 };
 
 function Section({
@@ -49,7 +52,19 @@ function draftSections(drafts: StudentDraft[], grouping: StudentGrouping) {
   ].filter((section) => section.drafts.length > 0);
 }
 
-function StudentList({ data, grouping }: { data: StudentsData; grouping: StudentGrouping }) {
+function StudentList({
+  data,
+  grouping,
+  onInvite,
+  onOpenStudent,
+  onContinueDraft,
+}: {
+  data: StudentsData;
+  grouping: StudentGrouping;
+  onInvite?: (id: string) => void;
+  onOpenStudent?: (id: string) => void;
+  onContinueDraft?: (id: string) => void;
+}) {
   const { drafts, students } = data;
   const hasDrafts = drafts.length > 0;
   // 저장해 둔 과외가 없으면 나눌 대상이 없으므로 "수업 중"으로 표시합니다. (Figma 2101:29406)
@@ -65,7 +80,9 @@ function StudentList({ data, grouping }: { data: StudentsData; grouping: Student
                 <DraftCard
                   key={draft.id}
                   draft={draft}
-                  onContinue={() => router.push('/tutoring/invite')}
+                  onContinue={() =>
+                    onContinueDraft ? onContinueDraft(draft.id) : router.push('/tutoring/invite')
+                  }
                 />
               ))}
             </Section>
@@ -77,7 +94,12 @@ function StudentList({ data, grouping }: { data: StudentsData; grouping: Student
         <View style={s.area}>
           <Section title={studentsTitle} grouping={grouping}>
             {students.map((student) => (
-              <StudentCard key={student.id} student={student} />
+              <StudentCard
+                key={student.id}
+                student={student}
+                onInvite={onInvite ? () => onInvite(student.id) : undefined}
+                onOpen={onOpenStudent ? () => onOpenStudent(student.id) : undefined}
+              />
             ))}
           </Section>
         </View>
@@ -87,10 +109,19 @@ function StudentList({ data, grouping }: { data: StudentsData; grouping: Student
 }
 
 /** T-16 학생 목록 */
-export function StudentsScreen({ state, onRetry, grouping = 'origin' }: Props) {
+export function StudentsScreen({
+  state,
+  onRetry,
+  onInvite,
+  onOpenStudent,
+  onContinueDraft,
+  grouping = 'origin',
+}: Props) {
   const [startOpen, setStartOpen] = useState(false);
   const empty =
-    state.status === 'ready' && state.data.drafts.length + state.data.students.length === 0;
+    state.status === 'ready' &&
+    !state.data.draftError &&
+    state.data.drafts.length + state.data.students.length === 0;
   return (
     <SafeAreaView edges={['top']} style={s.safe}>
       <View style={s.phone}>
@@ -139,7 +170,25 @@ export function StudentsScreen({ state, onRetry, grouping = 'origin' }: Props) {
               <Text style={s.emptyText}>과외를 만들면 학생이 표시돼요.</Text>
             </View>
           ) : (
-            <StudentList data={state.data} grouping={grouping} />
+            <>
+              {state.data.draftError && (
+                <View style={s.area}>
+                  <Text role="alert" style={s.errorText}>
+                    저장해 둔 과외를 확인하지 못했어요. {state.data.draftError}
+                  </Text>
+                  {onRetry && (
+                    <ActionButton label="저장본 다시 조회" variant="secondary" onPress={onRetry} />
+                  )}
+                </View>
+              )}
+              <StudentList
+                data={state.data}
+                grouping={grouping}
+                onInvite={onInvite}
+                onOpenStudent={onOpenStudent}
+                onContinueDraft={onContinueDraft}
+              />
+            </>
           )}
         </ScrollView>
       </View>

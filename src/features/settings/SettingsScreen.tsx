@@ -15,8 +15,20 @@ import { SettingsRow, SettingsSection } from './SettingsRow';
 import type { PendingPayment, SettingsView } from './types';
 import { WithdrawalSheet } from './WithdrawalSheet';
 
-const introductionAction = { none: '만들기', open: '다시 보기', unknown: '보기' };
-const introductionLabel = { none: '없음', open: '열림', unknown: '-' };
+const introductionAction = {
+  none: '만들기',
+  diagnosed: '진단 보기',
+  pending: '진단 보기',
+  open: '다시 보기',
+  unknown: '보기',
+};
+const introductionLabel = {
+  none: '없음',
+  diagnosed: '진단 완료',
+  pending: '입금 확인 중',
+  open: '열림',
+  unknown: '-',
+};
 
 type SettingsScreenProps = {
   data: SettingsView;
@@ -26,6 +38,11 @@ type SettingsScreenProps = {
   onLogout: () => Promise<void>;
   onDelete: () => Promise<void>;
   onOpenSentRecords: () => void;
+  onOpenIntroduction?: () => void;
+  onOpenPaymentHistory?: () => void;
+  onPurchaseCurriculum?: () => void;
+  onExtendCurriculum?: () => void;
+  onOpenSubscription?: () => void;
   /** 알림 등록이 연결되기 전에는 전달하지 않습니다. 없으면 시트가 준비 중 안내를 표시합니다. */
   onAllowNotification?: () => void;
   /** 알림 해제가 연결되기 전에는 전달하지 않습니다. */
@@ -49,6 +66,11 @@ export function SettingsScreen({
   onLogout,
   onDelete,
   onOpenSentRecords,
+  onOpenIntroduction,
+  onOpenPaymentHistory,
+  onPurchaseCurriculum,
+  onExtendCurriculum,
+  onOpenSubscription,
   onAllowNotification,
   onTurnOffNotification,
   toast,
@@ -101,7 +123,7 @@ export function SettingsScreen({
               label="내 과외 소개서"
               value={introductionAction[data.introduction]}
               valueTone="neutral"
-              onPress={() => notReady('내 과외 소개서')}
+              onPress={onOpenIntroduction ?? (() => notReady('내 과외 소개서'))}
             />
           </SettingsSection>
 
@@ -115,17 +137,24 @@ export function SettingsScreen({
               label="커리큘럼 이용권"
               value={data.curriculum.label}
               valueTone={data.curriculum.active ? 'brand' : 'weak'}
+              onPress={onPurchaseCurriculum}
             />
             {data.canExtendCurriculum && (
               <SettingsRow
                 label="학생 문의가 아직 없다면"
                 value={extendLabel}
                 valueTone="brand"
-                onPress={() => notReady('이용권 1개월 연장')}
+                onPress={onExtendCurriculum ?? (() => notReady('이용권 1개월 연장'))}
               />
             )}
-            <SettingsRow label="구독" value={data.subscriptionLabel} />
-            {data.depositLabel && <SettingsRow label="입금 내역" value={data.depositLabel} />}
+            <SettingsRow label="구독" value={data.subscriptionLabel} onPress={onOpenSubscription} />
+            {(data.depositLabel || onOpenPaymentHistory) && (
+              <SettingsRow
+                label="입금 내역"
+                value={data.depositLabel ?? '보기'}
+                onPress={onOpenPaymentHistory}
+              />
+            )}
           </SettingsSection>
 
           <SettingsSection title="알림">

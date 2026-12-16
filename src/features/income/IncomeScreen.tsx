@@ -1,3 +1,4 @@
+import { apiMessage } from '@/hooks/useApiResource';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,12 +16,14 @@ type Props = {
   onConfirmPayment?: (id: string, amount?: number) => Promise<IncomeInvoice>;
   onResend?: (id: string, participantId: number, message: string) => Promise<void>;
   initialFilter?: IncomeFilter;
+  onShareInvoice?: (invoice: IncomeInvoice) => Promise<void>;
 };
 export function IncomeScreen({
   state,
   onRetry,
   onConfirmPayment,
   onResend,
+  onShareInvoice,
   initialFilter = 'all',
 }: Props) {
   const [filter, setFilter] = useState<IncomeFilter>(initialFilter);
@@ -165,6 +168,14 @@ export function IncomeScreen({
                             <InvoiceCard
                               key={invoice.id}
                               invoice={invoice}
+                              onShare={
+                                onShareInvoice
+                                  ? () =>
+                                      void onShareInvoice(invoice)
+                                        .then(() => setToast('교육비 안내 발송 확인을 저장했어요.'))
+                                        .catch((error) => setToast(apiMessage(error)))
+                                  : undefined
+                              }
                               onConfirm={() => setSelected(invoice)}
                             />
                           ))}
