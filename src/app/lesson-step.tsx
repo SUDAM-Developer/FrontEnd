@@ -20,7 +20,10 @@ export default function Screen() {
   };
   return (
     <AuthGate>
-      <LessonStepSelectScreen onSave={save} />
+      <LessonStepSelectScreen
+        onSave={save}
+        onBack={() => router.replace('/profile?from=lesson-step')}
+      />
     </AuthGate>
   );
 }

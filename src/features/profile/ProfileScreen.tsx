@@ -33,11 +33,14 @@ type Props = {
   initialProfile?: ProfileValue;
   /** 저장 후 이동할 화면. 개발 미리보기는 로그인 없는 경로를 넘깁니다. */
   nextRoute?: '/lesson-step' | '/dev/lesson-step';
+  /** 넘기면 기본 뒤로 가기(약관) 대신 사용합니다. */
+  onBack?: () => void;
 };
 export default function ProfileScreen({
   onSave,
   initialProfile,
   nextRoute = '/lesson-step',
+  onBack,
 }: Props) {
   const router = useRouter();
   const { name, setName, selected, setSelected, setProfile } = useOnboarding();
@@ -105,7 +108,8 @@ export default function ProfileScreen({
         subject === '기타' && otherSubject.trim() ? otherSubject.trim() : subject,
       ),
     );
-    if (router.canGoBack()) router.back();
+    if (onBack) onBack();
+    else if (router.canGoBack()) router.back();
     else router.replace('/terms');
   }
 
