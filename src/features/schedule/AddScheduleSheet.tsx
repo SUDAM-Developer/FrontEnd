@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getTutoringRecipients } from '@/apis/tutorings';
 import { apiMessage } from '@/hooks/useApiResource';
 import { UncertainEventError } from '@/apis/events';
 import { validEventDate, eventInput } from './eventModel';
@@ -67,7 +68,35 @@ export function AddScheduleSheet({
   const submission = useSubmission();
   const insets = useSafeAreaInsets();
   const selected = students.find((item) => item.tutoringId === student);
-  const shareable = selected?.hasParentLink === true;
+  const [parentLink, setParentLink] = useState<{
+    tutoringId: number;
+    available?: boolean;
+    error?: string;
+  } | null>(null);
+  const [parentRetry, setParentRetry] = useState(0);
+  const selectedId = selected?.tutoringId;
+  const knownParentLink = selected?.hasParentLink;
+  useEffect(() => {
+    if (selectedId === undefined || knownParentLink !== undefined) return;
+    const controller = new AbortController();
+    getTutoringRecipients(selectedId, controller.signal)
+      .then((recipients) => {
+        if (!controller.signal.aborted)
+          setParentLink({ tutoringId: selectedId, available: recipients.length > 0 });
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted)
+          setParentLink({ tutoringId: selectedId, error: apiMessage(error) });
+      });
+    return () => controller.abort();
+  }, [selectedId, knownParentLink, parentRetry]);
+  const linkState = parentLink?.tutoringId === selectedId ? parentLink : null;
+  const shareable = knownParentLink ?? linkState?.available ?? false;
+  const checkingParent =
+    !!selected &&
+    knownParentLink === undefined &&
+    linkState?.available === undefined &&
+    !linkState?.error;
   const valid =
     category.length > 0 &&
     student !== null &&
@@ -173,10 +202,17 @@ export function AddScheduleSheet({
                       role="button"
                       accessibilityLabel="학생 선택"
                       disabled={submission.pending || students.length === 0}
-                      onPress={() => setChoosingStudent((value) => !value)}
-                      style={[s.select, selected && s.selected]}
+                      accessibilityState={{ expanded: choosingStudent }}
+                      onPress={() => {
+                        if (student === 'none') {
+                          setStudent(null);
+                          setVisible(false);
+                        }
+                        setChoosingStudent((value) => !value);
+                      }}
+                      style={[s.select, (selected || choosingStudent) && s.selected]}
                     >
-                      <Text style={selected ? s.selectedText : s.muted}>
+                      <Text style={selected || choosingStudent ? s.selectedText : s.muted}>
                         {selected?.studentName ?? '학생 선택'}
                       </Text>
                     </Pressable>
@@ -194,15 +230,22 @@ export function AddScheduleSheet({
                       <Text style={student === 'none' ? s.selectedText : s.muted}>학생 없이</Text>
                     </Pressable>
                   </View>
+                  {students.length === 0 && (
+                    <Text style={s.muted}>
+                      선택할 학생이 없어요. 학생 없이 일정을 추가할 수 있어요.
+                    </Text>
+                  )}
                   {choosingStudent && (
                     <View style={s.students}>
                       {students.map((item) => (
                         <Pressable
                           key={item.tutoringId}
                           role="radio"
+                          disabled={submission.pending}
                           accessibilityLabel={`${item.studentName} 선택`}
                           accessibilityState={{ selected: student === item.tutoringId }}
                           onPress={() => {
+                            if (student !== item.tutoringId) setParentLink(null);
                             setStudent(item.tutoringId);
                             setVisible(false);
                             setChoosingStudent(false);
@@ -252,13 +295,30 @@ export function AddScheduleSheet({
                   <Text style={s.hint}>
                     {visible && !shareable
                       ? '학부모 링크를 사용할 수 없어요. 공유를 끄거나 다른 학생을 선택해 주세요.'
-                      : selected && selected.hasParentLink === undefined
-                        ? '학부모 링크 여부를 확인하기 전에는 공유할 수 없어요.'
-                        : visible && shareable
-                          ? '학부모 링크에도 보여요. 회차와 정산에는 영향이 없어요.'
-                          : '선생님만 보는 일정이에요. 회차와 정산에는 영향이 없어요.'}
+                      : checkingParent
+                        ? '학부모 연결 정보를 확인하고 있어요.'
+                        : linkState?.error
+                          ? '학부모 연결 정보를 불러오지 못했어요. 다시 확인해 주세요.'
+                          : selected && !shareable
+                            ? '연결된 학부모가 없어 공유할 수 없어요.'
+                            : !selected
+                              ? '학생을 선택하면 학부모 링크 공유 여부를 설정할 수 있어요.'
+                              : visible && shareable
+                                ? '학부모 링크에도 보여요. 회차와 정산에는 영향이 없어요.'
+                                : '선생님만 보는 일정이에요. 회차와 정산에는 영향이 없어요.'}
                   </Text>
                 </View>
+                {selected && linkState?.error && (
+                  <ActionButton
+                    label="학부모 연결 다시 확인"
+                    variant="secondary"
+                    disabled={submission.pending}
+                    onPress={() => {
+                      setParentLink(null);
+                      setParentRetry((value) => value + 1);
+                    }}
+                  />
+                )}
                 {!onSave && (
                   <Text style={s.muted}>
                     일정 저장 기능을 준비 중이에요. 입력 내용은 아직 저장되지 않아요.
