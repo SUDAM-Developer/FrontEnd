@@ -28,8 +28,17 @@ import {
 } from './profile';
 import type { ProfileValue, SaveProfile } from './profile';
 
-type Props = { onSave?: SaveProfile; initialProfile?: ProfileValue };
-export default function ProfileScreen({ onSave, initialProfile }: Props) {
+type Props = {
+  onSave?: SaveProfile;
+  initialProfile?: ProfileValue;
+  /** 저장 후 이동할 화면. 개발 미리보기는 로그인 없는 경로를 넘깁니다. */
+  nextRoute?: '/lesson-step' | '/dev/lesson-step';
+};
+export default function ProfileScreen({
+  onSave,
+  initialProfile,
+  nextRoute = '/lesson-step',
+}: Props) {
   const router = useRouter();
   const { name, setName, selected, setSelected, setProfile } = useOnboarding();
   const [draftName, setDraftName] = useState(initialProfile?.name ?? name);
@@ -78,7 +87,7 @@ export default function ProfileScreen({ onSave, initialProfile }: Props) {
       setSelected(value.subjects);
       setProfile(value);
       if (router.canDismiss()) router.dismissAll();
-      router.replace('/tutoring/operation');
+      router.replace(nextRoute);
     } catch {
       if (mounted.current && !request.signal.aborted) setFailed(true);
     } finally {
