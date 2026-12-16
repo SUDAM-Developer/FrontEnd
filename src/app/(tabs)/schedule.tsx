@@ -104,7 +104,14 @@ export default function Screen() {
         }}
       />
       {adjusting && (
-        <Modal transparent visible animationType="slide" onRequestClose={() => setAdjusting(null)}>
+        <Modal
+          transparent
+          visible
+          animationType="slide"
+          onRequestClose={() => {
+            if (adjustMode !== 'time') setAdjusting(null);
+          }}
+        >
           <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' }}>
             {adjustMode === 'choose' ? (
               <View style={{ padding: 24, backgroundColor: '#fff', gap: 16 }}>
