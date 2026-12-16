@@ -137,13 +137,11 @@ export default function Screen() {
         }}
         onInstallInfo={() => setInstallOpen(true)}
         onTask={(task) => {
+          // 0건이어도 해당 화면에 들어가 내역을 확인할 수 있습니다.
           if (task.id === 'income') router.push('/income');
           else if (task.id === 'reports') router.push('/reports');
           else if (task.id === 'records') router.push('/schedule');
-          else
-            setNotice(
-              `공유 창을 열었지만 보냈어요 확인이 없는 기록이 ${task.count}건 있어요. 실제 전송 여부는 카카오톡에서 확인해 주세요.`,
-            );
+          else router.push('/settings/sent-records');
         }}
       />
       {installOpen && <InstallSheet onClose={() => setInstallOpen(false)} />}
