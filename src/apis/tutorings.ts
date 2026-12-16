@@ -135,3 +135,13 @@ export async function getTutoringRecipients(id: number, signal?: AbortSignal) {
     ).values(),
   );
 }
+
+/** 학부모나 학생에게 초대를 보낸 과외인지 확인합니다. */
+export async function getTutoringInvited(id: number, signal?: AbortSignal) {
+  const data = await request<{ receivers?: { receiveStatus?: string }[] }>(
+    `/api/v1/tutorings/${id}`,
+    { signal },
+  );
+  const invited = ['INVITE_PENDING', 'GUARDIAN_CONSENT_PENDING', 'APP', 'LINK'];
+  return !!data?.receivers?.some((v) => invited.includes(v?.receiveStatus ?? ''));
+}

@@ -8,8 +8,13 @@ import { LockedContent } from '@/components/LockedContent';
 import { AppGraphic } from '@/components/AppGraphic';
 import { MainNavigation } from '@/features/main/MainTabBar';
 import { HomeScreen } from './HomeScreen';
+import { homePreviewData } from './previewData';
 import type { PreparationState, PreparationStep } from './preparation';
 const states: Record<string, PreparationState> = {
+  done: {
+    introduction: 'not-started',
+    completed: ['introduction', 'student', 'curriculum', 'tutoring'],
+  },
   initial: { introduction: 'not-started', completed: [], activeStep: 'introduction' },
   saved: { introduction: 'saved', completed: ['introduction'], activeStep: 'introduction' },
   pending: { introduction: 'pending', completed: ['introduction'], activeStep: 'introduction' },
@@ -88,8 +93,30 @@ export function PreparationPreview() {
           </ScrollView>
         )}
         <HomeScreen
-          data={{ teacherLabel: '한서윤 선생님 · 영어', dateLabel: '', lessons: [], tasks: [] }}
-          firstTutoring
+          data={
+            key === 'done'
+              ? {
+                  ...homePreviewData,
+                  dateLabel: '9월 10일 목요일',
+                  lessons: [],
+                }
+              : { teacherLabel: '한서윤 선생님 · 영어', dateLabel: '', lessons: [], tasks: [] }
+          }
+          firstTutoring={key !== 'done'}
+          completion={
+            key === 'done'
+              ? {
+                  firstLesson: {
+                    studentName: '윤서아',
+                    description: '고1 영어',
+                    dateLabel: '9월 14일 (월) 18:00',
+                    cycleLabel: '8회차마다 정산',
+                    invited: true,
+                  },
+                }
+              : undefined
+          }
+          onHidePreparation={() => router.replace('/dev/preparation-home?state=initial')}
           preparation={value}
           onPreparationStep={(step) => {
             if (
@@ -116,7 +143,7 @@ export function PreparationPreview() {
           </View>
         )}
         <MainNavigation
-          preparationLocked
+          preparationLocked={key !== 'done'}
           bottomInset={insets.bottom}
           onSelect={() => {}}
           onLockedPress={() => notify('첫 과외를 만들면 열려요 · 홈의 네 단계를 따라가 보세요')}

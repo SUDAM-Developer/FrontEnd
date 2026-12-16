@@ -10,6 +10,8 @@ import type { HomeData, HomeLesson, HomeTask } from './types';
 import { s } from './styles';
 import { HomeLoading } from './HomeLoading';
 import { FirstTutoring } from './FirstTutoring';
+import { PreparationComplete } from './PreparationComplete';
+import type { FirstLesson } from './firstLesson';
 import { knownTaskTotal } from './apiData';
 import type { PreparationStep, PreparationState } from './preparation';
 import { AppGraphic } from '@/components/AppGraphic';
@@ -19,6 +21,8 @@ type Props = {
   loading?: boolean;
   firstTutoring?: boolean;
   preparation?: PreparationState;
+  /** 네 단계를 마친 뒤의 안내. 넘기면 준비 카드 대신 보여 줍니다. */
+  completion?: { firstLesson: FirstLesson | null };
   preparationVisible?: boolean;
   onHidePreparation?: () => void;
   hidingPreparation?: boolean;
@@ -38,6 +42,7 @@ export function HomeScreen({
   loading = false,
   firstTutoring = false,
   preparation,
+  completion,
   preparationVisible = firstTutoring,
   onHidePreparation,
   hidingPreparation,
@@ -103,7 +108,15 @@ export function HomeScreen({
               </Pressable>
             </View>
           )}
-          {preparationVisible && (
+          {completion && onHidePreparation && (
+            <PreparationComplete
+              firstLesson={completion.firstLesson}
+              onHide={onHidePreparation}
+              hiding={hidingPreparation}
+              errorMessage={preparationError}
+            />
+          )}
+          {preparationVisible && !completion && (
             <FirstTutoring
               onStep={onPreparationStep}
               preparation={preparation}
@@ -123,9 +136,11 @@ export function HomeScreen({
             <View style={s.section}>
               <View style={s.sectionHeader}>
                 <Text style={s.sectionTitle}>{data.dateLabel}</Text>
-                <Text style={s.sectionCount}>
-                  {data.scheduleAvailable === false ? '-' : data.lessons.length}
-                </Text>
+                {!completion && (
+                  <Text style={s.sectionCount}>
+                    {data.scheduleAvailable === false ? '-' : data.lessons.length}
+                  </Text>
+                )}
               </View>
               {data.scheduleAvailable !== false && data.lessons.length > 0 && (
                 <View
@@ -211,7 +226,13 @@ export function HomeScreen({
                   )}
                 </View>
               )}
-              {data.scheduleAvailable !== false && data.lessons.length === 0 && (
+              {completion && data.scheduleAvailable !== false && data.lessons.length === 0 && (
+                <View style={s.completedEmptyCard}>
+                  <Text style={s.completedEmptyLabel}>오늘은 수업이 없어요</Text>
+                  <AppGraphic name="calendar" style={s.emptyArt} />
+                </View>
+              )}
+              {!completion && data.scheduleAvailable !== false && data.lessons.length === 0 && (
                 <View style={s.emptyCard}>
                   <AppGraphic name="noLesson" style={s.emptyArt} />
                   <Text style={s.emptyLabel}>오늘은 수업이 없어요</Text>
@@ -254,7 +275,7 @@ export function HomeScreen({
                 <Text style={s.sectionTitle}>할 일</Text>
                 <Text style={s.sectionCount}>{todoCount ?? '-'}</Text>
               </View>
-              <View style={[s.tasks, data.lessons.length === 0 && s.emptyTasks]}>
+              <View style={[s.tasks, !completion && data.lessons.length === 0 && s.emptyTasks]}>
                 {data.tasks.map((task, index) => (
                   <Pressable
                     key={task.id}
@@ -268,7 +289,13 @@ export function HomeScreen({
                     style={[s.task, index > 0 && s.taskBorder]}
                   >
                     <Text style={s.taskLabel}>{task.label}</Text>
-                    <Text style={[s.taskCount, !!task.count && s.taskCountActive]}>
+                    <Text
+                      style={[
+                        s.taskCount,
+                        !!task.count && s.taskCountActive,
+                        !!task.count && task.id === 'messages' && s.taskCountMessage,
+                      ]}
+                    >
                       {task.count === null ? '-' : `${task.count}건`}
                     </Text>
                   </Pressable>

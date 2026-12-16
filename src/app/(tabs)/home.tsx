@@ -5,6 +5,8 @@ import { HomeScreen } from '@/features/home/HomeScreen';
 import { getSettings } from '@/apis/users';
 import { hidePreparation } from '@/apis/onboarding';
 import { useApiResource } from '@/hooks/useApiResource';
+import { getTutoringInvited } from '@/apis/tutorings';
+import { firstLesson } from '@/features/home/firstLesson';
 import { ApiState } from '@/components/ApiState';
 import { ActionButton } from '@/components/ActionButton';
 import { InstallSheet } from '@/features/home/InstallSheet';
@@ -42,6 +44,21 @@ export default function Screen() {
     useCallback(() => {
       refreshPreparation();
     }, [refreshPreparation]),
+  );
+  // 준비 네 단계를 마치고 안내를 닫기 전까지만 첫 수업을 보여 줍니다.
+  const card = preparation.state.status === 'ready' ? preparation.state.data.card : null;
+  const completed =
+    preparation.state.status === 'ready' &&
+    !preparation.state.data.tabsLocked &&
+    card?.completedCount === 4 &&
+    card.canHide;
+  const next = summary.state.status === 'ready' ? summary.state.data.nextLesson : null;
+  const nextId = completed ? next?.tutoringId : undefined;
+  const invite = useApiResource(
+    useCallback(
+      async (signal: AbortSignal) => (nextId ? getTutoringInvited(nextId, signal) : false),
+      [nextId],
+    ),
   );
   if (
     profile.state.status !== 'ready' ||
@@ -90,6 +107,16 @@ export default function Screen() {
         firstTutoring={onboarding.tabsLocked}
         preparation={preparationView(onboarding)}
         preparationVisible={onboarding.card !== null}
+        completion={
+          completed
+            ? {
+                firstLesson: firstLesson(
+                  daily.nextLesson,
+                  invite.state.status === 'ready' && invite.state.data,
+                ),
+              }
+            : undefined
+        }
         onHidePreparation={() =>
           void hide.run(
             (signal) => hidePreparation(signal),
