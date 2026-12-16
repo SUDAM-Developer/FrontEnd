@@ -18,6 +18,11 @@ export function PaymentCheckoutLive() {
 function Checkout({ value }: { value?: string }) {
   const router = useRouter();
   const [error, setError] = useState('');
+  // 새로고침·직접 접속처럼 돌아갈 기록이 없으면 상품에 맞는 화면으로 보냅니다.
+  const back = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace(value === 'CURRICULUM_PASS' ? '/curriculum' : '/home');
+  };
   const { state, retry } = useApiResource(
     useCallback(async (signal) => getCheckout(productParam(value), signal), [value]),
   );
@@ -26,6 +31,7 @@ function Checkout({ value }: { value?: string }) {
       <ApiState
         message={state.status === 'error' ? state.message : undefined}
         onRetry={state.status === 'error' ? retry : undefined}
+        onBack={back}
       />
     );
   const data = state.data;
@@ -39,7 +45,7 @@ function Checkout({ value }: { value?: string }) {
       requestError={error}
       onReload={retry}
       requestSuccessMessage="입금 확인을 요청했어요. 승인 전에는 유료 내용이 열리지 않습니다."
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+      onBack={back}
       onLater={() => router.replace('/home')}
       onRequestDeposit={async (signal) => {
         setError('');
@@ -62,11 +68,16 @@ function Status({ id }: { id: string }) {
   const router = useRouter();
   const { state, retry } = useApiResource(useCallback((signal) => getPayment(id, signal), [id]));
   usePendingRefresh(state.status === 'ready' && state.data.status === 'PENDING', retry);
+  const back = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/payment/history');
+  };
   if (state.status !== 'ready')
     return (
       <ApiState
         message={state.status === 'error' ? state.message : undefined}
         onRetry={state.status === 'error' ? retry : undefined}
+        onBack={back}
       />
     );
   const result = state.data;
@@ -82,7 +93,7 @@ function Status({ id }: { id: string }) {
             ? '상품 이용 상태는 서버의 승인 결과에 따라 반영됩니다.'
             : '입금자명과 금액을 확인하고 다시 요청해 주세요.'
       }
-      onBack={() => router.replace('/payment/history')}
+      onBack={back}
       onHome={() => router.replace('/home')}
       onOpenIntroduction={() => router.push('/introduction')}
       onRequestAgain={() => router.replace(`/payment?product=${result.product}`)}
@@ -92,11 +103,16 @@ function Status({ id }: { id: string }) {
 export function PaymentHistoryLive() {
   const router = useRouter();
   const { state, retry } = useApiResource(getPaymentHistory);
+  const back = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/home');
+  };
   if (state.status !== 'ready')
     return (
       <ApiState
         message={state.status === 'error' ? state.message : undefined}
         onRetry={state.status === 'error' ? retry : undefined}
+        onBack={back}
       />
     );
   return (
@@ -127,6 +143,7 @@ export function PaymentHistoryLive() {
             />
           </View>
         ))}
+        <ActionButton label="뒤로 가기" variant="secondary" onPress={back} />
         <ActionButton label="홈으로" variant="secondary" onPress={() => router.replace('/home')} />
       </ScrollView>
     </SafeAreaView>
