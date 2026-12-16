@@ -1,3 +1,4 @@
+import { FirstInvoiceAction } from './FirstInvoiceSheet';
 import { useCallback, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
@@ -53,17 +54,9 @@ export default function ResumeTutoringScreen() {
             }
           />
           {created.firstInvoice && (
-            <ActionButton
-              label="첫 교육비 안내 보내기"
-              onPress={() =>
-                void sharing
-                  .share({
-                    kind: 'FIRST_INVOICE',
-                    tutoringId: created.tutoringId,
-                    sourceId: created.firstInvoice!.invoiceId,
-                  })
-                  .catch(() => {})
-              }
+            <FirstInvoiceAction
+              invoiceId={created.firstInvoice.invoiceId}
+              tutoringId={created.tutoringId}
             />
           )}
           <ActionButton
