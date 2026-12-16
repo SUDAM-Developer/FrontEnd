@@ -25,8 +25,8 @@ const STEPS: { id: LessonStep; title: string; description: string }[] = [
   },
 ];
 
-// TODO: 단계별 이동 경로는 기획 확정 후 바꿉니다. 지금은 첫 과외 준비 홈, 과외 만들기로 보냅니다.
-const NEXT_ROUTE = { first: '/home', existing: '/tutoring/operation' } as const;
+// 첫 과외 준비는 소개서부터, 이미 과외 중이면 기록·일정·정산의 시작인 과외 등록부터 합니다.
+const NEXT_ROUTE = { first: '/introduction', existing: '/tutoring/operation' } as const;
 
 type Props = {
   /** 선택한 단계를 저장합니다. 넘기지 않으면 저장 없이 이동합니다(개발 미리보기). */
