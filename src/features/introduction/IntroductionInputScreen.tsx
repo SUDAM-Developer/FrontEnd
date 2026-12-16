@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
 import { Chip } from '@/components/Chip';
 import { FieldLabel, TextField } from '@/components/FormFields';
+import { TextInput } from '@/components/TextInput';
 import type { FieldLabelProps } from '@/components/FormFields';
 import { SelectButton } from '@/components/SelectButton';
 import { semantic } from '@/styles/colors';
@@ -23,11 +24,13 @@ import { gap, padding, radius } from '@/styles/measurement';
 import { lineHeight, typography } from '@/styles/typography';
 import {
   MAX_STRENGTHS,
+  OTHER,
   emptyIntroductionInput,
   experienceOptions,
   fitOptions,
   isIntroductionInputComplete,
   lessonStyleOptions,
+  normalizeIntroductionInput,
   statusOptions,
   strengthOptions,
   targetOptions,
@@ -41,7 +44,7 @@ type Props = {
   /** 안내 상자의 "인기 선생님 소개서 N건"에 들어갈 건수 */
   referenceCount: string;
   onBack: () => void;
-  /** 필수 항목을 모두 채웠을 때만 불립니다. 입력 글자의 앞뒤 공백은 지워서 넘깁니다. */
+  /** 필수 항목을 모두 채웠을 때만 불립니다. 입력 글자의 앞뒤 공백은 지우고 '기타'가 아닌 묶음의 직접 입력은 비워서 넘깁니다. */
   onSubmit: (input: IntroductionInput) => void;
 };
 
@@ -59,7 +62,7 @@ export function IntroductionInputScreen({
 
   function submit() {
     Keyboard.dismiss();
-    onSubmit({ ...input, school: input.school.trim(), achievement: input.achievement.trim() });
+    onSubmit(normalizeIntroductionInput(input));
   }
 
   return (
@@ -98,7 +101,16 @@ export function IntroductionInputScreen({
               placeholder="예: 이화여대 영어교육과"
             />
 
-            <OptionGroup label="현재 상황" role="radiogroup" tight>
+            <OptionGroup
+              label="현재 상황"
+              role="radiogroup"
+              tight
+              other={{
+                visible: input.status === OTHER,
+                value: input.statusOther,
+                onChangeText: (statusOther) => update({ statusOther }),
+              }}
+            >
               {statusOptions.map((option) => (
                 <SelectButton
                   key={option}
@@ -111,7 +123,14 @@ export function IntroductionInputScreen({
               ))}
             </OptionGroup>
 
-            <OptionGroup label="가르쳐 본 경험">
+            <OptionGroup
+              label="가르쳐 본 경험"
+              other={{
+                visible: input.experiences.includes(OTHER),
+                value: input.experienceOther,
+                onChangeText: (experienceOther) => update({ experienceOther }),
+              }}
+            >
               {experienceOptions.map((option) => (
                 <Chip
                   key={option}
@@ -125,7 +144,15 @@ export function IntroductionInputScreen({
               ))}
             </OptionGroup>
 
-            <OptionGroup label="내 강점" hint={`(${MAX_STRENGTHS}개까지)`}>
+            <OptionGroup
+              label="내 강점"
+              hint={`(${MAX_STRENGTHS}개까지)`}
+              other={{
+                visible: input.strengths.includes(OTHER),
+                value: input.strengthOther,
+                onChangeText: (strengthOther) => update({ strengthOther }),
+              }}
+            >
               {strengthOptions.map((option) => {
                 const selected = input.strengths.includes(option);
                 return (
@@ -141,7 +168,14 @@ export function IntroductionInputScreen({
               })}
             </OptionGroup>
 
-            <OptionGroup label="수업 스타일">
+            <OptionGroup
+              label="수업 스타일"
+              other={{
+                visible: input.lessonStyles.includes(OTHER),
+                value: input.lessonStyleOther,
+                onChangeText: (lessonStyleOther) => update({ lessonStyleOther }),
+              }}
+            >
               {lessonStyleOptions.map((option) => (
                 <Chip
                   key={option}
@@ -153,7 +187,15 @@ export function IntroductionInputScreen({
               ))}
             </OptionGroup>
 
-            <OptionGroup label="가르칠 학생" required={false} tight>
+            <OptionGroup
+              label="가르칠 학생"
+              tight
+              other={{
+                visible: input.targets.includes(OTHER),
+                value: input.targetOther,
+                onChangeText: (targetOther) => update({ targetOther }),
+              }}
+            >
               {targetOptions.map((option) => (
                 <SelectButton
                   key={option}
@@ -165,7 +207,14 @@ export function IntroductionInputScreen({
               ))}
             </OptionGroup>
 
-            <OptionGroup label="잘 맞는 학생" required={false}>
+            <OptionGroup
+              label="잘 맞는 학생"
+              other={{
+                visible: input.fits.includes(OTHER),
+                value: input.fitOther,
+                onChangeText: (fitOther) => update({ fitOther }),
+              }}
+            >
               {fitOptions.map((option) => (
                 <Chip
                   key={option}
@@ -202,11 +251,13 @@ type OptionGroupProps = FieldLabelProps & {
   role?: 'group' | 'radiogroup';
   /** true면 선택지 사이를 8px 대신 4px로 좁힙니다. */
   tight?: boolean;
+  /** '기타'를 골랐을 때 선택지 아래에 보여 줄 직접 입력칸 */
+  other?: { visible: boolean; value: string; onChangeText: (text: string) => void };
   children: ReactNode;
 };
 
 /** 라벨 + 선택지 묶음 */
-function OptionGroup({ role = 'group', tight, children, ...label }: OptionGroupProps) {
+function OptionGroup({ role = 'group', tight, other, children, ...label }: OptionGroupProps) {
   return (
     <View style={s.group}>
       <View style={s.groupLabel}>
@@ -219,6 +270,15 @@ function OptionGroup({ role = 'group', tight, children, ...label }: OptionGroupP
       >
         {children}
       </View>
+      {other?.visible ? (
+        <TextInput
+          value={other.value}
+          onChangeText={other.onChangeText}
+          placeholder="직접 입력해주세요"
+          accessibilityLabel={`기타 ${label.label}`}
+          returnKeyType="done"
+        />
+      ) : null}
     </View>
   );
 }
