@@ -25,9 +25,27 @@ export class ApiError extends Error {
  * 새로고침 뒤에는 `reissueAccessToken`으로 다시 받습니다.
  */
 let accessToken: string | null = null;
+let loginRequired = false;
+const authListeners = new Set<() => void>();
+export const requiresLogin = () => loginRequired;
+export function subscribeAuthentication(listener: () => void) {
+  authListeners.add(listener);
+  return () => {
+    authListeners.delete(listener);
+  };
+}
+function setLoginRequired(value: boolean) {
+  if (value === loginRequired) return;
+  loginRequired = value;
+  authListeners.forEach((listener) => listener());
+}
+function expiredSession() {
+  return new ApiError(401, 'SESSION_EXPIRED', '로그인이 만료됐어요. 다시 로그인해 주세요.');
+}
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
+  setLoginRequired(token === null);
   updateSession(token);
 }
 
@@ -90,11 +108,22 @@ export function reissueAccessToken(): Promise<string> {
     .then(({ accessToken: token }) => {
       if (revision !== sessionRevision())
         throw new ApiError(409, 'SESSION_CHANGED', '로그인 상태가 변경됐어요. 다시 시도해 주세요.');
+      if (typeof token !== 'string' || !token.trim())
+        throw new ApiError(
+          502,
+          'INVALID_REISSUE_RESPONSE',
+          '로그인 정보를 확인하지 못했어요. 다시 시도해 주세요.',
+        );
       setAccessToken(token);
       return token;
     })
     .catch((error: unknown) => {
-      if (revision === sessionRevision()) setAccessToken(null);
+      if (
+        revision === sessionRevision() &&
+        error instanceof ApiError &&
+        [401, 403].includes(error.status)
+      )
+        setAccessToken(null);
       throw error;
     })
     .finally(() => {
@@ -105,6 +134,7 @@ export function reissueAccessToken(): Promise<string> {
 
 /** 인증이 필요한 요청은 401이면 토큰을 한 번 재발급한 뒤 다시 보냅니다. */
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  if (options.auth !== false && loginRequired) throw expiredSession();
   const revision = sessionRevision();
   const originalToken = accessToken;
   const assertSession = () => {
@@ -123,6 +153,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     if (options.auth === false || !(error instanceof ApiError) || error.status !== 401) throw error;
     if (options.signal?.aborted) throw error;
     assertSession();
+    if (loginRequired) throw expiredSession();
     const token = await reissueAccessToken();
     if (options.signal?.aborted) throw error;
     if (
@@ -135,7 +166,18 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
         '로그인 계정이 변경됐어요. 화면을 다시 열어 주세요.',
       );
     const retryRevision = sessionRevision();
-    const result = await send<T>(path, options);
+    let result: T;
+    try {
+      result = await send<T>(path, options);
+    } catch (retryError) {
+      if (
+        retryRevision === sessionRevision() &&
+        retryError instanceof ApiError &&
+        retryError.status === 401
+      )
+        setAccessToken(null);
+      throw retryError;
+    }
     if (retryRevision !== sessionRevision())
       throw new ApiError(
         409,

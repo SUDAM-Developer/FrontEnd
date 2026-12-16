@@ -1,4 +1,5 @@
 import '@/styles/webInputStyles';
+import { AuthenticationRedirector } from '@/features/auth/AuthenticationRedirector';
 import { TutoringDraftProvider } from '@/features/tutoring/TutoringDraftProvider';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -9,6 +10,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <OnboardingProvider>
+        <AuthenticationRedirector />
         <TutoringDraftProvider>
           <PushBannerProvider>
             <StatusBar style="dark" />
