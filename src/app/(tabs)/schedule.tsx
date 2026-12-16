@@ -11,9 +11,6 @@ import { getMonthlySchedule, getDailySchedule } from '@/apis/schedules';
 import { useApiResource } from '@/hooks/useApiResource';
 import { ScheduleScreen } from '@/features/schedule/ScheduleScreen';
 import { todayInSeoul, moveMonth } from '@/features/schedule/dates';
-import { calendarFile } from '@/features/schedule/calendarExport';
-import { downloadCalendar } from '@/features/schedule/downloadCalendar';
-import { useSubmission } from '@/features/session-record/useSubmission';
 export default function Screen() {
   const router = useRouter();
   const [adjusting, setAdjusting] = useState<ScheduleLesson | null>(null);
@@ -25,25 +22,6 @@ export default function Screen() {
     useCallback((signal) => getMonthlySchedule(month, signal), [month]),
   );
   const daily = useApiResource(useCallback((signal) => getDailySchedule(date, signal), [date]));
-  const exporting = useSubmission();
-  async function exportMonth() {
-    if (monthly.state.status !== 'ready' || exporting.pending) return;
-    const days = monthly.state.data.days.filter((day) => day.lessonCount > 0);
-    if (days.length === 0) {
-      setNotice('이 달에는 내보낼 수업이 없어요.');
-      return;
-    }
-    await exporting.run(
-      async (signal) => {
-        const values = await Promise.all(days.map((day) => getDailySchedule(day.date, signal)));
-        return calendarFile(values.flatMap((value) => value.sessions));
-      },
-      (content) => {
-        downloadCalendar(content, `sudam-${month}.ics`);
-        setNotice('캘린더 파일을 내려받았어요. 캘린더 앱에서 파일을 열어 추가해 주세요.');
-      },
-    );
-  }
   return (
     <>
       <Tabs.Screen options={{ headerShown: false }} />
@@ -62,8 +40,6 @@ export default function Screen() {
           const today = todayInSeoul();
           setDate(today.startsWith(next) ? today : `${next}-01`);
         }}
-        exportPending={exporting.pending}
-        onExport={exportMonth}
         onSaveEvent={async (value, signal) => {
           await saveEvent(value, signal);
         }}
@@ -154,13 +130,12 @@ export default function Screen() {
           </View>
         </Modal>
       )}
-      {(notice || exporting.error) && (
+      {notice && (
         <Modal
           transparent
           animationType="fade"
           onRequestClose={() => {
             setNotice(null);
-            exporting.clearError();
           }}
         >
           <View
@@ -187,7 +162,6 @@ export default function Screen() {
                 label="확인"
                 onPress={() => {
                   setNotice(null);
-                  exporting.clearError();
                 }}
               />
             </View>

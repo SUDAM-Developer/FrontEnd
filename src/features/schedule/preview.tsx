@@ -162,7 +162,6 @@ export function SchedulePreview() {
         onDate={setDate}
         onRetryMonth={() => {}}
         onRetryDay={() => {}}
-        onExport={async () => setNotice('미리보기에서는 캘린더 파일을 내보내지 않아요.')}
         onRecord={(lesson) =>
           setNotice(`${lesson.studentName} 수업 기록 화면으로 연결할 자리예요.`)
         }

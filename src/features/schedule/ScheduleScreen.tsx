@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { CalendarSubscriptionSheet } from './CalendarSubscriptionSheet';
+import { Toast } from '@/components/Toast';
 import type { TeacherEvent } from './eventModel';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,8 +23,6 @@ type Props = {
   onDate: (date: string) => void;
   onRetryMonth: () => void;
   onRetryDay: () => void;
-  onExport: () => Promise<void>;
-  exportPending?: boolean;
   onRecord: (lesson: ScheduleLesson) => void;
   onAdjust: (lesson: ScheduleLesson) => void;
   students?: EventStudent[];
@@ -40,8 +40,6 @@ export function ScheduleScreen({
   onDate,
   onRetryMonth,
   onRetryDay,
-  onExport,
-  exportPending = false,
   onRecord,
   onAdjust,
   students,
@@ -50,6 +48,9 @@ export function ScheduleScreen({
   onUpdateEvent,
   onDeleteEvent,
 }: Props) {
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarToast, setCalendarToast] = useState('');
+  const hideCalendarToast = useCallback(() => setCalendarToast(''), []);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<TeacherEvent | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -100,6 +101,16 @@ export function ScheduleScreen({
   const [year, number] = month.split('-');
   return (
     <SafeAreaView edges={['top']} style={s.safe}>
+      {calendarOpen && (
+        <CalendarSubscriptionSheet
+          onClose={() => setCalendarOpen(false)}
+          onOpened={(provider) => {
+            setCalendarOpen(false);
+            setCalendarToast(`${provider} 캘린더 구독 링크를 열었어요 · 일정이 자동으로 따라가요`);
+          }}
+        />
+      )}
+      {calendarToast && <Toast message={calendarToast} onHide={hideCalendarToast} />}
       <View style={s.header}>
         <Text role="heading" style={s.title}>
           일정
@@ -177,17 +188,12 @@ export function ScheduleScreen({
           <Pressable
             role="button"
             accessibilityLabel="내 캘린더에 추가"
-            disabled={exportPending || monthly.status !== 'ready'}
-            onPress={() =>
-              void onExport().catch((error) =>
-                setNotice(error instanceof Error ? error.message : '캘린더를 내보내지 못했어요.'),
-              )
-            }
+            onPress={() => setCalendarOpen(true)}
             style={s.export}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <CalendarIcon />
-              <Text style={s.exportText}>{exportPending ? '준비 중…' : '내 캘린더에 추가'}</Text>
+              <Text style={s.exportText}>내 캘린더에 추가</Text>
             </View>
           </Pressable>
         </View>
