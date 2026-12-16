@@ -1,5 +1,6 @@
 import { usePreparation } from '@/features/home/PreparationProvider';
 import { Image } from 'expo-image';
+import { useEffect, useState } from 'react';
 import homeIcon from '../../../assets/images/navigation/home.svg';
 import homeActiveIcon from '../../../assets/images/navigation/home-active.svg';
 import scheduleIcon from '../../../assets/images/navigation/schedule.svg';
@@ -92,32 +93,69 @@ export function MainTabBar({
   insets,
 }: BottomTabBarProps) {
   const { state: preparation } = usePreparation();
+  // 누를 때마다 값을 바꿔, 연달아 눌러도 안내 시간이 다시 시작되게 합니다.
+  const [lockedPressedAt, setLockedPressedAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (lockedPressedAt === null) return;
+    const timer = setTimeout(() => setLockedPressedAt(null), 3500);
+    return () => clearTimeout(timer);
+  }, [lockedPressedAt]);
+  const locked = preparation.status === 'ready' && preparation.data.tabsLocked;
   return (
-    <MainNavigation
-      items={state.routes.map((route) => ({
-        id: route.name,
-        label: descriptors[route.key].options.title ?? route.name,
-      }))}
-      active={state.routes[state.index].name}
-      bottomInset={insets.bottom}
-      preparationLocked={preparation.status === 'ready' && preparation.data.tabsLocked}
-      navigationPending={preparation.status !== 'ready'}
-      onSelect={(name) => {
-        const route = state.routes.find((item) => item.name === name);
-        if (!route) return;
-        const event = emitter.emit({
-          type: 'tabPress',
-          target: route.key,
-          canPreventDefault: true,
-        });
-        if (route.key !== state.routes[state.index].key && !event.defaultPrevented)
-          navigateToTab(route.key);
-      }}
-    />
+    <View>
+      {locked && lockedPressedAt !== null && (
+        <View pointerEvents="none" style={s.toast}>
+          <Text role="status" style={s.toastText}>
+            첫 과외를 만들면 열려요 · 홈의 네 단계를 따라가 보세요
+          </Text>
+        </View>
+      )}
+      <MainNavigation
+        onLockedPress={() => setLockedPressedAt(Date.now())}
+        items={state.routes.map((route) => ({
+          id: route.name,
+          label: descriptors[route.key].options.title ?? route.name,
+        }))}
+        active={state.routes[state.index].name}
+        bottomInset={insets.bottom}
+        preparationLocked={locked}
+        navigationPending={preparation.status !== 'ready'}
+        onSelect={(name) => {
+          const route = state.routes.find((item) => item.name === name);
+          if (!route) return;
+          const event = emitter.emit({
+            type: 'tabPress',
+            target: route.key,
+            canPreventDefault: true,
+          });
+          if (route.key !== state.routes[state.index].key && !event.defaultPrevented)
+            navigateToTab(route.key);
+        }}
+      />
+    </View>
   );
 }
 
 const s = StyleSheet.create({
+  toast: {
+    position: 'absolute',
+    bottom: '100%',
+    left: padding[16],
+    right: padding[16],
+    marginBottom: padding[12],
+    alignItems: 'center',
+    zIndex: 1,
+  },
+  toastText: {
+    color: '#FFF',
+    backgroundColor: '#575A67',
+    paddingHorizontal: padding[12],
+    paddingVertical: 10,
+    borderRadius: 24,
+    fontSize: 11,
+    lineHeight: 16,
+    textAlign: 'center',
+  },
   bar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
