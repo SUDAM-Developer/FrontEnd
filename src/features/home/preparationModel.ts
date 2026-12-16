@@ -9,6 +9,7 @@ export type PreparationTarget = {
     | 'TUTORING_FROM_CURRICULUM'
     | 'STUDENT_TAB';
   consultStudentId?: number | null;
+  curriculumId?: number | null;
 };
 export type PreparationResponse = {
   stage: 'PREPARING' | 'TEACHING' | null;

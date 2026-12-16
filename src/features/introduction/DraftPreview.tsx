@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { CAN_PREVIEW } from '@/config/review';
 import { DraftScreen } from './DraftScreen';
-import { sampleDraft } from './draft';
+import { sampleDraft } from './sampleDraftPreview';
 
 const PREVIEW_DELAY_MS = 800;
 

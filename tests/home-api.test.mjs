@@ -95,6 +95,9 @@ test('오늘 수업의 학년·시간표·회차·기록 참조를 그대로 반
 const url = (s) =>
   `data:text/javascript;base64,${Buffer.from(ts.transpileModule(s, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')}`;
 const dependencies = {
+  '@/apis/home': url(
+    "export const getHomeTodos=(...args)=>globalThis.__homeRequest('todos',...args);",
+  ),
   '@/apis/billing': url(
     "export const getInvoices=(...args)=>globalThis.__homeRequest('invoices',...args);",
   ),
@@ -116,6 +119,13 @@ for (const [key, value] of Object.entries(dependencies))
   source = source.replaceAll(`'${key}'`, JSON.stringify(value));
 const api = await import(url(source));
 const data = {
+  todos: {
+    unrecordedSessionCount: 7,
+    unsentShareCount: 3,
+    reportToSendCount: 0,
+    unpaidInvoiceCount: 0,
+    oldestUnsentShare: null,
+  },
   invoices: { unpaidCount: 0, items: [] },
   reports: { items: [] },
   shares: 3,
@@ -141,9 +151,9 @@ test('리포트·입금 0건도 수업을 지우거나 첫 과외로 간주하�
     assert.equal('firstTutoring' in result, false);
     assert.deepEqual(
       result.tasks.map((v) => v.count),
-      [1, 3, 0, 0],
+      [7, 3, 0, 0],
     );
-    assert.equal(api.knownTaskTotal(result.tasks), 4);
+    assert.equal(api.knownTaskTotal(result.tasks), 10);
     assert.equal(calls.find((v) => v.name === 'daily').day, date);
     assert.ok(calls.every((v) => v.signal === signal));
   } finally {
@@ -152,7 +162,7 @@ test('리포트·입금 0건도 수업을 지우거나 첫 과외로 간주하�
 });
 test('조회 실패를 수업 없음·0건으로 바꾸지 않고 전체 합계도 확정하지 않는다', async () => {
   globalThis.__homeRequest = async (name) => {
-    if (['daily', 'shares'].includes(name)) throw new Error('연결 실패');
+    if (['daily', 'todos'].includes(name)) throw new Error('연결 실패');
     return data[name];
   };
   try {
@@ -162,9 +172,9 @@ test('조회 실패를 수업 없음·0건으로 바꾸지 않고 전체 합계�
     assert.equal(api.knownTaskTotal(result.tasks), null);
     assert.deepEqual(
       result.tasks.map((v) => v.count),
-      [null, null, 0, 0],
+      [null, null, null, null],
     );
-    assert.deepEqual(result.taskErrors, ['카톡 발송 기록']);
+    assert.deepEqual(result.taskErrors, ['할 일']);
   } finally {
     delete globalThis.__homeRequest;
   }

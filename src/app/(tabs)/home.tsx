@@ -140,10 +140,22 @@ export default function Screen() {
           else if (target?.screen === 'INTRO_PREVIEW') router.push('/introduction/diagnosis');
           else if (target?.screen === 'INTRO_FULL') router.push('/introduction/full');
           else if (target?.screen === 'STUDENT_TAB') router.push('/students');
-          else if (target?.screen === 'STUDENT_INFO' && !target.consultStudentId)
-            router.push('/tutoring/student');
-          else if (!target && step === 'tutoring') router.push('/tutoring/operation');
-          else setNotice('저장된 학생·커리큘럼을 불러오는 연결을 준비 중이에요.');
+          else if (target?.screen === 'STUDENT_INFO')
+            router.push(
+              target.consultStudentId
+                ? `/curriculum/consult/${target.consultStudentId}`
+                : '/curriculum/input',
+            );
+          else if (
+            target?.screen === 'CURRICULUM' ||
+            target?.screen === 'TUTORING_FROM_CURRICULUM'
+          ) {
+            if (target.curriculumId) router.push(`/curriculum/${target.curriculumId}`);
+            else if (target.consultStudentId)
+              router.push(`/curriculum/consult/${target.consultStudentId}?showCurriculum=true`);
+            else setNotice('연결할 상담 학생 정보가 없어요. 준비 상태를 다시 불러와 주세요.');
+          } else if (!target && step === 'tutoring') router.push('/tutoring/operation');
+          else setNotice('이동할 준비 단계를 확인할 수 없어요. 다시 불러와 주세요.');
         }}
         onStudents={() => router.push('/students')}
         onProfile={() => router.push('/settings')}
@@ -168,7 +180,7 @@ export default function Screen() {
           if (task.id === 'income') router.push('/income');
           else if (task.id === 'reports') router.push('/reports');
           else if (task.id === 'records') router.push('/schedule');
-          else router.push('/settings/sent-records');
+          else router.push('/settings/sent-records?status=unsent');
         }}
       />
       {installOpen && <InstallSheet onClose={() => setInstallOpen(false)} />}

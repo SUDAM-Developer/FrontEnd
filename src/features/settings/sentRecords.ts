@@ -7,13 +7,13 @@ export type SentRecord = {
   /** 받는 사람. 예: 윤서아 어머님 */
   recipient: string;
   /** 아직 보내지 않아 방법이 정해지지 않았으면 없습니다. */
-  channel?: 'kakao' | 'link';
+  channel?: 'kakao' | 'link' | 'app';
   status: SentRecordStatus;
   /** 한국 시각의 LocalDateTime 또는 오프셋이 포함된 시각. 모르면 없습니다. */
   at?: string;
 };
 
-export const channelLabel = { kakao: '카톡 공유', link: '링크 화면' };
+export const channelLabel = { kakao: '카톡 공유', link: '링크 화면', app: '앱' };
 
 /** empty 뒤에 '카톡이 없어요' 또는 '리포트가 없어요'를 붙입니다. */
 export const sentRecordTabs: { status: SentRecordStatus; label: string; empty: string }[] = [

@@ -61,7 +61,12 @@ export type StudentDetail = {
     lastPosition: number;
     ended: boolean;
   }[];
-  curriculum: unknown;
+  curriculum: {
+    curriculumId: number;
+    goalLine: string;
+    periodLabel: string;
+    frequencyLabel: string;
+  } | null;
   settings: SharingSettings;
   receivers: {
     participantId: number;

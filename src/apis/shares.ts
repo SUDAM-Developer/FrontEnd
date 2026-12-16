@@ -1,4 +1,5 @@
 export type ShareKind =
+  | 'LESSON_PLAN'
   | 'TIME_CHANGE'
   | 'INVITE'
   | 'INVITE_RESEND'

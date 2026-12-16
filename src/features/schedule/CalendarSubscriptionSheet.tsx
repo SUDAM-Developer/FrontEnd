@@ -8,16 +8,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 export function CalendarSubscriptionSheet({
   onClose,
   onOpened,
+  loadSubscription = getCalendarSubscription,
 }: {
   onClose: () => void;
   onOpened: (provider: string) => void;
+  loadSubscription?: typeof getCalendarSubscription;
 }) {
   const sheet = useBottomSheet();
   const insets = useSafeAreaInsets();
   const [error, setError] = useState('');
   const [opening, setOpening] = useState(false);
   const { state, retry } = useApiResource(
-    useCallback((signal: AbortSignal) => getCalendarSubscription(signal), []),
+    useCallback((signal: AbortSignal) => loadSubscription(signal), [loadSubscription]),
   );
   function open(provider: '구글' | '애플') {
     if (state.status !== 'ready' || opening) return;

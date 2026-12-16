@@ -1,3 +1,4 @@
+import { useTutoringDraft } from '@/features/tutoring/TutoringDraftProvider';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -117,6 +118,7 @@ export function StudentsScreen({
   onContinueDraft,
   grouping = 'origin',
 }: Props) {
+  const draft = useTutoringDraft();
   const [startOpen, setStartOpen] = useState(false);
   const empty =
     state.status === 'ready' &&
@@ -195,7 +197,10 @@ export function StudentsScreen({
       {startOpen && (
         <StartTutoringSheet
           onClose={() => setStartOpen(false)}
-          onCreate={() => router.push('/tutoring/operation')}
+          onCreate={() => {
+            draft.reset();
+            router.push('/tutoring/operation');
+          }}
         />
       )}
     </SafeAreaView>

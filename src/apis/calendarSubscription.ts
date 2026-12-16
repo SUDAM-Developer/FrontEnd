@@ -39,3 +39,13 @@ export async function getCalendarSubscription(signal?: AbortSignal) {
     }),
   );
 }
+
+export async function getParentCalendarSubscription(token: string, signal?: AbortSignal) {
+  if (!token.trim()) throw new Error('학부모 링크를 확인해 주세요.');
+  return parseCalendarSubscription(
+    await request<CalendarSubscription>(
+      `/api/v1/links/${encodeURIComponent(token)}/calendar-subscription`,
+      { method: 'POST', auth: false, credentials: 'omit', signal },
+    ),
+  );
+}

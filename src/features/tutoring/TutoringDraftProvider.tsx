@@ -1,9 +1,13 @@
+import type { CurriculumHandoff } from '@/apis/consultCurriculum';
+import { handoffFields } from '@/features/curriculum/handoff';
 import { sessionRevision, subscribeSession } from '@/apis/session';
 import { createContext, useContext, useState, useSyncExternalStore } from 'react';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import type { StudentDraft, TextbookDraft, SettlementDraft } from './createModel';
 import type { OperationPreferences } from './operation';
 type Draft = {
+  curriculumHandoff: CurriculumHandoff | null;
+  loadCurriculum: (value: CurriculumHandoff) => void;
   student: StudentDraft | null;
   setStudent: Dispatch<SetStateAction<StudentDraft | null>>;
   textbook: TextbookDraft | null;
@@ -20,11 +24,21 @@ export function TutoringDraftProvider({ children }: { children: ReactNode }) {
   return <DraftSession key={revision}>{children}</DraftSession>;
 }
 function DraftSession({ children }: { children: ReactNode }) {
+  const [curriculumHandoff, setCurriculumHandoff] = useState<CurriculumHandoff | null>(null);
   const [operation, setOperation] = useState<OperationPreferences | null>(null);
   const [student, setStudent] = useState<StudentDraft | null>(null);
   const [textbook, setTextbook] = useState<TextbookDraft | null>(null);
   const [settlement, setSettlement] = useState<SettlementDraft | null>(null);
+  const loadCurriculum = (value: CurriculumHandoff) => {
+    const fields = handoffFields(value);
+    setOperation(null);
+    setStudent(fields.student);
+    setTextbook(fields.textbook);
+    setSettlement(fields.settlement);
+    setCurriculumHandoff(value);
+  };
   const reset = () => {
+    setCurriculumHandoff(null);
     setOperation(null);
     setStudent(null);
     setTextbook(null);
@@ -33,6 +47,8 @@ function DraftSession({ children }: { children: ReactNode }) {
   return (
     <Context.Provider
       value={{
+        curriculumHandoff,
+        loadCurriculum,
         operation,
         setOperation,
         student,

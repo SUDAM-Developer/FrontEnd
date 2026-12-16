@@ -1,5 +1,4 @@
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
-import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -24,44 +23,6 @@ const PREFILL_NOTICE: Record<PrefillSource, string> = {
 
 export const isPrefillSource = (value: unknown): value is PrefillSource =>
   value === 'lastTutoring' || value === 'curriculum';
-
-// TODO: 저장 API가 생기면 실제 요청으로 바꿉니다. 지금은 로딩 화면만 보여 줍니다.
-const SUBMIT_PREVIEW_MS = 1500;
-const ERROR_TOAST_MS = 3000;
-
-const previewRequest = () => new Promise<void>((resolve) => setTimeout(resolve, SUBMIT_PREVIEW_MS));
-
-/**
- * "다음"을 누르면 request를 기다리는 동안 로딩을 보여 주고, 성공하면 onDone을 부릅니다.
- * 실패하면 failed가 3초 동안 true가 됩니다.
- */
-export function useSubmit(onDone: () => void, request: () => Promise<void> = previewRequest) {
-  const [submitting, setSubmitting] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (!failed) return;
-    const timer = setTimeout(() => setFailed(false), ERROR_TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [failed]);
-
-  const submit = async () => {
-    if (submitting) return;
-    setFailed(false);
-    setSubmitting(true);
-    try {
-      await request();
-    } catch {
-      setFailed(true);
-      return;
-    } finally {
-      setSubmitting(false);
-    }
-    onDone();
-  };
-
-  return { submitting, failed, submit };
-}
 
 /** 앞 단계에서 정보를 불러왔다고 알려 주는 파란 안내 상자 */
 export function PrefillNotice({ source }: { source: PrefillSource }) {
