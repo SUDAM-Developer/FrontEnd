@@ -26,6 +26,8 @@ type SettingsScreenProps = {
   onLogout: () => Promise<void>;
   onDelete: () => Promise<void>;
   onOpenSentRecords: () => void;
+  /** 소개서가 없을 때 "만들기"를 누르면 호출합니다. 없으면 준비 중 안내를 표시합니다. */
+  onCreateIntroduction?: () => void;
   /** 알림 등록이 연결되기 전에는 전달하지 않습니다. 없으면 시트가 준비 중 안내를 표시합니다. */
   onAllowNotification?: () => void;
   /** 알림 해제가 연결되기 전에는 전달하지 않습니다. */
@@ -49,6 +51,7 @@ export function SettingsScreen({
   onLogout,
   onDelete,
   onOpenSentRecords,
+  onCreateIntroduction,
   onAllowNotification,
   onTurnOffNotification,
   toast,
@@ -101,7 +104,11 @@ export function SettingsScreen({
               label="내 과외 소개서"
               value={introductionAction[data.introduction]}
               valueTone="neutral"
-              onPress={() => notReady('내 과외 소개서')}
+              onPress={() =>
+                data.introduction === 'none' && onCreateIntroduction
+                  ? onCreateIntroduction()
+                  : notReady('내 과외 소개서')
+              }
             />
           </SettingsSection>
 

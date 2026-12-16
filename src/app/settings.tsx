@@ -65,6 +65,7 @@ export default function Screen() {
       }}
       onEditProfile={() => router.push('/settings/profile')}
       onOpenSentRecords={() => router.push('/settings/sent-records')}
+      onCreateIntroduction={() => router.push('/introduction/input')}
       toast={toast}
       onToastHide={hideToast}
       onLogout={() => leave(logout)}
