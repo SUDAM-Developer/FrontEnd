@@ -52,9 +52,8 @@ function draftSections(drafts: StudentDraft[], grouping: StudentGrouping) {
 function StudentList({ data, grouping }: { data: StudentsData; grouping: StudentGrouping }) {
   const { drafts, students } = data;
   const hasDrafts = drafts.length > 0;
-  // 저장해 둔 과외가 없으면 나눌 대상이 없으므로 "수업 중"으로 표시합니다. (Figma 2101:29406)
-  const studentsTitle =
-    grouping === 'status' ? `수업 중 ${students.length}` : hasDrafts ? '기존 학생' : '수업 중';
+  // 저장해 둔 과외가 없어도 "기존 학생"으로 표시합니다. (Figma 2101:29406)
+  const studentsTitle = grouping === 'status' ? `수업 중 ${students.length}` : '기존 학생';
   return (
     <>
       {hasDrafts && (
