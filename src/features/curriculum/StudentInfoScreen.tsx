@@ -1,3 +1,4 @@
+import { consultBody } from './apiModel';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -34,6 +35,9 @@ import {
 import type { StudentInfo, VoucherStatus } from './input';
 
 type Props = {
+  apiMode?: boolean;
+  submitting?: boolean;
+  errorMessage?: string;
   initialInfo?: StudentInfo;
   voucherStatus: VoucherStatus;
   onBack: () => void;
@@ -45,6 +49,9 @@ type Props = {
 
 /** T-26 학생 정보 입력 */
 export function StudentInfoScreen({
+  apiMode = false,
+  submitting = false,
+  errorMessage,
   initialInfo = emptyStudentInfo,
   voucherStatus,
   onBack,
@@ -53,11 +60,20 @@ export function StudentInfoScreen({
 }: Props) {
   const [info, setInfo] = useState(initialInfo);
   // 입금 확인 중에는 초안을 받을 수 없습니다.
-  const canSubmit = isStudentInfoComplete(info) && voucherStatus !== 'pending';
+  let valid = isStudentInfoComplete(info);
+  if (apiMode) {
+    try {
+      consultBody(info);
+    } catch {
+      valid = false;
+    }
+  }
+  const canSubmit = valid && voucherStatus !== 'pending' && !submitting;
   const update = (change: Partial<StudentInfo>) =>
     setInfo((current) => ({ ...current, ...change }));
 
   function submit() {
+    if (!canSubmit) return;
     Keyboard.dismiss();
     onSubmit({
       ...info,
@@ -75,7 +91,13 @@ export function StudentInfoScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={s.navBar}>
-          <Pressable role="button" accessibilityLabel="뒤로 가기" onPress={onBack} hitSlop={8}>
+          <Pressable
+            role="button"
+            accessibilityLabel="뒤로 가기"
+            onPress={onBack}
+            disabled={submitting}
+            hitSlop={8}
+          >
             <Image source={arrowBackImage} style={s.icon} />
           </Pressable>
           <Text role="heading" style={s.title}>
@@ -85,6 +107,7 @@ export function StudentInfoScreen({
         </View>
 
         <ScrollView
+          pointerEvents={submitting ? 'none' : 'auto'}
           style={s.scroll}
           contentContainerStyle={s.content}
           keyboardShouldPersistTaps="handled"
@@ -151,13 +174,27 @@ export function StudentInfoScreen({
                 />
               ))}
             </OptionGroup>
-            <TextField
-              label="이름"
-              required={false}
-              value={info.name}
-              onChangeText={(name) => update({ name })}
-              inset
-            />
+            {apiMode ? (
+              (['grade', 'subject', 'level', 'goal', 'period', 'weekly'] as const)
+                .filter((key) => info[key] === '기타')
+                .map((key) => (
+                  <TextField
+                    key={key}
+                    label={`기타 ${{ grade: '학년', subject: '과목', level: '성적', goal: '목표', period: '기간', weekly: '수업 횟수' }[key]}`}
+                    value={info.other?.[key] ?? ''}
+                    maxLength={20}
+                    onChangeText={(text) => update({ other: { ...info.other, [key]: text } })}
+                  />
+                ))
+            ) : (
+              <TextField
+                label="이름"
+                required={false}
+                value={info.name}
+                onChangeText={(name) => update({ name })}
+                inset
+              />
+            )}
             <TextField
               label="다가오는 시험"
               required={false}
@@ -220,7 +257,13 @@ export function StudentInfoScreen({
           {isStudentInfoComplete(info) ? (
             <Text style={s.helpText}>{voucherHelpText(voucherStatus, info.studentName)}</Text>
           ) : null}
-          <ActionButton label="커리큘럼 초안 받기" disabled={!canSubmit} onPress={submit} />
+          {errorMessage && <Text role="alert">{errorMessage}</Text>}
+          <ActionButton
+            label="커리큘럼 초안 받기"
+            disabled={!canSubmit}
+            loading={submitting}
+            onPress={submit}
+          />
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

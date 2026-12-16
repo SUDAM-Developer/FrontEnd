@@ -1,3 +1,5 @@
+import { chooseOnboardingStage } from '@/apis/onboarding';
+import { useSubmission } from '@/features/session-record/useSubmission';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -30,6 +32,7 @@ const NEXT_ROUTE = { first: '/home', existing: '/tutoring/operation' } as const;
 
 /** 선생님이 지금 어떤 단계인지 고르는 화면 (T-23) */
 export function LessonStepSelectScreen() {
+  const submission = useSubmission();
   const [selected, setSelected] = useState<LessonStep | null>(null);
 
   const back = () => {
@@ -75,11 +78,20 @@ export function LessonStepSelectScreen() {
         </View>
 
         <View style={s.cta}>
+          {submission.error && (
+            <Text role="alert">과외 단계를 저장하지 못했어요. 다시 시도해 주세요.</Text>
+          )}
           <ActionButton
             label="시작하기"
-            disabled={!selected}
+            disabled={!selected || submission.pending}
+            loading={submission.pending}
             onPress={() => {
-              if (selected) router.replace(NEXT_ROUTE[selected]);
+              if (selected)
+                void submission.run(
+                  (signal) =>
+                    chooseOnboardingStage(selected === 'first' ? 'PREPARING' : 'TEACHING', signal),
+                  () => router.replace(NEXT_ROUTE[selected]),
+                );
             }}
           />
         </View>

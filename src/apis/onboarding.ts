@@ -13,3 +13,13 @@ export async function hidePreparation(signal?: AbortSignal) {
     }),
   );
 }
+
+export async function chooseOnboardingStage(stage: 'PREPARING' | 'TEACHING', signal?: AbortSignal) {
+  return parsePreparation(
+    await request<PreparationResponse>('/api/v1/users/me/onboarding-stage', {
+      method: 'PUT',
+      body: { stage },
+      signal,
+    }),
+  );
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
@@ -15,7 +15,6 @@ export function StartTutoringSheet({
 }) {
   const bottomSheet = useBottomSheet();
   const insets = useSafeAreaInsets();
-  const [notice, setNotice] = useState(false);
   return (
     <BottomSheet
       sheet={bottomSheet}
@@ -35,14 +34,17 @@ export function StartTutoringSheet({
           학생 정보를 넣으면 커리큘럼 초안을 받고(커리큘럼 이용권), 그대로 과외 만들기로 이어져요.
           학생이 2명이 되면 구독이 필요해요.
         </Text>
-        {notice && (
-          <Text role="alert" style={s.notice}>
-            커리큘럼 생성은 준비 중이에요. 지금은 바로 과외 만들기를 이용해 주세요.
-          </Text>
-        )}
       </ScrollView>
       <View style={s.actions}>
-        <ActionButton label="학생 정보로 커리큘럼 받기" onPress={() => setNotice(true)} />
+        <ActionButton
+          label="학생 정보로 커리큘럼 받기"
+          onPress={() =>
+            bottomSheet.close(() => {
+              onClose();
+              router.push('/curriculum/input');
+            })
+          }
+        />
         <ActionButton
           label="바로 과외 만들기"
           variant="text"

@@ -37,9 +37,13 @@ export default function CurriculumScreen() {
         </Text>
         <Text style={s.text}>사용 가능 {data.availableCount}개</Text>
         <Text style={s.note}>
-          커리큘럼 생성·수정은 연결 준비 중이에요. 현재는 이용권 조회와 가능한 이용권의 1개월 연장을
-          지원합니다.
+          학생 정보를 입력해 커리큘럼을 받고, 보유 이용권의 상태와 연장 가능 여부를 확인할 수
+          있어요.
         </Text>
+        <ActionButton
+          label="학생 정보로 커리큘럼 받기"
+          onPress={() => router.push('/curriculum/input')}
+        />
         {data.hasPendingRequest && (
           <>
             <Text style={s.note}>입금 확인을 기다리는 이용권 요청이 있어요.</Text>

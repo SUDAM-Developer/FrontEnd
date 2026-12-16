@@ -1,8 +1,5 @@
-import { getInvoices } from '@/apis/billing';
-import { getReportDeliveries } from '@/apis/reports';
-import { getUnconfirmedShareCount } from '@/apis/shares';
+import { getHomeTodos } from '@/apis/home';
 import { getDailySchedule } from '@/apis/schedules';
-import type { DailySchedule } from '@/apis/schedules';
 import { todayInSeoul } from '@/features/schedule/dates';
 import { apiMessage } from '@/hooks/useApiResource';
 import type { HomeTask, HomeLesson } from './types';
@@ -16,50 +13,25 @@ export type HomeSummary = {
 };
 export async function loadHomeSummary(signal: AbortSignal): Promise<HomeSummary> {
   const date = todayInSeoul();
-  const [daily, reports, invoices, shares] = await Promise.allSettled([
+  const [daily, todos] = await Promise.allSettled([
     getDailySchedule(date, signal)
       .then((v) => parseHomeDaily(v, date))
       .then((v) => ({ raw: v, lessons: v.sessions.map(homeLesson) })),
-    getReportDeliveries(signal),
-    getInvoices(signal),
-    getUnconfirmedShareCount(signal),
+    getHomeTodos(signal),
   ]);
-  const count = (v: unknown) =>
-    Number.isSafeInteger(v) && (v as number) >= 0 ? (v as number) : null;
-  const pendingReports =
-    reports.status === 'fulfilled' &&
-    Array.isArray(reports.value.items) &&
-    reports.value.items.every(
-      (v) => v && ['GENERATED', 'FAILED', 'SENT', 'SCHEDULED'].includes(v.status),
-    )
-      ? reports.value.items.filter((v) => ['GENERATED', 'FAILED'].includes(v.status)).length
-      : null;
-  const unpaid = invoices.status === 'fulfilled' ? count(invoices.value?.unpaidCount) : null;
-  const unconfirmed = shares.status === 'fulfilled' ? count(shares.value) : null;
+  const todo = todos.status === 'fulfilled' ? todos.value : null;
   const data = daily.status === 'fulfilled' ? daily.value : null;
   return {
     date,
     lessons: data?.lessons ?? null,
     scheduleError: daily.status === 'rejected' ? apiMessage(daily.reason) : undefined,
     tasks: [
-      {
-        id: 'records',
-        label: '오늘 미기록 수업',
-        count: data
-          ? data.raw.sessions.filter(
-              (v: DailySchedule['sessions'][number]) => !v.hasRecord && v.status === 'SCHEDULED',
-            ).length
-          : null,
-      },
-      { id: 'messages', label: '발송 확인 전 카톡', count: unconfirmed },
-      { id: 'reports', label: '발송 대기 정산 리포트', count: pendingReports },
-      { id: 'income', label: '미입금', count: unpaid },
+      { id: 'records', label: '미기록 수업', count: todo?.unrecordedSessionCount ?? null },
+      { id: 'messages', label: '안 보낸 카톡', count: todo?.unsentShareCount ?? null },
+      { id: 'reports', label: '발송 대기 정산 리포트', count: todo?.reportToSendCount ?? null },
+      { id: 'income', label: '미입금', count: todo?.unpaidInvoiceCount ?? null },
     ],
-    taskErrors: [
-      pendingReports === null ? '리포트' : null,
-      unpaid === null ? '입금' : null,
-      unconfirmed === null ? '카톡 발송 기록' : null,
-    ].filter((v): v is string => v !== null),
+    taskErrors: todos.status === 'rejected' ? ['할 일'] : [],
   };
 }
 /** 일부 항목을 확인하지 못했다면 합계를 확정하지 않습니다. */

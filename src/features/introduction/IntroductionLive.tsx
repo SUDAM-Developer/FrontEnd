@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Redirect, useRouter } from 'expo-router';
 import {
   getIntroduction,
+  generateIntroduction,
   saveIntroduction,
   editIntroduction,
   changeIntroductionLength,
@@ -46,7 +47,6 @@ export function IntroductionInputLive() {
   const { state, retry } = useApiResource(getIntroduction);
   const submit = useSubmission();
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState(false);
   usePendingRefresh(state.status === 'ready' && state.data.aiStatus === 'PENDING', retry);
   if (state.status !== 'ready')
     return (
@@ -71,24 +71,20 @@ export function IntroductionInputLive() {
       referenceCount={data.referenceCount === null ? null : String(data.referenceCount)}
       submitting={submit.pending}
       errorMessage={error}
-      savedMessage={
-        saved
-          ? '입력 내용을 저장했어요. 진단 생성은 아직 연결되지 않았으며, 기존 진단 결과는 바뀌지 않습니다.'
-          : undefined
-      }
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
       onSubmit={(input) =>
         void submit.run(
           async (signal) => {
             setError('');
             try {
-              return await saveIntroduction(introInputBody(input), signal);
+              await saveIntroduction(introInputBody(input), signal);
+              return await generateIntroduction(signal);
             } catch (e) {
               if (!signal.aborted) setError(apiMessage(e));
               throw e;
             }
           },
-          () => setSaved(true),
+          () => router.replace('/introduction/diagnosis'),
         )
       }
     />
@@ -96,6 +92,19 @@ export function IntroductionInputLive() {
 }
 export function IntroductionDiagnosisLive() {
   const router = useRouter();
+  const generation = useSubmission();
+  const [generationError, setGenerationError] = useState('');
+  const regenerate = () => {
+    void generation.run(async (signal) => {
+      try {
+        setGenerationError('');
+        return await generateIntroduction(signal);
+      } catch (e) {
+        setGenerationError(apiMessage(e));
+        throw e;
+      }
+    }, retry);
+  };
   const { state, retry } = useApiResource(
     useCallback(async (signal: AbortSignal) => {
       const [intro, checkout] = await Promise.all([
@@ -127,13 +136,18 @@ export function IntroductionDiagnosisLive() {
     return (
       <IntroNotice
         message={
-          intro.aiStatus === 'PENDING'
-            ? '소개서 내용을 준비하고 있어요.'
-            : intro.aiStatus === 'FAILED'
-              ? '소개서 생성 결과를 확인하지 못했어요. 입력 정보는 유지됩니다.'
-              : '저장된 진단 결과가 아직 없어요. 입력 저장은 가능하지만 진단 생성은 연결 준비 중입니다.'
+          generation.pending
+            ? '소개서를 생성하고 있어요. 잠시 기다려 주세요.'
+            : generationError ||
+              (intro.aiStatus === 'PENDING'
+                ? '소개서 내용을 준비하고 있어요.'
+                : intro.aiStatus === 'FAILED'
+                  ? '소개서 생성 결과를 확인하지 못했어요. 입력 정보는 유지됩니다.'
+                  : '저장된 진단 결과가 아직 없어요. 진단을 생성하거나 입력 정보를 확인해 주세요.')
         }
-        onRetry={retry}
+        onRetry={intro.aiStatus === 'PENDING' ? retry : regenerate}
+        retryLabel={intro.aiStatus === 'PENDING' ? '상태 새로고침' : '진단 생성하기'}
+        busy={generation.pending}
         onInput={() => router.push('/introduction/input')}
         onHome={() => router.replace('/home')}
       />
@@ -143,12 +157,15 @@ export function IntroductionDiagnosisLive() {
       resource={{ status: 'ready', data: diagnosisView(intro, checkout.amount) }}
       paymentStatus={checkout.pendingRequestId ? 'pending' : 'unpaid'}
       description={`소개서 ${intro.sections.length}칸의 구성과 저장된 내용을 확인해 주세요. 잠긴 본문은 결제 승인 후 확인할 수 있어요.`}
+      onRegenerate={intro.aiStatus !== 'PENDING' ? regenerate : undefined}
+      regenerating={generation.pending}
       notice={
-        intro.aiStatus === 'PENDING'
+        generationError ||
+        (intro.aiStatus === 'PENDING'
           ? '새 소개서를 준비하고 있어요. 현재 저장된 내용을 표시합니다.'
           : intro.aiStatus === 'FAILED'
             ? '새 생성 결과를 확인하지 못했어요. 현재 저장된 내용을 표시합니다.'
-            : undefined
+            : undefined)
       }
       onEditInput={() => router.push('/introduction/input')}
       onBack={() => router.replace('/home')}
@@ -228,6 +245,12 @@ export function IntroductionFullLive() {
       }))}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
       onEditInput={() => router.push('/introduction/input')}
+      onRegenerate={async (signal) => {
+        const next = await generateIntroduction(signal);
+        if (next.status !== 'UNLOCKED') throw new Error('소개서 상태를 다시 확인해 주세요.');
+        setLatest({ source, data: next });
+        return fullDraft(next);
+      }}
       onSaveSection={async (key, body, signal) => {
         const code = (Object.keys(keys) as IntroKey[]).find((k) => keys[k] === key)!;
         const next = await editIntroduction(code, body, signal);

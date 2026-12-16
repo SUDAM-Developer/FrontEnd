@@ -25,6 +25,7 @@ export type SettlementDraft = {
 };
 export type ParentDraft = { phone: string; title: '어머님' | '아버님' | '보호자님' | null };
 export type CreationDraft = {
+  curriculumHandoff?: import('@/apis/consultCurriculum').CurriculumHandoff | null;
   operation: OperationPreferences | null;
   student: StudentDraft | null;
   textbook: TextbookDraft | null;
@@ -128,6 +129,11 @@ export function buildTutoringRequest(
     throw new Error('휴대폰 번호를 확인해 주세요.');
   const f = operation ? frequency[operation.reportFrequency] : 'NONE';
   return {
+    ...(draft.curriculumHandoff
+      ? {
+          curriculumId: draft.curriculumHandoff.curriculumId,
+        }
+      : {}),
     preset: operation ? { skipped: false, parentUpdateAnswer: f } : { skipped: true },
     student: {
       name: s.name.trim(),
@@ -143,6 +149,7 @@ export function buildTutoringRequest(
         ...(t.unit === '기타' ? { customUnitLabel: t.otherUnit.trim() } : {}),
         startPosition: Number(t.currentProgress),
       },
+      ...(draft.curriculumHandoff?.textbooks.slice(1) ?? []),
     ],
     schedules: t.schedules,
     policy: { settlementSessionCount: a.count, paymentTiming: a.timing, tuitionFee: Number(a.fee) },

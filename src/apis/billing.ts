@@ -19,8 +19,8 @@ export function confirmPayment(
   amount?: number,
   signal?: AbortSignal,
 ): Promise<ApiPaymentConfirmResponse> {
-  // 운영 서버가 Idempotency-Key의 CORS를 허용한 뒤 활성화합니다.
-  if (process.env.EXPO_PUBLIC_PAYMENT_IDEMPOTENCY_ENABLED !== 'true') {
+  // 운영 서버의 CORS·명세가 지원하는 중복 방지 키를 기본으로 사용합니다.
+  if (process.env.EXPO_PUBLIC_PAYMENT_IDEMPOTENCY_ENABLED === 'false') {
     return request<ApiPaymentConfirmResponse>(`${invoicePath(id)}/payments`, {
       method: 'POST',
       body: amount === undefined ? undefined : { amount },
@@ -60,7 +60,8 @@ export function confirmPayment(
         error instanceof ApiError &&
         error.status >= 400 &&
         error.status < 500 &&
-        error.status !== 409
+        ![408, 409, 429].includes(error.status) &&
+        error.code !== 'IDEMPOTENCY422_1'
       ) {
         if (attempts.get(id) === current) attempts.delete(id);
       }

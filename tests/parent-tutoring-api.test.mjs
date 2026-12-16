@@ -39,12 +39,13 @@ test('학부모 안내는 DTO 필드만 표시하고 금액·계좌·연락처·
   const result = parseParentTutoring({
     ...tutoring(),
     accountNumber: '노출금지',
-    plan: { text: '미확정' },
+    plan: null,
   });
   assert.equal(result.header.teacherName, '서버선생님');
   assert.deepEqual(result.info.textbooks, [{ name: '서버교재' }]);
   assert.equal(result.upcoming[0].date, '2026-12-22');
-  assert.equal('plan' in result, false);
+  assert.equal(result.plan, null);
+  assert.throws(() => parseParentTutoring({ ...tutoring(), plan: { text: '미확정' } }));
   assert.equal('accountNumber' in result, false);
   assert.throws(() =>
     parseParentTutoring({
@@ -116,4 +117,27 @@ test('공개 링크 조회·입금 요청은 인증·쿠키 없이 명세 경로
   } finally {
     delete globalThis.__publicRequest;
   }
+});
+
+test('실제 수업 계획서만 허용하고 공유 일정의 비어 있는 수업 시각을 임의로 채우지 않는다', () => {
+  const result = parseParentTutoring({
+    ...tutoring(),
+    plan: {
+      periodLabel: '3개월',
+      frequencyLabel: '주 2회',
+      totalLessons: 24,
+      goalLine: '서버 목표',
+      textbooks: { main: '서버 주교재', sub: null },
+      stages: [{ sortOrder: 1, periodLabel: '1~2주', name: '서버 단계', content: '서버 계획' }],
+      teacherIntro: null,
+      editedAt: null,
+      consultMemo: '노출금지',
+      accountNumber: '노출금지',
+    },
+    upcoming: [{ type: 'SHARED_EVENT', date: '2026-12-22', startTime: null, category: 'EXAM' }],
+  });
+  assert.equal(result.plan.goalLine, '서버 목표');
+  assert.equal('consultMemo' in result.plan, false);
+  assert.equal('accountNumber' in result.plan, false);
+  assert.equal(result.upcoming[0].startTime, null);
 });

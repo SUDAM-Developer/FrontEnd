@@ -1,5 +1,5 @@
 export const gradeOptions = ['초6', '중1', '중2', '중3', '고1', '고2', '고3', '기타'] as const;
-export const subjectOptions = ['수학', '영어', '국어', '과학', '기타'] as const;
+export const subjectOptions = ['수학', '영어', '국어', '과학', '사회', '기타'] as const;
 export const levelOptions = ['상위권', '중상위권', '중위권', '하위권', '기타'] as const;
 export const goalOptions = ['내신 대비', '수능 대비', '선행', '기초 다지기', '기타'] as const;
 export const periodOptions = ['1개월', '3개월', '6개월', '1년', '기타'] as const;
@@ -9,6 +9,7 @@ export const weeklyOptions = ['주 1회', '주 2회', '주 3회', '기타'] as c
 export type VoucherStatus = 'used' | 'pending' | 'required';
 
 export type StudentInfo = {
+  other?: Partial<Record<'grade' | 'subject' | 'level' | 'goal' | 'period' | 'weekly', string>>;
   studentName: string;
   grade: (typeof gradeOptions)[number] | null;
   subject: (typeof subjectOptions)[number] | null;

@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useTutoringDraft } from './TutoringDraftProvider';
 import { validSchedule } from './createModel';
 import type { ScheduleDraft } from './createModel';
@@ -13,7 +13,7 @@ const PROGRESS_UNITS = ['Unit', '단원', 'Chapter', 'Page', '회', '기타'] as
 type ProgressUnit = (typeof PROGRESS_UNITS)[number];
 
 // 학생 이름과 같은 기준입니다.
-const TITLE_MAX_LENGTH = 10;
+const TITLE_MAX_LENGTH = 20;
 
 export type TextbookScreenProps = {
   /** 없으면 안내 메시지를 보여 주지 않습니다. */
@@ -23,7 +23,7 @@ export type TextbookScreenProps = {
 /** T-05 과외 만들기 · 교재 (3/5 단계) */
 export function TextbookScreen({ prefillSource }: TextbookScreenProps) {
   // TODO: 디자인 라벨은 "학생당 1~5권"이지만, 여러 권을 추가하는 화면이 아직 없어 한 권만 받습니다.
-  const { textbook, setTextbook } = useTutoringDraft();
+  const { textbook, setTextbook, curriculumHandoff } = useTutoringDraft();
   const [schedules, setSchedules] = useState<ScheduleDraft[]>(textbook?.schedules ?? []);
   const [title, setTitle] = useState(textbook?.title ?? '');
   const [unit, setUnit] = useState<ProgressUnit | null>((textbook?.unit as ProgressUnit) ?? null);
@@ -59,6 +59,11 @@ export function TextbookScreen({ prefillSource }: TextbookScreenProps) {
       submitting={false}
       onNext={handleNext}
     >
+      {curriculumHandoff?.textbooks.slice(1).map((book, i) => (
+        <Text key={i}>
+          추가 교재: {book.name} · 시작 진도 {book.startPosition} (저장할 때 함께 포함돼요)
+        </Text>
+      ))}
       <TextField
         label="교재 (학생당 1~5권)"
         value={title}

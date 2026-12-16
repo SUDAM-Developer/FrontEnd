@@ -78,7 +78,7 @@ export default function ProfileScreen({ onSave, initialProfile }: Props) {
       setSelected(value.subjects);
       setProfile(value);
       if (router.canDismiss()) router.dismissAll();
-      router.replace('/tutoring/operation');
+      router.replace('/lesson-step');
     } catch {
       if (mounted.current && !request.signal.aborted) setFailed(true);
     } finally {

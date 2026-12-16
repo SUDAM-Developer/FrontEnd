@@ -272,7 +272,7 @@ export function IntroductionInputScreen({
             </Text>
           )}
           <ActionButton
-            label={apiMode ? '입력 저장하기' : '무료 진단 받기'}
+            label="무료 진단 받기"
             loading={submitting}
             disabled={!complete}
             onPress={submit}

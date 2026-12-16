@@ -52,8 +52,7 @@ export function SentRecordsScreen({
         <ScrollView style={s.scroll} contentContainerStyle={s.content}>
           <View style={s.notice}>
             <Text style={s.noticeText}>
-              카카오톡 공유로 보낸 기록이에요. 학부모님이 링크를 열었는지는 리포트 화면에서 볼 수
-              있어요.
+              실제 공유 기록과 수신자의 확인 상태를 표시해요. 예약 발송은 제공하지 않아요.
               {reportsOnly && ' 지금은 정산 리포트 기록만 보여요.'}
             </Text>
           </View>

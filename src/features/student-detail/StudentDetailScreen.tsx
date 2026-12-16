@@ -233,16 +233,29 @@ function Detail({
             )}
           </Card>
           <Card title="커리큘럼">
-            <Text style={s.empty}>
-              {d.curriculum === null
-                ? '현재 조회되는 커리큘럼이 없어요.'
-                : '커리큘럼 내용을 확인할 수 없어요.'}
-            </Text>
-            <LinkRow
-              label="커리큘럼 이용권 보기"
-              disabled={busy}
-              onPress={() => router.push('/curriculum')}
-            />
+            {d.curriculum ? (
+              <>
+                <Row label="목표" value={d.curriculum.goalLine} />
+                <Row
+                  label="기간"
+                  value={`${d.curriculum.periodLabel} · ${d.curriculum.frequencyLabel}`}
+                />
+                <LinkRow
+                  label="커리큘럼 보기"
+                  disabled={busy}
+                  onPress={() => router.push(`/curriculum/${d.curriculum!.curriculumId}`)}
+                />
+              </>
+            ) : (
+              <>
+                <Text style={s.empty}>현재 조회되는 커리큘럼이 없어요.</Text>
+                <LinkRow
+                  label="학생 정보로 커리큘럼 받기"
+                  disabled={busy}
+                  onPress={() => router.push('/curriculum/input')}
+                />
+              </>
+            )}
           </Card>
           <Card title="공유 설정">
             <View style={s.settingGroup}>

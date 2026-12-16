@@ -24,12 +24,17 @@ function billing(enabled, request) {
       assert.equal(name, './client');
       return { request, ApiError };
     },
-    process: { env: { EXPO_PUBLIC_PAYMENT_IDEMPOTENCY_ENABLED: enabled ? 'true' : 'false' } },
+    process: {
+      env: {
+        EXPO_PUBLIC_PAYMENT_IDEMPOTENCY_ENABLED:
+          enabled === undefined ? undefined : enabled ? 'true' : 'false',
+      },
+    },
     crypto: { randomUUID },
   });
   return loaded.exports;
 }
-test('기본 설정은 현재 운영 CORS와 호환되도록 새 헤더를 전송하지 않는다', async () => {
+test('명시적으로 비활성화한 경우에는 중복 방지 헤더를 전송하지 않는다', async () => {
   const calls = [];
   const api = billing(false, async (path, options) => {
     calls.push({ path, options });
@@ -93,4 +98,14 @@ test('저장되지 않은 유효성 오류 뒤에는 수정한 금액으로 새 
   await assert.rejects(api.confirmPayment('301', 120000));
   await api.confirmPayment('301', 80000);
   assert.notEqual(calls[0].idempotencyKey, calls[1].idempotencyKey);
+});
+
+test('기본 설정에서 실제 명세의 중복 방지 UUID를 전송한다', async () => {
+  let sent;
+  const api = billing(undefined, async (_path, options) => {
+    sent = options;
+    return { item: {} };
+  });
+  await api.confirmPayment('301', 10000);
+  assert.match(sent.idempotencyKey, /^[a-f0-9-]{36}$/);
 });

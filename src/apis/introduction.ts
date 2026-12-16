@@ -33,3 +33,6 @@ export async function changeIntroductionLength(
 export async function markIntroductionCopied(signal?: AbortSignal) {
   return parseIntro(await request<IntroResponse>(`${path}/copies`, { method: 'POST', signal }));
 }
+export async function generateIntroduction(signal?: AbortSignal) {
+  return parseIntro(await request<IntroResponse>(`${path}/generation`, { method: 'POST', signal }));
+}

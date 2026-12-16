@@ -21,6 +21,8 @@ type Props = {
   description?: string;
   notice?: string;
   onEditInput?: () => void;
+  onRegenerate?: () => void;
+  regenerating?: boolean;
 };
 export function IntroductionDiagnosisScreen({
   resource,
@@ -33,6 +35,8 @@ export function IntroductionDiagnosisScreen({
   description,
   notice,
   onEditInput,
+  onRegenerate,
+  regenerating = false,
 }: Props) {
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -93,6 +97,14 @@ export function IntroductionDiagnosisScreen({
               <Text role="status" style={s.description}>
                 {notice}
               </Text>
+            )}
+            {onRegenerate && (
+              <ActionButton
+                label="진단 다시 만들기"
+                variant="secondary"
+                loading={regenerating}
+                onPress={onRegenerate}
+              />
             )}
             {onEditInput && (
               <ActionButton label="입력 정보 수정" variant="secondary" onPress={onEditInput} />

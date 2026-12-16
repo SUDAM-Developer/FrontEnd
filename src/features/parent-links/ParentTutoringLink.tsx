@@ -1,4 +1,8 @@
-import { useCallback } from 'react';
+import { CalendarSubscriptionSheet } from '@/features/schedule/CalendarSubscriptionSheet';
+import { getParentCalendarSubscription } from '@/apis/calendarSubscription';
+import { ActionButton } from '@/components/ActionButton';
+import { Toast } from '@/components/Toast';
+import { useCallback, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +14,13 @@ const days = ['월', '화', '수', '목', '금', '토', '일'];
 export function ParentTutoringLink() {
   const params = useLocalSearchParams<{ token?: string }>();
   const token = typeof params.token === 'string' ? params.token : '';
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [toast, setToast] = useState('');
+  const hideToast = useCallback(() => setToast(''), []);
+  const loadCalendar = useCallback(
+    (signal?: AbortSignal) => getParentCalendarSubscription(token, signal),
+    [token],
+  );
   const { state, retry } = useApiResource(
     useCallback((signal) => getParentTutoring(token, signal), [token]),
   );
@@ -35,6 +46,33 @@ export function ParentTutoringLink() {
           </Text>
         </View>
         {d.tutoringStatus === 'ENDED' && <Text style={s.note}>종료된 과외의 안내입니다.</Text>}
+        {d.plan && (
+          <View style={s.card}>
+            <Text role="heading" style={s.heading}>
+              수업 계획서
+            </Text>
+            <Text style={s.text}>{d.plan.goalLine}</Text>
+            <Text style={s.text}>
+              {d.plan.periodLabel} · {d.plan.frequencyLabel} · 총 {d.plan.totalLessons}회
+            </Text>
+            {d.plan.textbooks.main && <Text style={s.text}>주교재 · {d.plan.textbooks.main}</Text>}
+            {d.plan.textbooks.sub && <Text style={s.text}>부교재 · {d.plan.textbooks.sub}</Text>}
+            {d.plan.stages.map((stage) => (
+              <View key={stage.sortOrder}>
+                <Text style={s.heading}>
+                  {stage.periodLabel} · {stage.name}
+                </Text>
+                <Text style={s.text}>{stage.content}</Text>
+              </View>
+            ))}
+            {d.plan.teacherIntro && <Text style={s.text}>{d.plan.teacherIntro}</Text>}
+            {d.plan.editedAt && (
+              <Text style={s.note}>
+                선생님이 계획을 수정했어요 · {d.plan.editedAt.replace('T', ' ').slice(0, 16)}
+              </Text>
+            )}
+          </View>
+        )}
         <Text role="heading" style={s.heading}>
           수업 일정
         </Text>
@@ -42,7 +80,7 @@ export function ParentTutoringLink() {
           {d.info.schedules.length ? (
             d.info.schedules.map((v, i) => (
               <Text key={i} style={s.text}>
-                {days[v.dayOfWeek - 1]}요일 {v.startTime.slice(0, 5)} ~ {v.endTime.slice(0, 5)}
+                {days[v.dayOfWeek - 1]}요일 {v.startTime?.slice(0, 5)} ~ {v.endTime.slice(0, 5)}
               </Text>
             ))
           ) : (
@@ -82,14 +120,21 @@ export function ParentTutoringLink() {
           {d.upcoming.length ? (
             d.upcoming.map((v, i) => (
               <Text key={i} style={s.text}>
-                {v.date} {v.startTime.slice(0, 5)}
-                {v.type === 'MAKEUP' ? ' · 보강' : ''}
+                {v.date} {v.startTime?.slice(0, 5)}
+                {v.type === 'MAKEUP'
+                  ? ' · 보강'
+                  : v.type === 'SHARED_EVENT'
+                    ? ` · ${{ EXAM: '시험', TEXTBOOK_FEE: '교재비', BIRTHDAY: '생일', CONSULT: '상담', ETC: '일정' }[v.category ?? ''] ?? '공유 일정'}`
+                    : ''}
               </Text>
             ))
           ) : (
             <Text style={s.text}>다가오는 수업이 없어요.</Text>
           )}
         </View>
+        {d.tutoringStatus === 'ACTIVE' && (
+          <ActionButton label="내 캘린더에 추가" onPress={() => setCalendarOpen(true)} />
+        )}
         {d.homeworkConsent.visible && (
           <View style={s.card}>
             <Text style={s.heading}>숙제 알림 수신 동의</Text>
@@ -98,6 +143,17 @@ export function ParentTutoringLink() {
           </View>
         )}
       </ScrollView>
+      {calendarOpen && (
+        <CalendarSubscriptionSheet
+          loadSubscription={loadCalendar}
+          onClose={() => setCalendarOpen(false)}
+          onOpened={(provider) => {
+            setCalendarOpen(false);
+            setToast(`${provider} 캘린더 구독 링크를 열었어요`);
+          }}
+        />
+      )}
+      {toast && <Toast message={toast} onHide={hideToast} />}
     </SafeAreaView>
   );
 }
