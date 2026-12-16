@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Toast } from '@/components/Toast';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   TimeChangeNotSubmittedError,
   getTimeChangeOptions,
@@ -9,7 +11,6 @@ import {
 } from '@/apis/timeChanges';
 import { ActionButton } from '@/components/ActionButton';
 import { ApiState } from '@/components/ApiState';
-import { Chip } from '@/components/Chip';
 import { useApiResource } from '@/hooks/useApiResource';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
@@ -18,7 +19,6 @@ import { lessonKey, readRecovery, saveRecovery } from './recovery';
 import { useLessonMutation } from './useLessonMutation';
 import type { LessonRef } from './model';
 import type { TimeChange } from './timeChangeModel';
-import { publicStyles as s } from '@/features/parent-links/PublicSections';
 export function LiveTimeChange({
   tutoringId,
   reference,
@@ -30,6 +30,9 @@ export function LiveTimeChange({
   studentName: string;
   onClose: () => void;
 }) {
+  const insets = useSafeAreaInsets();
+  const [toast, setToast] = useState('');
+  const hideToast = useCallback(() => setToast(''), []);
   const referenceKey = JSON.stringify(reference);
   const stableReference = useMemo(() => JSON.parse(referenceKey) as LessonRef, [referenceKey]);
   const key = `time-change:${lessonKey(tutoringId, reference)}`;
@@ -59,6 +62,7 @@ export function LiveTimeChange({
     try {
       await sharing.share({ kind: 'TIME_CHANGE', sourceId: saved.timeChangeId, tutoringId });
       setApplied(true);
+      setToast('수업 시간을 바꿨어요 · 학부모님께 알렸어요');
     } catch {
       setMessage(
         timeChangeUncertain(saved.timeChangeId)
@@ -69,13 +73,25 @@ export function LiveTimeChange({
       setSharingBusy(false);
     }
   }
+  const date = saved?.date ?? (state.status === 'ready' ? state.data.date : null);
+  const dayLabel = date
+    ? (() => {
+        const d = new Date(`${date}T00:00:00Z`);
+        return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${'일월화수목금토'[d.getUTCDay()]})`;
+      })()
+    : '';
   return (
-    <View style={{ backgroundColor: '#fff', maxHeight: '100%' }}>
+    <View
+      role="dialog"
+      accessibilityLabel={`${studentName} 수업 시간 바꾸기`}
+      style={[s.sheet, { paddingBottom: Math.max(24, insets.bottom) }]}
+    >
+      <View style={s.handle} />
       <ScrollView contentContainerStyle={s.content}>
         <Text role="heading" style={s.title}>
-          수업 시간 변경
+          {dayLabel} 수업 시간 바꾸기
         </Text>
-        <Text style={s.text}>{studentName}</Text>
+
         {saved ? (
           <>
             <Text style={s.text}>
@@ -119,32 +135,39 @@ export function LiveTimeChange({
         ) : (
           <>
             <Text style={s.text}>
-              {state.data.date} · 현재 {state.data.startTime}~{state.data.endTime}
+              지금 {state.data.startTime.slice(0, 5)} 시작이에요. 바꾸면 학부모님께 카톡으로 알려요.
+              회차는 그대로예요.
             </Text>
             {!state.data.hasAcceptedParent ? (
               <Text style={s.note}>학부모님이 초대를 수락하면 보낼 수 있어요.</Text>
             ) : (
               <>
-                <Text style={s.text}>
-                  시작 시간을 골라 주세요. 수업 길이는 유지되고 회차·정산에는 영향이 없어요.
-                </Text>
                 {!state.data.options.length && (
                   <Text style={s.note}>현재 변경할 수 있는 시간이 없어요.</Text>
                 )}
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={s.times}
+                >
                   {state.data.options.map((time) => (
-                    <Chip
+                    <Pressable
                       key={time}
                       role="radio"
-                      label={time}
-                      selected={selected === time}
+                      aria-checked={selected === time}
+                      accessibilityLabel={time}
                       disabled={blocked || mutation.blocked}
                       onPress={() => setSelected(time)}
-                    />
+                      style={[s.time, selected === time && s.timeSelected]}
+                    >
+                      <Text style={[s.timeText, selected === time && s.timeTextSelected]}>
+                        {time}
+                      </Text>
+                    </Pressable>
                   ))}
-                </View>
+                </ScrollView>
                 <ActionButton
-                  label="시간 변경 요청 준비"
+                  label={selected ? `${selected}로 바꾸고 알리기` : '시간을 골라 주세요'}
                   disabled={blocked || mutation.blocked || !state.data.options.includes(selected)}
                   loading={submission.pending}
                   onPress={() =>
@@ -170,15 +193,17 @@ export function LiveTimeChange({
                 />
               </>
             )}
-            <ActionButton
-              label="변경 가능한 시간 다시 조회"
-              variant="secondary"
-              disabled={blocked}
-              onPress={() => {
-                setSelected('');
-                retry();
-              }}
-            />
+            {(submission.error || !state.data.options.length) && (
+              <ActionButton
+                label="변경 가능한 시간 다시 조회"
+                variant="secondary"
+                disabled={blocked}
+                onPress={() => {
+                  setSelected('');
+                  retry();
+                }}
+              />
+            )}
           </>
         )}
         {(message || mutation.message || submission.error) && (
@@ -189,13 +214,53 @@ export function LiveTimeChange({
           </Text>
         )}
         <ActionButton
-          label={done || uncertain || mutation.blocked ? '일정 다시 확인하기' : '시간 변경 닫기'}
+          label={done || uncertain || mutation.blocked ? '일정 다시 확인하기' : '취소'}
           variant="secondary"
           disabled={blocked}
           onPress={onClose}
         />
       </ScrollView>
       {sharing.dialog}
+      {toast && <Toast message={toast} onHide={hideToast} />}
     </View>
   );
 }
+
+const s = StyleSheet.create({
+  sheet: {
+    width: '100%',
+    maxWidth: 390,
+    alignSelf: 'center',
+    height: 364,
+    maxHeight: '100%',
+    backgroundColor: '#FBFBFF',
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+  },
+  handle: {
+    width: 56,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#E8EBF3',
+    alignSelf: 'center',
+    marginTop: 12,
+    marginBottom: 24,
+  },
+  content: { paddingHorizontal: 24, gap: 12, paddingBottom: 8 },
+  title: { fontSize: 20, fontWeight: '700', lineHeight: 28, color: '#2D303D' },
+  student: { fontSize: 12, color: '#8B8F99' },
+  text: { fontSize: 14, lineHeight: 20, color: '#8B8F99' },
+  note: { fontSize: 13, lineHeight: 19, color: '#575A67' },
+  times: { flexDirection: 'row', gap: 12, paddingVertical: 4 },
+  time: {
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: '#E8EBF3',
+    backgroundColor: '#F6F7FB',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  timeSelected: { borderColor: '#0075FF', backgroundColor: '#E5F3FF' },
+  timeText: { fontSize: 14, lineHeight: 20, color: '#8B8F99' },
+  timeTextSelected: { color: '#0075FF' },
+});
