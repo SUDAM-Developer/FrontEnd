@@ -1,3 +1,4 @@
+import { FirstInvoiceAction } from './FirstInvoiceSheet';
 import { LiveSubscription } from '@/features/subscription/LiveSubscription';
 import { ApiError } from '@/apis/client';
 import type { TutoringCreateRequest } from './createModel';
@@ -181,17 +182,7 @@ export function InviteScreen() {
             void sharing.share({ kind: 'INVITE', tutoringId: savedId }).catch(() => {})
           }
         />
-        {firstInvoiceId && (
-          <ActionButton
-            label="첫 교육비 안내 보내기"
-            variant="secondary"
-            onPress={() =>
-              void sharing
-                .share({ kind: 'FIRST_INVOICE', sourceId: firstInvoiceId, tutoringId: savedId })
-                .catch(() => {})
-            }
-          />
-        )}
+        {firstInvoiceId && <FirstInvoiceAction invoiceId={firstInvoiceId} tutoringId={savedId} />}
         <Text>
           학부모별 링크를 선택하고 카카오톡에서 보내 주세요. 실제 전송 후 ‘보냈어요’를 눌러
           확인합니다.
