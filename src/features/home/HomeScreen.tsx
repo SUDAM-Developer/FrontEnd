@@ -169,7 +169,7 @@ export function HomeScreen({
               )}
               {data.scheduleAvailable !== false && data.lessons.length === 0 && (
                 <View style={s.emptyCard}>
-                  <AppGraphic name="nothingFound" style={s.emptyArt} />
+                  <AppGraphic name="noLesson" style={s.emptyArt} />
                   <Text style={s.emptyLabel}>오늘은 수업이 없어요</Text>
                   <View style={s.studentsButton}>
                     <ActionButton
