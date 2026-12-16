@@ -21,6 +21,8 @@ type Props = {
   description?: string;
   notice?: string;
   onEditInput?: () => void;
+  /** 생성에 실패했을 때만 넘깁니다. */
+  onGenerate?: () => void;
 };
 export function IntroductionDiagnosisScreen({
   resource,
@@ -33,6 +35,7 @@ export function IntroductionDiagnosisScreen({
   description,
   notice,
   onEditInput,
+  onGenerate,
 }: Props) {
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -94,6 +97,7 @@ export function IntroductionDiagnosisScreen({
                 {notice}
               </Text>
             )}
+            {onGenerate && <ActionButton label="다시 시도" onPress={onGenerate} />}
             {onEditInput && (
               <ActionButton label="입력 정보 수정" variant="secondary" onPress={onEditInput} />
             )}
