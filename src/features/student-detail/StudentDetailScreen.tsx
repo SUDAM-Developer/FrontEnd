@@ -1,21 +1,18 @@
 import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  getStudentDetail,
-  saveSharingSettings,
-  changeTuition,
-  endTutoring,
-} from '@/apis/studentDetail';
+import { getStudentDetail, saveSharingSettings, endTutoring } from '@/apis/studentDetail';
 import { useApiResource, apiMessage } from '@/hooks/useApiResource';
 import { ApiState } from '@/components/ApiState';
 import { ActionButton } from '@/components/ActionButton';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { publicStyles as s } from '@/features/parent-links/PublicSections';
-import { frequencies, receiveLabels, endSummary, tuitionValue } from './model';
+import { frequencies, receiveLabels, endSummary } from './model';
+import { TuitionChangeSheet } from './TuitionChangeSheet';
+import { Toast } from '@/components/Toast';
 import type { StudentDetail, SharingSettings } from './model';
 const won = (n: number) => n.toLocaleString('ko-KR') + '원';
 const dateLabel = (v: string | null) => (v ? v.replace('T', ' ').slice(0, 16) : '미정');
@@ -50,8 +47,10 @@ function Detail({ data: d, onRefresh }: { data: StudentDetail; onRefresh: () => 
     sharing = useKakaoShare();
   const [settings, setSettings] = useState<SharingSettings>({ ...d.settings });
   const [savedSettings, setSavedSettings] = useState<SharingSettings>({ ...d.settings });
-  const [tuition, setTuition] = useState('');
-  const scheduled = d.scheduledPolicy;
+  const [tuitionOpen, setTuitionOpen] = useState(false);
+  const [scheduled, setScheduled] = useState(d.scheduledPolicy);
+  const [tuitionToast, setTuitionToast] = useState(false);
+  const hideTuitionToast = useCallback(() => setTuitionToast(false), []);
   const [notice, setNotice] = useState('');
   const [endOpen, setEndOpen] = useState(false);
   const [createFinalReport, setCreateFinalReport] = useState(false);
@@ -140,33 +139,12 @@ function Detail({ data: d, onRefresh }: { data: StudentDetail; onRefresh: () => 
             </Text>
           )}
           {active && (
-            <>
-              <Text style={s.text}>
-                수업료 변경은 다음 사이클부터 적용돼요. 이미 예정된 수업료가 있으면 새 금액으로
-                바뀝니다.
-              </Text>
-              <TextInput
-                accessibilityLabel="다음 사이클 수업료"
-                value={tuition}
-                editable={!blocked}
-                onChangeText={setTuition}
-                keyboardType="number-pad"
-                maxLength={8}
-                placeholder="10,000원~10,000,000원"
-                style={[
-                  s.text,
-                  { padding: 12, borderWidth: 1, borderColor: '#D7DBE2', borderRadius: 8 },
-                ]}
-              />
-              <ActionButton
-                label="다음 사이클 수업료 저장"
-                disabled={blocked || !validTuition(tuition)}
-                loading={busy}
-                onPress={() =>
-                  run((signal) => changeTuition(String(d.tutoringId), tuition, signal), onRefresh)
-                }
-              />
-            </>
+            <ActionButton
+              label="수업료 변경하기"
+              variant="secondary"
+              disabled={blocked}
+              onPress={() => setTuitionOpen(true)}
+            />
           )}
         </Card>
         {d.policyHistory.length > 1 && (
@@ -363,15 +341,29 @@ function Detail({ data: d, onRefresh }: { data: StudentDetail; onRefresh: () => 
           </Card>
         )}
       </ScrollView>
+      {tuitionOpen && (
+        <TuitionChangeSheet
+          detail={{ ...d, scheduledPolicy: scheduled }}
+          onClose={() => setTuitionOpen(false)}
+          onReload={() => {
+            setTuitionOpen(false);
+            onRefresh();
+          }}
+          onSaved={(policy) => {
+            setScheduled(policy);
+            setTuitionOpen(false);
+            setTuitionToast(true);
+          }}
+        />
+      )}
+      {tuitionToast && (
+        <Toast
+          tone="dark"
+          message="다음 사이클부터 적용돼요 · 이번 정산은 그대로"
+          onHide={hideTuitionToast}
+        />
+      )}
       {sharing.dialog}
     </SafeAreaView>
   );
-}
-function validTuition(v: string) {
-  try {
-    tuitionValue(v);
-    return true;
-  } catch {
-    return false;
-  }
 }
