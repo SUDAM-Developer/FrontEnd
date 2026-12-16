@@ -12,13 +12,13 @@ import { TutoringFormLayout } from './TutoringFormLayout';
 import { OperationTypeModal } from './OperationTypeModal';
 import { useTutoringDraft } from './TutoringDraftProvider';
 import {
-  initialOperation,
+  emptyOperationAnswers,
   reportLabels,
   validSettlementCount,
   SETTLEMENT_MIN,
   SETTLEMENT_MAX,
 } from './operation';
-import type { OperationPreferences, ReportFrequency } from './operation';
+import type { OperationAnswers, OperationPreferences, ReportFrequency } from './operation';
 const presets = [
   { label: '4회차 선불', count: 4, timing: 'PREPAID' },
   { label: '8회차 선불', count: 8, timing: 'PREPAID' },
@@ -27,7 +27,7 @@ const presets = [
 export function OperationScreen() {
   const { operation, setOperation } = useTutoringDraft();
   const { profile } = useOnboarding();
-  const [draft, setDraft] = useState<OperationPreferences>(operation ?? initialOperation);
+  const [draft, setDraft] = useState<OperationAnswers>(operation ?? emptyOperationAnswers);
   const [custom, setCustom] = useState(
     operation
       ? !presets.some(
@@ -36,19 +36,30 @@ export function OperationScreen() {
         )
       : false,
   );
-  const [count, setCount] = useState(String(draft.settlementSessionCount));
+  const [count, setCount] = useState(operation ? String(operation.settlementSessionCount) : '');
   const [modal, setModal] = useState(false);
-  const valid = !custom || validSettlementCount(count);
-  const value = {
-    ...draft,
-    settlementSessionCount: custom ? Number(count) : draft.settlementSessionCount,
-  };
+  const countInvalid = custom && count !== '' && !validSettlementCount(count);
+  const settlementDone = custom
+    ? validSettlementCount(count) && draft.paymentTiming !== null
+    : draft.settlementSessionCount !== null && draft.paymentTiming !== null;
+  const complete =
+    draft.reportFrequency !== null && settlementDone && draft.homeworkReminder !== null;
+  const value: OperationPreferences | null =
+    complete && draft.reportFrequency && draft.paymentTiming && draft.homeworkReminder !== null
+      ? {
+          reportFrequency: draft.reportFrequency,
+          settlementSessionCount: custom ? Number(count) : (draft.settlementSessionCount as number),
+          paymentTiming: draft.paymentTiming,
+          homeworkReminder: draft.homeworkReminder,
+        }
+      : null;
+
   function skip() {
     setOperation(null);
     router.push('/tutoring/student');
   }
   function confirm() {
-    if (!valid) return;
+    if (!value) return;
     setOperation(value);
     setModal(false);
     router.push('/tutoring/student');
@@ -57,9 +68,9 @@ export function OperationScreen() {
     <>
       <TutoringFormLayout
         step={1}
-        canProceed={valid}
+        canProceed={complete}
         submitting={false}
-        onNext={() => setModal(true)}
+        onNext={() => complete && setModal(true)}
         beforeAction={<ListFooter accessibilityLabel="운영 방식 건너뛰기" onPress={skip} />}
       >
         <View style={s.intro}>
@@ -113,7 +124,10 @@ export function OperationScreen() {
               muted
               role="radio"
               selected={custom}
-              onPress={() => setCustom(true)}
+              onPress={() => {
+                setCustom(true);
+                setDraft({ ...draft, paymentTiming: null });
+              }}
             />
           </View>
           {custom && (
@@ -125,7 +139,7 @@ export function OperationScreen() {
                 placeholder={`${SETTLEMENT_MIN}~${SETTLEMENT_MAX}회`}
                 onChangeText={setCount}
                 errorMessage={
-                  !valid
+                  countInvalid
                     ? `${SETTLEMENT_MIN}~${SETTLEMENT_MAX}회 사이의 정수를 입력해 주세요.`
                     : undefined
                 }
@@ -150,18 +164,18 @@ export function OperationScreen() {
           <View role="radiogroup" accessibilityLabel="학생 숙제 알림" style={s.choices}>
             <Choice
               label="보내기"
-              selected={draft.homeworkReminder}
+              selected={draft.homeworkReminder === true}
               onPress={() => setDraft({ ...draft, homeworkReminder: true })}
             />
             <Choice
               label="안보내기"
-              selected={!draft.homeworkReminder}
+              selected={draft.homeworkReminder === false}
               onPress={() => setDraft({ ...draft, homeworkReminder: false })}
             />
           </View>
         </View>
       </TutoringFormLayout>
-      {modal && (
+      {modal && value && (
         <OperationTypeModal
           value={value}
           teacherName={profile.name}

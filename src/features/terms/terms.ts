@@ -1,7 +1,7 @@
 export const termsItems = [
-  { id: 'service', label: '이용약관' },
-  { id: 'privacy', label: '개인정보 수집·이용' },
-  { id: 'contacts', label: '학부모·학생 연락처 처리' },
+  { id: 'service', label: '이용약관', title: '서비스 이용약관' },
+  { id: 'privacy', label: '개인정보 수집·이용', title: '개인정보 수집·이용' },
+  { id: 'contacts', label: '학부모·학생 연락처 처리', title: '학부모·학생 연락처 처리' },
 ] as const;
 
 export type TermId = (typeof termsItems)[number]['id'];

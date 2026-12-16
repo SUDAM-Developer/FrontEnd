@@ -20,11 +20,14 @@ export function HomeLoading({ data }: { data: HomeData }) {
               <Text style={s.sectionTitle}>{data.dateLabel}</Text>
               <Text style={s.sectionCount}>{data.lessons.length}</Text>
             </View>
-            <View
-              style={[s.skeleton, s.lessonSkeleton]}
-              role="progressbar"
-              accessibilityLabel="홈 정보 불러오는 중"
-            />
+            <View style={s.lessonSkeletonRow}>
+              <View
+                style={[s.skeleton, s.lessonSkeleton]}
+                role="progressbar"
+                accessibilityLabel="홈 정보 불러오는 중"
+              />
+              <View style={[s.skeleton, s.lessonSkeleton, s.lessonSkeletonPeek]} aria-hidden />
+            </View>
             <View style={s.dots}>
               {[0, 1, 2].map((i) => (
                 <View key={i} style={[s.dot, s.skeletonDot, i === 0 && s.skeletonActiveDot]} />

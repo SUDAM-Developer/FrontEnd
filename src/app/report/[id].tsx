@@ -8,13 +8,21 @@ import { saveReportComment } from '@/apis/reports';
 import { adjustInvoice } from '@/apis/billing';
 
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
+import { CAN_PREVIEW } from '@/config/review';
+import { ReportDetailPreview } from '@/features/report/ReportDetailPreview';
 
 import type { ReportDetail } from '@/features/report/types';
 const back = () => {
   if (router.canGoBack()) router.back();
   else router.replace('/reports');
 };
-export default function ReportDetailRoute() {
+export default function ReportDetailPage() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  // 개발·검토 빌드에서만 예시 상세를 보여 줍니다(/dev/report의 샘플 항목).
+  if (CAN_PREVIEW && id?.startsWith('preview-')) return <ReportDetailPreview id={id} />;
+  return <ReportDetailRoute />;
+}
+function ReportDetailRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback((signal: AbortSignal) => loadReportDetail(id, signal), [id]);
   const loadComment = useCallback((signal: AbortSignal) => loadReportComment(id, signal), [id]);

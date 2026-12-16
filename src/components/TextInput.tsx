@@ -1,7 +1,7 @@
 import './inputAutofill';
 import { useState } from 'react';
-import type { ComponentRef, ReactNode, Ref } from 'react';
-import { TextInput as RNTextInput, StyleSheet, Text, View } from 'react-native';
+import type { ComponentRef, ReactNode, Ref, RefObject } from 'react';
+import { Platform, TextInput as RNTextInput, StyleSheet, Text, View } from 'react-native';
 import type { TextInputProps as RNTextInputProps } from 'react-native';
 import { semantic } from '@/styles/colors';
 import { gap, lineWeight, padding, radius } from '@/styles/measurement';
@@ -19,6 +19,19 @@ export type TextInputProps = Omit<RNTextInputProps, 'style' | 'placeholderTextCo
   inset?: boolean;
 };
 
+type InputNode = ComponentRef<typeof RNTextInput> | null;
+function assignRef(ref: Ref<ComponentRef<typeof RNTextInput>> | undefined, node: InputNode) {
+  if (typeof ref === 'function') ref(node);
+  else if (ref) (ref as RefObject<InputNode>).current = node;
+}
+/** 웹 textarea를 실제 글자 크기 기준의 내용 높이에 맞춥니다. */
+function fitHeight(node: InputNode) {
+  const element = node as unknown as HTMLTextAreaElement | null;
+  if (!element?.style || typeof element.scrollHeight !== 'number') return;
+  element.style.height = 'auto';
+  element.style.height = `${element.scrollHeight}px`;
+}
+
 export function TextInput({
   helperText,
   errorMessage,
@@ -32,6 +45,8 @@ export function TextInput({
 }: TextInputProps) {
   const [focused, setFocused] = useState(false);
   // 여러 줄 입력은 내용 높이만큼 늘어납니다. (웹 textarea는 기본 2줄로 잘립니다)
+  // 웹은 모바일 CSS(mobile-input.css)가 글자를 16px로 키워 RN이 잰 높이와 달라서, 렌더마다 직접 맞춥니다.
+  const webAutoHeight = Platform.OS === 'web' && Boolean(props.multiline);
   const [contentHeight, setContentHeight] = useState<number>();
   const error = Boolean(errorMessage);
   const filled = Boolean(value);
@@ -50,6 +65,10 @@ export function TextInput({
       >
         <RNTextInput
           {...props}
+          ref={(node) => {
+            assignRef(props.ref, node);
+            if (webAutoHeight) fitHeight(node);
+          }}
           value={value}
           aria-invalid={error}
           placeholderTextColor={semantic.text.default.weak}
@@ -67,7 +86,9 @@ export function TextInput({
           }}
           style={[
             s.input,
-            props.multiline && contentHeight !== undefined && { height: contentHeight },
+            !webAutoHeight &&
+              props.multiline &&
+              contentHeight !== undefined && { height: contentHeight },
             error && s.inputError,
           ]}
         />
