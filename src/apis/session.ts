@@ -1,6 +1,7 @@
 // 인증 주체가 바뀌면 이전 화면의 초안·비동기 결과를 폐기합니다.
 let revision = 0;
 let identity: string | null = null;
+let initialized = false;
 const listeners = new Set<() => void>();
 export const sessionRevision = () => revision;
 export function subscribeSession(listener: () => void) {
@@ -21,7 +22,8 @@ export function tokenSubject(token: string | null): string | null {
 }
 export function updateSession(token: string | null) {
   const next = tokenSubject(token);
-  if (next === identity && token !== null) return;
+  if (initialized && next === identity) return;
+  initialized = true;
   identity = next;
   revision += 1;
   listeners.forEach((listener) => listener());
