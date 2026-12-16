@@ -1,16 +1,17 @@
+import { EndTutoringSheet } from './EndTutoringSheet';
 import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { getStudentDetail, saveSharingSettings, endTutoring } from '@/apis/studentDetail';
+import { getStudentDetail, saveSharingSettings } from '@/apis/studentDetail';
 import { useApiResource, apiMessage } from '@/hooks/useApiResource';
 import { ApiState } from '@/components/ApiState';
 import { ActionButton } from '@/components/ActionButton';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { publicStyles as s } from '@/features/parent-links/PublicSections';
-import { frequencies, receiveLabels, endSummary } from './model';
+import { frequencies, receiveLabels } from './model';
 import { TuitionChangeSheet } from './TuitionChangeSheet';
 import { Toast } from '@/components/Toast';
 import type { StudentDetail, SharingSettings } from './model';
@@ -28,20 +29,43 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 }
 export default function StudentDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  const [endToast, setEndToast] = useState('');
+  const hideEndToast = useCallback(() => setEndToast(''), []);
   const value = typeof id === 'string' ? id : '';
   const { state, retry } = useApiResource(
     useCallback((signal) => getStudentDetail(value, signal), [value]),
   );
-  if (state.status !== 'ready')
-    return (
-      <ApiState
-        message={state.status === 'error' ? state.message : undefined}
-        onRetry={state.status === 'error' ? retry : undefined}
-      />
-    );
-  return <Detail key={`${value}:${state.data.status}`} data={state.data} onRefresh={retry} />;
+  return (
+    <>
+      {state.status !== 'ready' ? (
+        <ApiState
+          message={state.status === 'error' ? state.message : undefined}
+          onRetry={state.status === 'error' ? retry : undefined}
+        />
+      ) : (
+        <Detail
+          key={`${value}:${state.data.status}`}
+          data={state.data}
+          onRefresh={retry}
+          onEnded={(message) => {
+            setEndToast(message);
+            retry();
+          }}
+        />
+      )}
+      {endToast && <Toast tone="dark" message={endToast} onHide={hideEndToast} />}
+    </>
+  );
 }
-function Detail({ data: d, onRefresh }: { data: StudentDetail; onRefresh: () => void }) {
+function Detail({
+  data: d,
+  onRefresh,
+  onEnded,
+}: {
+  data: StudentDetail;
+  onRefresh: () => void;
+  onEnded: (message: string) => void;
+}) {
   const router = useRouter(),
     submission = useSubmission(),
     sharing = useKakaoShare();
@@ -53,7 +77,6 @@ function Detail({ data: d, onRefresh }: { data: StudentDetail; onRefresh: () => 
   const hideTuitionToast = useCallback(() => setTuitionToast(false), []);
   const [notice, setNotice] = useState('');
   const [endOpen, setEndOpen] = useState(false);
-  const [createFinalReport, setCreateFinalReport] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const active = d.status === 'ACTIVE',
     busy = submission.pending,
@@ -296,51 +319,26 @@ function Detail({ data: d, onRefresh }: { data: StudentDetail; onRefresh: () => 
         </Card>
         {active && d.endPreview && (
           <Card title="수업 종료">
-            {!endOpen ? (
-              <ActionButton
-                label="수업 종료 안내 보기"
-                variant="secondary"
-                disabled={blocked}
-                onPress={() => setEndOpen(true)}
-              />
-            ) : (
-              <>
-                <Text style={s.text}>{endSummary(d.endPreview)}</Text>
-                <Text style={s.note}>
-                  종료 후에는 수업 기록과 설정을 변경할 수 없어요. 아래 버튼으로 확정하기 전에는
-                  종료되지 않습니다.
-                </Text>
-                {d.endPreview.recognizedCount > 0 && (
-                  <ActionButton
-                    label={`마지막 정산 리포트 ${createFinalReport ? '생성함' : '생성 안 함'}`}
-                    variant="secondary"
-                    disabled={blocked}
-                    onPress={() => setCreateFinalReport((v) => !v)}
-                  />
-                )}
-                <ActionButton
-                  label="수업 종료 확정"
-                  variant="danger"
-                  disabled={blocked}
-                  loading={busy}
-                  onPress={() =>
-                    run(
-                      (signal) => endTutoring(String(d.tutoringId), createFinalReport, signal),
-                      onRefresh,
-                    )
-                  }
-                />
-                <ActionButton
-                  label="종료 취소"
-                  variant="secondary"
-                  disabled={busy}
-                  onPress={() => setEndOpen(false)}
-                />
-              </>
-            )}
+            <ActionButton
+              label="수업 종료 안내 보기"
+              variant="secondary"
+              disabled={blocked}
+              onPress={() => setEndOpen(true)}
+            />
           </Card>
         )}
       </ScrollView>
+      {endOpen && (
+        <EndTutoringSheet
+          detail={d}
+          onClose={() => setEndOpen(false)}
+          onReload={() => {
+            setEndOpen(false);
+            onRefresh();
+          }}
+          onEnded={onEnded}
+        />
+      )}
       {tuitionOpen && (
         <TuitionChangeSheet
           detail={{ ...d, scheduledPolicy: scheduled }}
