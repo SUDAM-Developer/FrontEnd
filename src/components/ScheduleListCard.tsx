@@ -32,9 +32,10 @@ export function ScheduleListCard({
   actionLabel,
 }: Props) {
   const actionable = showAction ?? type !== 'schedule';
-  const buttonLabel = finished
-    ? '기록완료'
-    : (actionLabel ?? (type === 'reschedule' ? '조율하기' : '기록하기'));
+  const buttonLabel =
+    finished && !onAction
+      ? '기록완료'
+      : (actionLabel ?? (type === 'reschedule' ? '조율하기' : '기록하기'));
   return (
     <View style={[s.card, type === 'reschedule' && s.reschedule, finished && s.finished]}>
       <View style={s.meta}>
@@ -65,11 +66,11 @@ export function ScheduleListCard({
         <Pressable
           role="button"
           accessibilityLabel={`${title} ${buttonLabel}`}
-          disabled={finished || !onAction}
+          disabled={!onAction}
           onPress={onAction}
-          style={[s.action, (finished || !onAction) && s.disabled]}
+          style={[s.action, !onAction && s.disabled]}
         >
-          <Text style={[s.actionText, finished && s.muted]}>{buttonLabel}</Text>
+          <Text style={[s.actionText, !onAction && s.muted]}>{buttonLabel}</Text>
         </Pressable>
       ) : null}
     </View>

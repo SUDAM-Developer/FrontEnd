@@ -65,6 +65,7 @@ export function ScheduleScreen({
     ];
   function card(lesson: ScheduleLesson, upcoming = false, index = 0) {
     const finished = lesson.hasRecord || lesson.status === 'COMPLETED';
+    const editable = lesson.hasRecord && lesson.sessionId != null && lesson.status !== 'CANCELED';
     const cycle = lesson.cycle;
     const details = [
       cycle.startsNewCycle
@@ -86,13 +87,13 @@ export function ScheduleScreen({
         dateLabel={dateLabel(lesson.date, true)}
         markerColor={lesson.status === 'CANCELED' ? '#B5B9C0' : colorFor(lesson.tutoringId)}
         canceled={lesson.status === 'CANCELED'}
-        actionLabel={lesson.action === 'ADJUST' ? '조율하기' : '기록하기'}
+        actionLabel={editable ? '기록 수정' : lesson.action === 'ADJUST' ? '조율하기' : '기록하기'}
         finished={finished}
         showAction={finished || lesson.action === 'RECORD' || lesson.action === 'ADJUST'}
         onAction={
-          lesson.action === 'RECORD'
+          editable || (!finished && lesson.action === 'RECORD')
             ? () => onRecord(lesson)
-            : lesson.action === 'ADJUST'
+            : !finished && lesson.action === 'ADJUST'
               ? () => onAdjust(lesson)
               : undefined
         }
