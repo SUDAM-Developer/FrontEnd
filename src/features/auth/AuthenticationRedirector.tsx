@@ -3,9 +3,9 @@ import { useRootNavigationState, useRouter, useSegments } from 'expo-router';
 import { getMe } from '@/apis/auth';
 import { hasAccessToken, requiresLogin, subscribeAuthentication } from '@/apis/client';
 import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
-/** 학부모 공개 링크·로그인·개발 미리보기에는 로그인 이동을 강제하지 않습니다. */
+/** 학부모·학생 공개 링크·로그인·개발 미리보기에는 로그인 이동을 강제하지 않습니다. */
 export const isPublicAuthRoute = (segment: string | undefined) =>
-  !segment || ['login', 'l', 'dev'].includes(segment);
+  !segment || ['login', 'l', 's', 'dev'].includes(segment);
 export function AuthenticationRedirector() {
   const required = useSyncExternalStore(subscribeAuthentication, requiresLogin, () => false);
   const segments = useSegments(),

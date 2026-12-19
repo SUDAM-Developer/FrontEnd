@@ -107,7 +107,11 @@ export function createTutoring(body: CreateBody, signal: AbortSignal): Promise<C
 }
 
 /** 현재 과외에 연결된 실제 학부모 ID를 조회합니다. */
-export async function getTutoringRecipients(id: number, signal?: AbortSignal) {
+export async function getTutoringRecipients(
+  id: number,
+  signal?: AbortSignal,
+  includeStudent = false,
+) {
   if (!Number.isSafeInteger(id) || id <= 0) throw new Error('과외를 다시 선택해 주세요.');
   type Receiver = { participantId: number; role: string; label?: 'MOTHER' | 'FATHER' | 'GUARDIAN' };
   const data = await request<{ tutoringId: number; receivers: Receiver[] }>(
@@ -130,8 +134,15 @@ export async function getTutoringRecipients(id: number, signal?: AbortSignal) {
   return Array.from(
     new Map(
       data.receivers
-        .filter((v) => v.role === 'PARENT')
-        .map((v) => [v.participantId, { participantId: v.participantId, label: v.label }]),
+        .filter((v) => v.role === 'PARENT' || (includeStudent && v.role === 'STUDENT'))
+        .map((v) => [
+          v.participantId,
+          {
+            participantId: v.participantId,
+            label: v.label,
+            ...(v.role === 'STUDENT' ? { role: 'STUDENT' as const } : {}),
+          },
+        ]),
     ).values(),
   );
 }

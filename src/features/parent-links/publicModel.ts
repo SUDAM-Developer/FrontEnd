@@ -1,5 +1,10 @@
 /** 학부모 공개 응답은 표시할 필드만 검증·선택합니다. */
-export type ParentTutoring = {
+export type PublicTutoring = {
+  tutoringStatus: 'ACTIVE' | 'ENDED';
+  header: { teacherName: string; subjects: string; studentName: string };
+  upcoming: { type: string; date: string; startTime: string | null; category: string | null }[];
+};
+export type ParentTutoring = PublicTutoring & {
   plan: {
     periodLabel: string;
     frequencyLabel: string;
@@ -10,15 +15,12 @@ export type ParentTutoring = {
     teacherIntro: string | null;
     editedAt: string | null;
   } | null;
-  tutoringStatus: 'ACTIVE' | 'ENDED';
-  header: { teacherName: string; subjects: string; studentName: string };
   info: {
     schedules: { dayOfWeek: number; startTime: string; endTime: string }[];
     textbooks: { name: string }[];
     settlementSessionCount: number;
     paymentTiming: 'PREPAID' | 'POSTPAID';
   };
-  upcoming: { type: string; date: string; startTime: string | null; category: string | null }[];
   homeworkConsent: { visible: boolean; agreed: boolean };
 };
 export type ParentInvoice = {
@@ -79,14 +81,37 @@ function nullableText(v: unknown) {
   if (typeof v !== 'string') throw new Error('안내 문구를 확인할 수 없어요.');
   return v;
 }
-export function parseParentTutoring(value: unknown): ParentTutoring {
-  const v = object(value),
-    h = object(v.header),
-    i = object(v.info),
-    c = object(v.homeworkConsent);
+/** 공개 링크 응답에서 화면에 필요한 공통 필드만 선택합니다. */
+export function parsePublicTutoring(value: unknown): PublicTutoring {
+  const v = object(value);
+  const h = object(v.header);
   if (v.tutoringStatus !== 'ACTIVE' && v.tutoringStatus !== 'ENDED')
     throw new Error('과외 상태를 확인할 수 없어요.');
   return {
+    tutoringStatus: v.tutoringStatus,
+    header: {
+      teacherName: text(h.teacherName),
+      subjects: text(h.subjects),
+      studentName: text(h.studentName),
+    },
+    // Swagger Upcoming 이름 충돌은 실제 ParentTutoringResponse.Upcoming DTO로 확인했습니다.
+    upcoming: list(v.upcoming).map((value) => {
+      const u = object(value);
+      return {
+        type: text(u.type),
+        date: date(u.date),
+        startTime: u.type === 'SHARED_EVENT' ? null : time(u.startTime),
+        category: nullableText(u.category),
+      };
+    }),
+  };
+}
+export function parseParentTutoring(value: unknown): ParentTutoring {
+  const v = object(value),
+    i = object(v.info),
+    c = object(v.homeworkConsent);
+  return {
+    ...parsePublicTutoring(v),
     plan:
       v.plan == null
         ? null
@@ -112,12 +137,6 @@ export function parseParentTutoring(value: unknown): ParentTutoring {
               editedAt: nullableText(p.editedAt),
             };
           })(),
-    tutoringStatus: v.tutoringStatus,
-    header: {
-      teacherName: text(h.teacherName),
-      subjects: text(h.subjects),
-      studentName: text(h.studentName),
-    },
     info: {
       schedules: list(i.schedules).map((value) => {
         const s = object(value);
@@ -129,16 +148,6 @@ export function parseParentTutoring(value: unknown): ParentTutoring {
       settlementSessionCount: integer(i.settlementSessionCount, 1),
       paymentTiming: timing(i.paymentTiming),
     },
-    // Swagger Upcoming 이름 충돌은 실제 ParentTutoringResponse.Upcoming DTO로 확인했습니다.
-    upcoming: list(v.upcoming).map((value) => {
-      const u = object(value);
-      return {
-        type: text(u.type),
-        date: date(u.date),
-        startTime: u.type === 'SHARED_EVENT' ? null : time(u.startTime),
-        category: nullableText(u.category),
-      };
-    }),
     homeworkConsent: { visible: bool(c.visible), agreed: bool(c.agreed) },
   };
 }
