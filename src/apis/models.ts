@@ -52,10 +52,12 @@ export type ApiReportInvoiceResponse = {
 export type ApiSoftenedSentence = { original: string; softened: string };
 
 export type ApiReportCommentResponse = {
-  comment: string;
-  commentSource: 'AI_DRAFT' | 'AI_EDITED' | 'TEACHER';
+  comment: string | null;
+  commentSource: 'AI_DRAFT' | 'AI_EDITED' | 'TEACHER' | null;
   reviewed: boolean;
-  aiStatus: 'PENDING' | 'DONE' | 'FAILED';
+  aiStatus: 'PENDING' | 'DONE' | 'FAILED' | 'SKIPPED' | null;
+  memoCount?: number;
+  recordChanged?: boolean;
   softenedSentences: ApiSoftenedSentence[];
 };
 

@@ -31,10 +31,13 @@ export function reportComment(comment: ApiReportCommentResponse): ReportDetail['
   const draft = comment.comment ?? '';
   return {
     draft,
-    source: comment.commentSource,
+    source: comment.commentSource ?? undefined,
+    generationStatus: comment.aiStatus,
+    memoCount: comment.memoCount,
+    recordChanged: comment.recordChanged,
     softened: comment.softenedSentences ?? [],
     reviewed: comment.reviewed,
-    drafting: comment.aiStatus === 'PENDING' && draft.trim() === '',
+    drafting: comment.aiStatus === 'PENDING',
   };
 }
 export const loadReportComment = async (id: string, signal: AbortSignal) =>
