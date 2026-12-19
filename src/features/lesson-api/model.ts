@@ -36,8 +36,16 @@ export type RecordForm = {
     lastPosition: number;
   }[];
   previousHomework: string | null;
-  record: unknown;
+  record: RecordDetail | null;
 };
+export type RecordDetail = {
+  understanding: 'HIGH' | 'MEDIUM' | 'LOW';
+  previousHomeworkResult: 'DONE' | 'PARTIAL' | 'NOT_DONE' | null;
+  nextHomework: string | null;
+  observationMemo: string | null;
+  progress: { textbookId: number; startPosition: number; endPosition: number }[];
+};
+export type UpdateRecordBody = RecordDetail;
 export function parseRecordForm(v: RecordForm): RecordForm {
   if (
     !v ||
@@ -69,8 +77,31 @@ export function parseRecordForm(v: RecordForm): RecordForm {
   )
     throw new Error('수업 기록 정보를 확인할 수 없어요. 다시 조회해 주세요.');
   lessonRef(v);
-  if (v.record !== null)
-    throw new Error('이미 작성된 기록은 일정에서 확인해 주세요. 기록 수정은 아직 지원하지 않아요.');
+  if (v.record !== null) {
+    const r = v.record;
+    if (
+      !positiveId(v.sessionId) ||
+      !r ||
+      !['HIGH', 'MEDIUM', 'LOW'].includes(r.understanding) ||
+      (r.previousHomeworkResult !== null &&
+        !['DONE', 'PARTIAL', 'NOT_DONE'].includes(r.previousHomeworkResult)) ||
+      [r.nextHomework, r.observationMemo].some(
+        (value) => value !== null && typeof value !== 'string',
+      ) ||
+      !Array.isArray(r.progress) ||
+      r.progress.some(
+        (item) =>
+          !item ||
+          !v.textbooks.some((book) => book.textbookId === item.textbookId) ||
+          !Number.isSafeInteger(item.startPosition) ||
+          item.startPosition < 0 ||
+          !Number.isSafeInteger(item.endPosition) ||
+          item.endPosition < item.startPosition,
+      ) ||
+      new Set(r.progress.map((item) => item.textbookId)).size !== r.progress.length
+    )
+      throw new Error('저장된 수업 기록을 확인할 수 없어요.');
+  }
   return v;
 }
 const units: Record<string, string> = {

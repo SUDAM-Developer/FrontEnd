@@ -57,6 +57,8 @@ export default function LiveRecord() {
           getRecordForm(tutoringId, reference, signal),
           getMe(signal),
         ]);
+        if (form.record)
+          throw new Error('이미 기록된 회차예요. 일정에서 기록 수정을 선택해 주세요.');
         return { form, reference: lessonRef(form), teacher: me.name ? `${me.name} 선생님` : '' };
       },
       [tutoringId, params.sessionId, params.scheduleId, params.originalDate, recoveryKey],

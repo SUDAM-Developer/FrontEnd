@@ -59,7 +59,7 @@ export default function Screen() {
           try {
             const ref = lessonRef(lesson);
             router.push({
-              pathname: '/session-record',
+              pathname: lesson.hasRecord ? '/session-record-edit' : '/session-record',
               params: {
                 tutoringId: String(lesson.tutoringId),
                 ...Object.fromEntries(Object.entries(ref).map(([k, v]) => [k, String(v)])),
