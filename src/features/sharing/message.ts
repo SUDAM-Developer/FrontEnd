@@ -35,6 +35,7 @@ export function shareMessage(share: ApiShareResponse, kind: ShareKind, origin: s
     throw new Error('공유할 메시지와 링크를 확인할 수 없어요.');
   const route = url.pathname;
   const root = /^\/l\/[^/]+\/?$/;
+  const studentRoot = /^\/s\/[^/]+\/?$/;
   const supported =
     kind === 'MAKEUP'
       ? /^\/l\/[^/]+\/makeup-requests\/[1-9]\d*$/.test(route)
@@ -49,7 +50,9 @@ export function shareMessage(share: ApiShareResponse, kind: ShareKind, origin: s
               'INVITE',
               'INVITE_RESEND',
               'LESSON_PLAN',
-            ].includes(kind) && root.test(route);
+            ].includes(kind) &&
+            (root.test(route) ||
+              (['HOMEWORK', 'INVITE', 'INVITE_RESEND'].includes(kind) && studentRoot.test(route)));
   if (!supported)
     throw new Error('받는 분이 열어볼 화면을 준비 중이에요. 아직 발송하지 않았습니다.');
   const link = { mobileWebUrl: share.url, webUrl: share.url };

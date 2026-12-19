@@ -1,3 +1,4 @@
+import type { ApiReportCommentResponse } from '@/apis/models';
 /** created: 리포트 생성됨, sent: 학부모에게 발송 완료 */
 export type ReportStatus = 'created' | 'sent' | 'scheduled' | 'failed';
 
@@ -89,6 +90,9 @@ export type ReportDetail = {
     /** AI가 만든 선생님 코멘트 초안 */
     draft: string;
     source?: string;
+    generationStatus?: ApiReportCommentResponse['aiStatus'];
+    memoCount?: number;
+    recordChanged?: boolean;
     /** 선생님 메모(original)와 AI가 부드럽게 바꾼 문장 */
     softened: { original: string; softened: string }[];
     reviewed?: boolean;

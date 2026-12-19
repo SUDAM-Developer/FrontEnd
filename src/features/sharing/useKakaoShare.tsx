@@ -71,13 +71,17 @@ export function useKakaoShare() {
         const recipients =
           options.recipients ??
           (options.tutoringId
-            ? await loadShareRecipients(options.tutoringId, controller.signal)
+            ? await loadShareRecipients(
+                options.tutoringId,
+                controller.signal,
+                options.kind === 'HOMEWORK',
+              )
             : []);
         if (
           !recipients.length ||
           recipients.some((v) => !Number.isSafeInteger(v.participantId) || v.participantId <= 0)
         )
-          throw new Error('공유할 학부모가 연결되어 있지 않아요.');
+          throw new Error('공유할 대상이 연결되어 있지 않아요.');
         if (pending.current === current)
           setDialog({
             options,
@@ -236,7 +240,7 @@ export function useKakaoShare() {
           ) : (
             <>
               <Text>
-                학부모별로 연결되는 링크가 달라요. 아래에서 대상 링크를 고른 뒤 카카오톡에서 같은
+                받는 분마다 연결되는 링크가 달라요. 아래에서 대상 링크를 고른 뒤 카카오톡에서 같은
                 받는 사람을 선택해 주세요.
               </Text>
               {dialog.recipients.map((v, i) => (
