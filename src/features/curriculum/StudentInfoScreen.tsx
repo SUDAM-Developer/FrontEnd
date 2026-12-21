@@ -18,6 +18,7 @@ import { ActionButton } from '@/components/ActionButton';
 import { Chip } from '@/components/Chip';
 import { FieldLabel, TextField } from '@/components/FormFields';
 import { TextInput } from '@/components/TextInput';
+import type { TextInputProps } from '@/components/TextInput';
 import { semantic } from '@/styles/colors';
 import { gap, padding, radius } from '@/styles/measurement';
 import { lineHeight, typography } from '@/styles/typography';
@@ -33,6 +34,8 @@ import {
   weeklyOptions,
 } from './input';
 import type { StudentInfo, VoucherStatus } from './input';
+
+type OtherKey = 'grade' | 'subject' | 'level' | 'goal' | 'period' | 'weekly';
 
 type Props = {
   apiMode?: boolean;
@@ -71,6 +74,15 @@ export function StudentInfoScreen({
   const canSubmit = valid && voucherStatus !== 'pending' && !submitting;
   const update = (change: Partial<StudentInfo>) =>
     setInfo((current) => ({ ...current, ...change }));
+
+  /** '기타'를 골랐을 때 그 항목 바로 아래에 붙는 직접 입력칸 */
+  const otherInput = (key: OtherKey) => ({
+    visible: info[key] === '기타',
+    value: info.other?.[key] ?? '',
+    editable: !submitting,
+    onChangeText: (text: string) =>
+      setInfo((current) => ({ ...current, other: { ...current.other, [key]: text } })),
+  });
 
   function submit() {
     if (!canSubmit) return;
@@ -126,7 +138,7 @@ export function StudentInfoScreen({
               onChangeText={(studentName) => update({ studentName })}
               inset
             />
-            <OptionGroup label="학년">
+            <OptionGroup label="학년" other={otherInput('grade')}>
               {gradeOptions.map((option) => (
                 <Chip
                   key={option}
@@ -138,7 +150,7 @@ export function StudentInfoScreen({
                 />
               ))}
             </OptionGroup>
-            <OptionGroup label="과목">
+            <OptionGroup label="과목" other={otherInput('subject')}>
               {subjectOptions.map((option) => (
                 <Chip
                   key={option}
@@ -150,7 +162,7 @@ export function StudentInfoScreen({
                 />
               ))}
             </OptionGroup>
-            <OptionGroup label="현재 성적">
+            <OptionGroup label="현재 성적" other={otherInput('level')}>
               {levelOptions.map((option) => (
                 <Chip
                   key={option}
@@ -162,7 +174,7 @@ export function StudentInfoScreen({
                 />
               ))}
             </OptionGroup>
-            <OptionGroup label="목표">
+            <OptionGroup label="목표" other={otherInput('goal')}>
               {goalOptions.map((option) => (
                 <Chip
                   key={option}
@@ -174,19 +186,7 @@ export function StudentInfoScreen({
                 />
               ))}
             </OptionGroup>
-            {apiMode ? (
-              (['grade', 'subject', 'level', 'goal', 'period', 'weekly'] as const)
-                .filter((key) => info[key] === '기타')
-                .map((key) => (
-                  <TextField
-                    key={key}
-                    label={`기타 ${{ grade: '학년', subject: '과목', level: '성적', goal: '목표', period: '기간', weekly: '수업 횟수' }[key]}`}
-                    value={info.other?.[key] ?? ''}
-                    maxLength={20}
-                    onChangeText={(text) => update({ other: { ...info.other, [key]: text } })}
-                  />
-                ))
-            ) : (
+            {apiMode ? null : (
               <TextField
                 label="이름"
                 required={false}
@@ -202,7 +202,7 @@ export function StudentInfoScreen({
               onChangeText={(exam) => update({ exam })}
               placeholder="12월 기말고사"
             />
-            <OptionGroup label="기간">
+            <OptionGroup label="기간" other={otherInput('period')}>
               {periodOptions.map((option) => (
                 <Chip
                   key={option}
@@ -214,7 +214,7 @@ export function StudentInfoScreen({
                 />
               ))}
             </OptionGroup>
-            <OptionGroup label="수업 횟수">
+            <OptionGroup label="수업 횟수" other={otherInput('weekly')}>
               {weeklyOptions.map((option) => (
                 <Chip
                   key={option}
@@ -257,7 +257,7 @@ export function StudentInfoScreen({
           {isStudentInfoComplete(info) ? (
             <Text style={s.helpText}>{voucherHelpText(voucherStatus, info.studentName)}</Text>
           ) : null}
-          {errorMessage && <Text role="alert">{errorMessage}</Text>}
+          {errorMessage ? <Text role="alert">{errorMessage}</Text> : null}
           <ActionButton
             label="커리큘럼 초안 받기"
             disabled={!canSubmit}
@@ -270,8 +270,14 @@ export function StudentInfoScreen({
   );
 }
 
+type OptionGroupProps = {
+  label: string;
+  other: Pick<TextInputProps, 'value' | 'editable' | 'onChangeText'> & { visible: boolean };
+  children: ReactNode;
+};
+
 /** 라벨 + 칩 묶음 (필수 항목) */
-function OptionGroup({ label, children }: { label: string; children: ReactNode }) {
+function OptionGroup({ label, other: { visible, ...inputProps }, children }: OptionGroupProps) {
   return (
     <View style={s.group}>
       <View style={s.groupLabel}>
@@ -280,6 +286,15 @@ function OptionGroup({ label, children }: { label: string; children: ReactNode }
       <View role="radiogroup" accessibilityLabel={label} style={s.options}>
         {children}
       </View>
+      {visible ? (
+        <TextInput
+          {...inputProps}
+          accessibilityLabel={`기타 ${label}`}
+          placeholder="직접 입력해주세요"
+          maxLength={20}
+          returnKeyType="done"
+        />
+      ) : null}
     </View>
   );
 }
