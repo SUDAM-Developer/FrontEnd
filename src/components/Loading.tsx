@@ -41,6 +41,18 @@ export function Spinner() {
   );
 }
 
+/** 금방 끝나는 조회에는 아무것도 보이지 않아, 로딩 표시가 번쩍이지 않게 합니다. */
+const SPINNER_DELAY_MS = 300;
+
+export function DelayedSpinner() {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(true), SPINNER_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return <View style={s.center}>{shown ? <Spinner /> : null}</View>;
+}
+
 export type LoadingProps = {
   visible: boolean;
 };
@@ -66,6 +78,7 @@ export function Loading({ visible }: LoadingProps) {
 }
 
 const s = StyleSheet.create({
+  center: { alignItems: 'center' },
   overlay: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   box: {
     width: BOX_WIDTH,
