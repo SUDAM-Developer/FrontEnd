@@ -1,4 +1,12 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  PanResponder,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
@@ -6,7 +14,6 @@ import { sheetStyles } from '@/features/home/notificationSheetStyles';
 import { semantic } from '@/styles/colors';
 import { padding } from '@/styles/measurement';
 import { lineHeight, typography } from '@/styles/typography';
-import { TERMS_EFFECTIVE_DATE } from './documents';
 
 type Props = {
   title: string;
@@ -16,6 +23,9 @@ type Props = {
   confirmLabel?: string;
   onClose: () => void;
 };
+
+const MIN_RATIO = 0.4;
+const MAX_RATIO = 0.9;
 
 const placeholder = '약관 원문을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.';
 
@@ -48,6 +58,33 @@ export function TermsDocumentSheet({
   const insets = useSafeAreaInsets();
   const sheet = useBottomSheet();
   const close = () => sheet.close(onClose);
+  const { height: windowHeight } = useWindowDimensions();
+  const minHeight = windowHeight * MIN_RATIO;
+  const maxHeight = windowHeight * MAX_RATIO;
+  /** 손잡이를 끌어 정한 높이입니다. null이면 내용에 맞춰 최대 90%까지 자랍니다. */
+  const [resized, setResized] = useState<number | null>(null);
+  const measured = useRef(0);
+  const start = useRef(0);
+  const limits = useRef({ minHeight, maxHeight });
+  useEffect(() => {
+    limits.current = { minHeight, maxHeight };
+  }, [minHeight, maxHeight]);
+
+  // ref는 손가락을 움직일 때의 콜백에서만 읽으며 렌더 중에는 읽지 않습니다.
+  // eslint-disable-next-line react-hooks/refs
+  const [dragHandle] = useState(() =>
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        start.current = measured.current;
+      },
+      onPanResponderMove: (_, { dy }) => {
+        // 위로 끌면 길어지고 아래로 끌면 짧아집니다.
+        const { minHeight: min, maxHeight: max } = limits.current;
+        setResized(Math.min(max, Math.max(min, start.current - dy)));
+      },
+    }),
+  );
 
   return (
     <BottomSheet
@@ -55,37 +92,48 @@ export function TermsDocumentSheet({
       accessibilityLabel={title}
       dismissLabel="약관 전문 닫기"
       onDismiss={close}
-      style={sheetStyles.sheet}
+      style={[sheetStyles.sheet, resized !== null && { height: resized }]}
     >
-      <View style={sheetStyles.handle} />
-      <View style={s.body}>
-        <View style={s.text}>
-          <Text role="heading" style={s.title}>
-            {title}
-          </Text>
-          <Text style={s.date}>시행일 {TERMS_EFFECTIVE_DATE}</Text>
-          <ScrollView bounces={false} style={s.scroll}>
-            {body ? (
-              body.split('\n').map((line, index) => <DocumentLine key={index} line={line} />)
-            ) : (
-              <Text style={s.description}>{placeholder}</Text>
-            )}
-          </ScrollView>
+      <View
+        style={[s.frame, resized !== null && s.frameFill]}
+        onLayout={({ nativeEvent }) => {
+          measured.current = nativeEvent.layout.height;
+        }}
+      >
+        <View style={s.grip} accessibilityLabel="시트 높이 조절" {...dragHandle.panHandlers}>
+          <View style={sheetStyles.handle} />
         </View>
-      </View>
-      <View style={[sheetStyles.footer, { paddingBottom: Math.max(insets.bottom, 36) }]}>
-        <ActionButton label={confirmLabel} onPress={close} />
+        <View style={[s.body, resized !== null && s.bodyGrow]}>
+          <View style={s.text}>
+            <Text role="heading" style={s.title}>
+              {title}
+            </Text>
+            <ScrollView bounces={false} style={s.scroll}>
+              {body ? (
+                body.split('\n').map((line, index) => <DocumentLine key={index} line={line} />)
+              ) : (
+                <Text style={s.description}>{placeholder}</Text>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+        <View style={[sheetStyles.footer, { paddingBottom: Math.max(insets.bottom, 36) }]}>
+          <ActionButton label={confirmLabel} onPress={close} />
+        </View>
       </View>
     </BottomSheet>
   );
 }
 
 const s = StyleSheet.create({
+  frame: { flexShrink: 1 },
+  frameFill: { flex: 1 },
+  grip: { alignSelf: 'stretch' },
   body: { flexShrink: 1, paddingHorizontal: padding[24] },
+  bodyGrow: { flexGrow: 1 },
   text: { flexShrink: 1, gap: 8 },
   scroll: { flexShrink: 1 },
   title: { ...typography.heading[1].bold, color: semantic.text.default.normal },
-  date: { ...typography.caption[1].medium, color: semantic.text.default.weak },
   line: { flexDirection: 'row', gap: 6 },
   lineText: { flexShrink: 1 },
   gap: { height: lineHeight[13] },

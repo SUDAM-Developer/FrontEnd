@@ -1,8 +1,5 @@
 import type { TermsDocuments } from './terms';
 
-/** 약관·방침 전문의 시행일입니다. 모든 문서가 같은 날 시행됩니다. */
-export const TERMS_EFFECTIVE_DATE = '2026년 12월 23일';
-
 /**
  * 약관 전문 문구입니다. 확정본이므로 임의로 고치지 않습니다.
  * 목록은 줄머리 `• `, 한 단계 들여쓴 목록은 공백 2칸 + `• `로 씁니다.
