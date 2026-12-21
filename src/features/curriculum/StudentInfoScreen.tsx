@@ -46,7 +46,7 @@ type Props = {
   onChange?: (info: StudentInfo) => void;
   voucherStatus: VoucherStatus;
   onBack: () => void;
-  /** 상담 카톡 캡쳐로 채우기를 눌렀을 때 */
+  /** 상담 카톡 캡처로 채우기를 눌렀을 때 */
   onFillFromCapture?: () => void;
   /** 필수 항목을 모두 채웠을 때만 불립니다. 입력 글자의 앞뒤 공백은 지워서 넘깁니다. */
   onSubmit: (info: StudentInfo) => void;
@@ -239,11 +239,11 @@ export function StudentInfoScreen({
                 <Text style={s.memoTitle}>상담 메모</Text>
                 <Pressable
                   role="button"
-                  accessibilityLabel="상담 카톡 캡쳐로 채우기"
+                  accessibilityLabel="상담 카톡 캡처로 채우기"
                   onPress={onFillFromCapture}
                   style={s.memoLink}
                 >
-                  <Text style={s.memoLinkText}>상담 카톡 캡쳐로 채우기</Text>
+                  <Text style={s.memoLinkText}>상담 카톡 캡처로 채우기</Text>
                 </Pressable>
               </View>
               <TextInput
