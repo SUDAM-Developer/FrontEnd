@@ -45,6 +45,15 @@ export const isStudentInfoComplete = (info: StudentInfo) =>
   info.period !== null &&
   info.weekly !== null;
 
+/** 이미 만든 학생이거나 쓸 이용권이 있으면, 다른 입금이 확인 중이어도 막지 않습니다. */
+export function voucherStatusFor(
+  hasCurriculum: boolean,
+  passes: { availableCount: number; hasPendingRequest: boolean },
+): VoucherStatus {
+  if (hasCurriculum) return 'used';
+  return passes.availableCount === 0 && passes.hasPendingRequest ? 'pending' : 'required';
+}
+
 export function voucherHelpText(status: VoucherStatus, studentName: string): string {
   switch (status) {
     case 'used':

@@ -4,6 +4,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
 import { TextInput } from '@/components/TextInput';
+import { Toast } from '@/components/Toast';
 import { ApiState } from '@/components/ApiState';
 import { useApiResource, apiMessage } from '@/hooks/useApiResource';
 import { useSubmission } from '@/features/session-record/useSubmission';
@@ -23,7 +24,7 @@ import { publicStyles as s } from '@/features/parent-links/PublicSections';
 import { consultBody, restoreConsult } from './apiModel';
 import type { Curriculum } from './apiModel';
 import { StudentInfoScreen } from './StudentInfoScreen';
-import { emptyStudentInfo } from './input';
+import { emptyStudentInfo, voucherStatusFor } from './input';
 import type { StudentInfo } from './input';
 type ConsultDraft = { info: StudentInfo; savedId?: number };
 const idValue = (v: unknown) => {
@@ -86,11 +87,13 @@ export function CurriculumInputLive() {
     <StudentInfoScreen
       key={student?.consultStudentId ?? 'new'}
       apiMode
-      initialInfo={restored?.info ?? (student ? restoreConsult(student) : emptyStudentInfo)}
-      onChange={keep}
-      voucherStatus={
-        passes.hasPendingRequest ? 'pending' : student?.curriculumId ? 'used' : 'required'
+      // 결제 화면에서 돌아오면 다시 조회하므로, 처음 값이 아니라 마지막 입력값을 읽습니다.
+      initialInfo={
+        (formDrafts.get(draftKey) as ConsultDraft | undefined)?.info ??
+        (student ? restoreConsult(student) : emptyStudentInfo)
       }
+      onChange={keep}
+      voucherStatus={voucherStatusFor(Boolean(student?.curriculumId), passes)}
       submitting={submission.pending}
       errorMessage={message}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
@@ -110,15 +113,19 @@ export function CurriculumInputLive() {
               const result = await generateCurriculum(saved.consultStudentId, signal);
               return result;
             } catch (e) {
-              if (!signal.aborted) setMessage(apiMessage(e));
               if (e instanceof ApiError && e.code === 'CURRICULUM402_1')
-                router.push('/payment?product=CURRICULUM_PASS');
+                router.push('/payment?product=CURRICULUM_PASS&notice=pass-required');
+              else if (!signal.aborted) setMessage(apiMessage(e));
               throw e;
             }
           },
           (result) => {
             formDrafts.delete(draftKey);
-            router.replace(`/curriculum/${result.curriculumId}`);
+            // 처음 만든 초안만 이용권을 씁니다. 다시 만들기는 차감하지 않습니다.
+            const usedPass = !student?.curriculumId && result.aiStatus === 'DONE';
+            router.replace(
+              `/curriculum/${result.curriculumId}${usedPass ? '?notice=pass-used' : ''}`,
+            );
           },
         );
       }}
@@ -138,6 +145,7 @@ export function CurriculumLive() {
 }
 function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () => void }) {
   const router = useRouter(),
+    { notice } = useLocalSearchParams<{ notice?: string }>(),
     draft = useTutoringDraft(),
     submit = useSubmission(),
     sharing = useKakaoShare();
@@ -145,6 +153,7 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
     [message, setMessage] = useState(''),
     [regenerateConfirm, setRegenerateConfirm] = useState(false);
   const [edits, setEdits] = useState<Record<number, string>>({});
+  const hideNotice = useCallback(() => router.setParams({ notice: undefined }), [router]);
   function run(task: (signal: AbortSignal) => Promise<Curriculum>) {
     void submit.run(
       async (signal) => {
@@ -296,7 +305,7 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
             )}
           </>
         )}
-        {message && (
+        {!!message && (
           <Text role="alert" style={s.note}>
             {message}
           </Text>
@@ -372,6 +381,9 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
           />
         )}
       </ScrollView>
+      {notice === 'pass-used' && (
+        <Toast message="커리큘럼 이용권을 썼어요 · 커리큘럼 초안이 나왔어요" onHide={hideNotice} />
+      )}
       {sharing.dialog}
     </SafeAreaView>
   );

@@ -53,6 +53,17 @@ export const s = StyleSheet.create({
   },
   label: { fontSize: 14, lineHeight: 20, color: gray[550], fontWeight: '600' },
   price: { fontSize: 16, lineHeight: 24, color: blue[500], fontWeight: '600' },
+  offerCard: {
+    marginTop: unit[12],
+    padding: padding[16],
+    gap: gap[4],
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: blue[400],
+  },
+  offerLink: { marginTop: unit[12], minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  offerTitle: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: blue[500] },
+  offerDescription: { fontSize: 12, lineHeight: 18, color: gray[350] },
   divider: { height: 16, backgroundColor: gray[50], marginTop: unit[20] },
   accountHeader: {
     flexDirection: 'row',

@@ -18,6 +18,10 @@ type Props = {
   totalLabel?: string;
   requestError?: string;
   onReload?: () => void;
+  /** 화면에 들어오자마자 보여 줄 안내 */
+  initialToast?: string;
+  /** 다른 상품으로 바꾸는 안내. 설명이 있으면 카드, 없으면 링크로 보입니다. */
+  offer?: { title: string; description?: string; onPress: () => void };
 };
 export function PaymentGuideScreen({
   data,
@@ -30,19 +34,21 @@ export function PaymentGuideScreen({
   totalLabel = '총 교육비',
   requestError,
   onReload,
+  initialToast,
+  offer,
 }: Props) {
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(initialToast ?? null);
   const [requested, setRequested] = useState(initialRequested);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copying = useSubmission();
   const submission = useSubmission();
   const insets = useSafeAreaInsets();
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    if (initialToast) timer.current = setTimeout(() => setToast(null), 3500);
+    return () => {
       if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+    };
+  }, [initialToast]);
   function notify(text: string) {
     setToast(text);
     if (timer.current) clearTimeout(timer.current);
@@ -104,6 +110,17 @@ export function PaymentGuideScreen({
               <Text style={s.price}>{data.productPrice.toLocaleString('ko-KR')}원</Text>
             </View>
           </View>
+          {offer && (
+            <Pressable
+              role="button"
+              disabled={submission.pending}
+              onPress={offer.onPress}
+              style={offer.description ? s.offerCard : s.offerLink}
+            >
+              <Text style={s.offerTitle}>{offer.title}</Text>
+              {offer.description && <Text style={s.offerDescription}>{offer.description}</Text>}
+            </Pressable>
+          )}
         </View>
         <View style={s.divider} />
         <View style={s.section}>

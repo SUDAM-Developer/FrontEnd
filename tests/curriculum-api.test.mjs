@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 import { parsePass, parsePasses } from '../src/features/curriculum/model.ts';
+import { voucherStatusFor } from '../src/features/curriculum/input.ts';
 const pass = () => ({
   passId: 21,
   status: 'AVAILABLE',
@@ -92,4 +93,12 @@ test('사용·연장된 이용권과 응답 유실에 자동 POST 재시도를 �
   });
   await assert.rejects(api.extendCurriculumPass('21', signal));
   assert.equal(posts, 1);
+});
+
+test('쓸 이용권이 있거나 이미 만든 학생은 입금 확인 중이어도 막지 않는다', () => {
+  const passes = (availableCount, hasPendingRequest) => ({ availableCount, hasPendingRequest });
+  assert.equal(voucherStatusFor(false, passes(0, true)), 'pending');
+  assert.equal(voucherStatusFor(false, passes(1, true)), 'required');
+  assert.equal(voucherStatusFor(false, passes(0, false)), 'required');
+  assert.equal(voucherStatusFor(true, passes(0, true)), 'used');
 });
