@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { padding } from '@/styles/measurement';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,6 +7,7 @@ import { AppGraphic } from '@/components/AppGraphic';
 import type { AppGraphicName } from '@/components/AppGraphic';
 import type { DepositApprovalState, DepositStatusData } from './types';
 import { s } from './styles';
+import arrowBackImage from '../../../assets/images/arrow_back.svg';
 const content: Record<
   DepositApprovalState,
   { graphic: AppGraphicName; title: string; subtitle: string; status: string }
@@ -13,19 +15,19 @@ const content: Record<
   pending: {
     graphic: 'waiting',
     title: '입금 확인을 요청했어요',
-    subtitle: '수담이 통장을 확인하면 알림을 보내 드려요',
+    subtitle: '수담이 통장을 확인하면 알림을 보내 드려요.',
     status: '승인대기',
   },
   approved: {
     graphic: 'check',
     title: '입금이 확인됐어요',
-    subtitle: '소개서 전문과 커리큘럼 이용권을 쓸 수 있어요',
+    subtitle: '소개서 전문과 커리큘럼 이용권을 쓸 수 있어요.',
     status: '승인됨',
   },
   rejected: {
     graphic: 'nothingFound',
     title: '입금을 확인하지 못했어요',
-    subtitle: '입금자명과 금액을 확인해 주세요',
+    subtitle: '입금자명과 금액을 확인해 주세요.',
     status: '확인 못함',
   },
 };
@@ -56,9 +58,7 @@ export function DepositStatusScreen({
     <SafeAreaView edges={['top']} style={s.safe}>
       <View style={s.header}>
         <Pressable role="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={s.back}>
-          <Text accessible={false} style={s.backText}>
-            ←
-          </Text>
+          <Image source={arrowBackImage} style={s.backIcon} accessible={false} />
         </Pressable>
         <Text role="heading" style={s.headerTitle}>
           입금 확인
@@ -98,10 +98,10 @@ export function DepositStatusScreen({
             </Text>
           </View>
         </View>
-        {data.state === 'pending' && (
+        {!approved && (
           <View style={s.notice}>
             <Text style={s.noticeText}>
-              {subtitle
+              {subtitle && !rejected
                 ? '입금자명이 다르거나 금액이 맞지 않으면 확인이 늦어질 수 있어요. 상태 새로고침으로 확인해 주세요.'
                 : '입금자명이 다르거나 금액이 맞지 않으면 확인이 늦어질 수 있어요. 확인이 안 되면 카톡으로 연락드려요.'}
             </Text>

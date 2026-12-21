@@ -11,7 +11,7 @@ export const s = StyleSheet.create({
     alignItems: 'center',
   },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  backText: { fontSize: 25, color: gray[500] },
+  backIcon: { width: 24, height: 24 },
   headerTitle: {
     flex: 1,
     textAlign: 'center',
