@@ -56,8 +56,8 @@ export function MonthCalendar({ month, selectedDate, data, colorFor, onSelect }:
                       />
                     ))}
                     {(info?.lessonCount ?? 0) > 3 && <Text style={{ fontSize: 7 }}>+</Text>}
+                    {!!info?.eventCategories.length && <View style={s.square} />}
                   </View>
-                  {!!info?.eventCategories.length && <View style={s.square} />}
                 </View>
               </Pressable>
             );
