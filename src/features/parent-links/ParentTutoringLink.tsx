@@ -146,7 +146,6 @@ export function ParentTutoringLink() {
       {calendarOpen && (
         <CalendarSubscriptionSheet
           loadSubscription={loadCalendar}
-          studentName={d.header.studentName}
           onClose={() => setCalendarOpen(false)}
           onOpened={(provider) => {
             setCalendarOpen(false);
