@@ -160,6 +160,7 @@ const sizes = StyleSheet.create({
 
 const labels = StyleSheet.create({
   L: {
+    fontWeight: fontWeight.bold,
     fontSize: fontSize[18],
     lineHeight: lineHeight[16],
     letterSpacing: letterSpacing.normal,
