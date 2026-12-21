@@ -26,7 +26,7 @@ export function DiagnosisLoading() {
         <View style={[s.skeleton, { height: 52, marginTop: 12 }]} />
       </View>
       {Array.from({ length: 8 }, (_, index) => (
-        <View key={index} style={[s.section, { paddingBottom: 50 }]}>
+        <View key={index} style={s.skeletonSection}>
           <View style={[s.skeleton, { width: 72, height: 18 }]} />
           <View style={[s.skeleton, { height: index === 0 ? 96 : 52, marginTop: 8 }]} />
         </View>

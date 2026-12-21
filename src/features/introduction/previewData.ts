@@ -11,7 +11,7 @@ export const diagnosisPreviewData: IntroductionDiagnosis = {
     { id: 'headline', title: '한 줄 소개', usageLabel: 'N건 중 49%가 쓴 칸', status: 'written' },
     { id: 'teacher', title: '선생님 소개', usageLabel: 'N건 중 70%가 쓴 칸', status: 'written' },
     { id: 'lesson', title: '수업 방식', usageLabel: 'N건 중 74%가 쓴 칸', status: 'written' },
-    { id: 'student', title: '잘 맞는 학생', usageLabel: 'N건 중 34%가 쓴 칸', status: 'suggested' },
+    { id: 'student', title: '잘 맞는 학생', usageLabel: 'N건 중 34%가 쓴 칸', status: 'written' },
     {
       id: 'curriculum',
       title: '커리큘럼 · 교재',
@@ -24,6 +24,7 @@ export const diagnosisPreviewData: IntroductionDiagnosis = {
       usageLabel: 'N건 중 70%가 쓴 칸',
       status: 'suggested',
       previewNote: '선택한 강점인 숙제 · 오답 관리를 반영했어요',
+      previewHighlight: '숙제 · 오답 관리',
       previewText:
         '숙제는 다음 수업 첫 10분에 함께 확인하고, 틀린 문제는 유형별로 모아 다시 풀게 합니다. 매 수업이 끝나면 오늘 진도와 숙제를 학부모님께 카톡으로 정리해 보내드립니다.',
     },

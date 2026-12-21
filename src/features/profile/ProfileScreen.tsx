@@ -56,10 +56,9 @@ export default function ProfileScreen({
   const controller = useRef<AbortController | null>(null);
   const validName = isValidProfileName(draftName);
   const nameTooLong = draftName.trim().length > 10;
+  // 과목은 선택 사항이라 고르지 않아도 되지만, '기타'를 골랐다면 내용을 적어야 합니다.
   const canSubmit =
-    validName &&
-    draftSubjects.length > 0 &&
-    (!draftSubjects.includes('기타') || isValidOtherSubject(otherSubject));
+    validName && (!draftSubjects.includes('기타') || isValidOtherSubject(otherSubject));
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -176,6 +175,7 @@ export default function ProfileScreen({
             <ChipSelectField
               label="과목"
               hint="(복수 선택 가능)"
+              required={false}
               options={profileSubjects}
               disabled={saving}
               isSelected={(subject) => draftSubjects.includes(subject)}

@@ -19,10 +19,13 @@ import { Chip } from '@/components/Chip';
 import { FieldLabel, TextField } from '@/components/FormFields';
 import type { FieldLabelProps } from '@/components/FormFields';
 import { SelectButton } from '@/components/SelectButton';
+import { TextInput } from '@/components/TextInput';
+import type { TextInputProps } from '@/components/TextInput';
 import { semantic } from '@/styles/colors';
 import { gap, padding, radius } from '@/styles/measurement';
 import { lineHeight, typography } from '@/styles/typography';
 import {
+  MAX_OTHER_LENGTH,
   MAX_STRENGTHS,
   emptyIntroductionInput,
   experienceOptions,
@@ -35,7 +38,7 @@ import {
   toggle,
   toggleExperience,
 } from './input';
-import type { IntroductionInput } from './input';
+import type { IntroductionInput, OtherKey } from './input';
 
 type Props = {
   initialInput?: IntroductionInput;
@@ -65,6 +68,15 @@ export function IntroductionInputScreen({
   const complete = apiMode ? !introInputError(input) : isIntroductionInputComplete(input);
   const update = (change: Partial<IntroductionInput>) =>
     setInput((current) => ({ ...current, ...change }));
+
+  /** '기타'를 골랐을 때 그 항목 바로 아래에 붙는 직접 입력칸 */
+  const otherInput = (key: OtherKey, selected: readonly (string | null)[]) => ({
+    visible: selected.includes('기타'),
+    value: input.other?.[key] ?? '',
+    editable: !submitting,
+    onChangeText: (value: string) =>
+      setInput((current) => ({ ...current, other: { ...current.other, [key]: value } })),
+  });
 
   function submit() {
     if (!complete || submitting) return;
@@ -118,7 +130,12 @@ export function IntroductionInputScreen({
               placeholder="예: 이화여대 영어교육과"
             />
 
-            <OptionGroup label="현재 상황" role="radiogroup" tight>
+            <OptionGroup
+              label="현재 상황"
+              role="radiogroup"
+              tight
+              other={otherInput('status', [input.status])}
+            >
               {statusOptions.map((option) => (
                 <SelectButton
                   disabled={submitting}
@@ -132,7 +149,11 @@ export function IntroductionInputScreen({
               ))}
             </OptionGroup>
 
-            <OptionGroup role={apiMode ? 'radiogroup' : 'group'} label="가르쳐 본 경험">
+            <OptionGroup
+              role={apiMode ? 'radiogroup' : 'group'}
+              label="가르쳐 본 경험"
+              other={otherInput('experience', input.experiences)}
+            >
               {experienceOptions.map((option) => (
                 <Chip
                   disabled={submitting}
@@ -150,7 +171,11 @@ export function IntroductionInputScreen({
               ))}
             </OptionGroup>
 
-            <OptionGroup label="내 강점" hint={`(${MAX_STRENGTHS}개까지)`}>
+            <OptionGroup
+              label="내 강점"
+              hint={`(${MAX_STRENGTHS}개까지)`}
+              other={otherInput('strength', input.strengths)}
+            >
               {strengthOptions.map((option) => {
                 const selected = input.strengths.includes(option);
                 return (
@@ -166,7 +191,11 @@ export function IntroductionInputScreen({
               })}
             </OptionGroup>
 
-            <OptionGroup role={apiMode ? 'radiogroup' : 'group'} label="수업 스타일">
+            <OptionGroup
+              role={apiMode ? 'radiogroup' : 'group'}
+              label="수업 스타일"
+              other={otherInput('style', input.lessonStyles)}
+            >
               {lessonStyleOptions.map((option) => (
                 <Chip
                   disabled={submitting}
@@ -188,6 +217,7 @@ export function IntroductionInputScreen({
               role={apiMode ? 'radiogroup' : 'group'}
               label="가르칠 학생"
               required={apiMode}
+              other={otherInput('target', input.targets)}
               tight
             >
               {targetOptions.map((option) => (
@@ -209,6 +239,7 @@ export function IntroductionInputScreen({
               role={apiMode ? 'radiogroup' : 'group'}
               label="잘 맞는 학생"
               required={apiMode}
+              other={otherInput('fit', input.fits)}
             >
               {fitOptions.map((option) => (
                 <Chip
@@ -223,28 +254,6 @@ export function IntroductionInputScreen({
               ))}
             </OptionGroup>
 
-            {apiMode &&
-              (
-                [
-                  ['status', '현재 상황', input.status === '기타'],
-                  ['experience', '가르쳐 본 경험', input.experiences.includes('기타')],
-                  ['strength', '내 강점', input.strengths.includes('기타')],
-                  ['style', '수업 스타일', input.lessonStyles.includes('기타')],
-                  ['target', '가르칠 학생', input.targets.includes('기타')],
-                  ['fit', '잘 맞는 학생', input.fits.includes('기타')],
-                ] as const
-              )
-                .filter(([, , selected]) => selected)
-                .map(([key, label]) => (
-                  <TextField
-                    key={key}
-                    label={`기타 ${label}`}
-                    value={input.other?.[key] ?? ''}
-                    editable={!submitting}
-                    maxLength={20}
-                    onChangeText={(value) => update({ other: { ...input.other, [key]: value } })}
-                  />
-                ))}
             <TextField
               label="성과 · 내 경험 한 줄"
               required={false}
@@ -261,16 +270,16 @@ export function IntroductionInputScreen({
           {complete ? null : (
             <Text style={s.helpText}>필수항목을 모두 채우면 진단받을 수 있어요.</Text>
           )}
-          {errorMessage && (
+          {errorMessage ? (
             <Text role="alert" style={s.helpText}>
               {errorMessage}
             </Text>
-          )}
-          {savedMessage && (
+          ) : null}
+          {savedMessage ? (
             <Text role="status" style={s.helpText}>
               {savedMessage}
             </Text>
-          )}
+          ) : null}
           <ActionButton
             label="무료 진단 받기"
             loading={submitting}
@@ -287,11 +296,18 @@ type OptionGroupProps = FieldLabelProps & {
   role?: 'group' | 'radiogroup';
   /** true면 선택지 사이를 8px 대신 4px로 좁힙니다. */
   tight?: boolean;
+  other: Pick<TextInputProps, 'value' | 'editable' | 'onChangeText'> & { visible: boolean };
   children: ReactNode;
 };
 
 /** 라벨 + 선택지 묶음 */
-function OptionGroup({ role = 'group', tight, children, ...label }: OptionGroupProps) {
+function OptionGroup({
+  role = 'group',
+  tight,
+  other: { visible, ...inputProps },
+  children,
+  ...label
+}: OptionGroupProps) {
   return (
     <View style={s.group}>
       <View style={s.groupLabel}>
@@ -304,6 +320,15 @@ function OptionGroup({ role = 'group', tight, children, ...label }: OptionGroupP
       >
         {children}
       </View>
+      {visible ? (
+        <TextInput
+          {...inputProps}
+          accessibilityLabel={`기타 ${label.label}`}
+          placeholder="직접 입력해주세요"
+          maxLength={MAX_OTHER_LENGTH}
+          returnKeyType="done"
+        />
+      ) : null}
     </View>
   );
 }

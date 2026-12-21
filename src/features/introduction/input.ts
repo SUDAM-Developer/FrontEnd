@@ -34,6 +34,10 @@ export const fitOptions = [
 ] as const;
 
 export const MAX_STRENGTHS = 2;
+/** '기타' 직접 입력 글자 수 */
+export const MAX_OTHER_LENGTH = 20;
+
+export type OtherKey = 'status' | 'experience' | 'strength' | 'style' | 'target' | 'fit';
 
 export type IntroductionInput = {
   school: string;
@@ -44,9 +48,7 @@ export type IntroductionInput = {
   targets: (typeof targetOptions)[number][];
   fits: (typeof fitOptions)[number][];
   achievement: string;
-  other?: Partial<
-    Record<'status' | 'experience' | 'strength' | 'style' | 'target' | 'fit', string>
-  >;
+  other?: Partial<Record<OtherKey, string>>;
 };
 
 export const emptyIntroductionInput: IntroductionInput = {
