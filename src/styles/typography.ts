@@ -1,4 +1,7 @@
-// Pretendard 폰트 파일을 불러오기 전까지는 스타일에 적용하지 않습니다.
+import { Platform } from 'react-native';
+import { nativeFontFamily } from './fontNames';
+
+// 웹은 CSS(@font-face)로 Pretendard를 적용하고, 앱은 굵기별 폰트 이름을 씁니다. (fonts.ts, fonts.web.ts)
 export const fontFamily = {
   pretendard: 'Pretendard',
 } as const;
@@ -50,7 +53,10 @@ const text = (
   spacing: keyof typeof letterSpacing,
 ) => ({
   fontSize: fontSize[size],
-  fontWeight: fontWeight[weight],
+  // 앱에서 fontWeight를 함께 주면 굵기가 한 번 더 적용되므로 폰트 이름만 씁니다.
+  ...(Platform.OS === 'web'
+    ? { fontWeight: fontWeight[weight] }
+    : { fontFamily: nativeFontFamily[weight] }),
   lineHeight: lineHeight[height],
   letterSpacing: letterSpacing[spacing],
 });
