@@ -37,6 +37,7 @@ import {
   targetOptions,
   toggle,
   toggleExperience,
+  toggleStrength,
 } from './input';
 import type { IntroductionInput, OtherKey } from './input';
 
@@ -184,8 +185,8 @@ export function IntroductionInputScreen({
                     muted
                     label={option}
                     selected={selected}
-                    disabled={submitting || (!selected && input.strengths.length >= MAX_STRENGTHS)}
-                    onPress={() => update({ strengths: toggle(input.strengths, option) })}
+                    disabled={submitting}
+                    onPress={() => update({ strengths: toggleStrength(input.strengths, option) })}
                   />
                 );
               })}
@@ -268,7 +269,9 @@ export function IntroductionInputScreen({
 
         <View style={s.cta}>
           {complete ? null : (
-            <Text style={s.helpText}>필수항목을 모두 채우면 진단받을 수 있어요.</Text>
+            <Text style={s.helpText}>
+              필수 항목을 모두 채우면 진단을 받을 수 있어요 · 마지막 한 줄만 선택이에요
+            </Text>
           )}
           {errorMessage ? (
             <Text role="alert" style={s.helpText}>
