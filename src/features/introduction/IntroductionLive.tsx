@@ -200,7 +200,6 @@ export function IntroductionDiagnosisLive() {
         onGenerate={intro.aiStatus === 'FAILED' ? generate : undefined}
         resource={{ status: 'ready', data: diagnosisView(intro, checkout.amount) }}
         paymentStatus={checkout.pendingRequestId ? 'pending' : 'unpaid'}
-        description={`소개서 ${intro.sections.length}칸의 구성과 저장된 내용을 확인해 주세요. 잠긴 본문은 결제 승인 후 확인할 수 있어요.`}
         notice={
           error
             ? error

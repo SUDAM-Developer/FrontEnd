@@ -239,7 +239,12 @@ export function diagnosisView(v: IntroResponse, price: number): IntroductionDiag
     sections: v.sections.map((s) => ({
       id: diagnosisIds[s.sectionKey],
       title: s.title,
-      usageLabel: s.usagePercent === null ? '' : `${s.usagePercent}%가 쓴 칸`,
+      usageLabel:
+        s.usagePercent === null
+          ? ''
+          : v.referenceCount === null
+            ? `${s.usagePercent}%가 쓴 칸`
+            : `${v.referenceCount.toLocaleString('ko-KR')}건 중 ${s.usagePercent}%가 쓴 칸`,
       status: (
         { FILLED: 'written', SUDAM_FILLS: 'suggested', BETTER_IF_WRITTEN: 'optional' } as const
       )[s.fillStatus],
