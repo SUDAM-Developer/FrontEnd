@@ -21,6 +21,15 @@ type Draft = {
   setOperation: Dispatch<SetStateAction<OperationPreferences | null>>;
 };
 export const TUTORING_STUDENT_DRAFT = 'tutoring-student';
+export const TUTORING_OPERATION_DRAFT = 'tutoring-operation';
+export const TUTORING_TEXTBOOK_DRAFT = 'tutoring-textbook';
+export const TUTORING_SETTLEMENT_DRAFT = 'tutoring-settlement';
+const TUTORING_FORM_DRAFTS = [
+  TUTORING_STUDENT_DRAFT,
+  TUTORING_OPERATION_DRAFT,
+  TUTORING_TEXTBOOK_DRAFT,
+  TUTORING_SETTLEMENT_DRAFT,
+];
 const Context = createContext<Draft | null>(null);
 export function TutoringDraftProvider({ children }: { children: ReactNode }) {
   const revision = useSyncExternalStore(subscribeSession, sessionRevision, sessionRevision);
@@ -33,9 +42,10 @@ function DraftSession({ children }: { children: ReactNode }) {
   const [textbook, setTextbook] = useState<TextbookDraft | null>(null);
   const [settlement, setSettlement] = useState<SettlementDraft | null>(null);
   const [formDrafts] = useState(() => new Map<string, unknown>());
+  const clearFormDrafts = () => TUTORING_FORM_DRAFTS.forEach((key) => formDrafts.delete(key));
   const loadCurriculum = (value: CurriculumHandoff) => {
     const fields = handoffFields(value);
-    formDrafts.delete(TUTORING_STUDENT_DRAFT);
+    clearFormDrafts();
     setOperation(null);
     setStudent(fields.student);
     setTextbook(fields.textbook);
@@ -43,7 +53,7 @@ function DraftSession({ children }: { children: ReactNode }) {
     setCurriculumHandoff(value);
   };
   const reset = () => {
-    formDrafts.delete(TUTORING_STUDENT_DRAFT);
+    clearFormDrafts();
     setCurriculumHandoff(null);
     setOperation(null);
     setStudent(null);

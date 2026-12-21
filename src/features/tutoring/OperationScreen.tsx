@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ListFooter } from '@/components/ListFooter';
@@ -10,7 +10,7 @@ import { typography } from '@/styles/typography';
 import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
 import { TutoringFormLayout } from './TutoringFormLayout';
 import { OperationTypeModal } from './OperationTypeModal';
-import { useTutoringDraft } from './TutoringDraftProvider';
+import { TUTORING_OPERATION_DRAFT, useTutoringDraft } from './TutoringDraftProvider';
 import {
   emptyOperationAnswers,
   reportLabels,
@@ -25,19 +25,32 @@ const presets = [
   { label: '8회차 선불', count: 8, timing: 'PREPAID' },
   { label: '8회차 후불', count: 8, timing: 'POSTPAID' },
 ] as const;
+type OperationForm = { draft: OperationAnswers; custom: boolean; count: string };
 export function OperationScreen() {
-  const { operation, setOperation } = useTutoringDraft();
-  const { profile } = useOnboarding();
-  const [draft, setDraft] = useState<OperationAnswers>(operation ?? emptyOperationAnswers);
-  const [custom, setCustom] = useState(
-    operation
-      ? !presets.some(
-          (p) =>
-            p.count === operation.settlementSessionCount && p.timing === operation.paymentTiming,
-        )
-      : false,
+  const { operation, setOperation, formDrafts } = useTutoringDraft();
+  // [다음] 전에 뒤로 갔다 와도 고른 답이 남습니다.
+  const [saved] = useState(
+    () => formDrafts.get(TUTORING_OPERATION_DRAFT) as OperationForm | undefined,
   );
-  const [count, setCount] = useState(operation ? String(operation.settlementSessionCount) : '');
+  const { profile } = useOnboarding();
+  const [draft, setDraft] = useState<OperationAnswers>(
+    saved?.draft ?? operation ?? emptyOperationAnswers,
+  );
+  const [custom, setCustom] = useState(
+    saved?.custom ??
+      (operation
+        ? !presets.some(
+            (p) =>
+              p.count === operation.settlementSessionCount && p.timing === operation.paymentTiming,
+          )
+        : false),
+  );
+  const [count, setCount] = useState(
+    saved?.count ?? (operation ? String(operation.settlementSessionCount) : ''),
+  );
+  useEffect(() => {
+    formDrafts.set(TUTORING_OPERATION_DRAFT, { draft, custom, count });
+  }, [formDrafts, draft, custom, count]);
   const [modal, setModal] = useState(false);
   const countInvalid = custom && count !== '' && !validSettlementCount(count);
   const settlementDone = custom

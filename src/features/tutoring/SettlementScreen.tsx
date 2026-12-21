@@ -1,4 +1,4 @@
-import { useTutoringDraft } from './TutoringDraftProvider';
+import { TUTORING_SETTLEMENT_DRAFT, useTutoringDraft } from './TutoringDraftProvider';
 import { SETTLEMENT_MIN, SETTLEMENT_MAX } from './operation';
 import arrowDownImage from '../../../assets/images/arrow_down.svg';
 import { useEffect, useRef, useState } from 'react';
@@ -37,6 +37,18 @@ const HOLDER_MAX = 20;
 
 const inRange = (value: number, min: number, max: number) => value >= min && value <= max;
 
+/** 직접 바꾼 값만 담습니다. 비어 있으면 운영 방식 답과 지난 계좌로 다시 채웁니다. */
+type SettlementForm = {
+  terms?: { cycle: Cycle | null; customCycle: string; timing: Timing | null };
+  fee: string;
+  account?: {
+    bank: Bank | null;
+    otherBankName: string;
+    accountNumber: string;
+    holder: string;
+  };
+};
+
 export type SettlementScreenProps = {
   /** 'lastTutoring'이면 입금 계좌 위에 "지난 과외 계좌를 불러왔어요." 안내를 보여 줍니다. */
   prefillSource?: PrefillSource;
@@ -46,36 +58,46 @@ export type SettlementScreenProps = {
 export function SettlementScreen({ prefillSource }: SettlementScreenProps) {
   // 호출부 호환 옵션이며 조회 성공 전에는 안내를 표시하지 않습니다.
   void prefillSource;
-  const { operation, settlement, setSettlement } = useTutoringDraft();
+  const { operation, settlement, setSettlement, formDrafts } = useTutoringDraft();
+  // [다음] 전에 뒤로 갔다 와도 입력하던 값이 남습니다.
+  const [saved] = useState(
+    () => formDrafts.get(TUTORING_SETTLEMENT_DRAFT) as SettlementForm | undefined,
+  );
   const savedCount = settlement?.count ?? operation?.settlementSessionCount;
-  const [cycle, setCycle] = useState<Cycle | null>(() =>
-    savedCount ? ([4, 8, 12].includes(savedCount) ? (`${savedCount}회차` as Cycle) : '직접') : null,
+  // 진입할 때의 기본값으로 고정합니다. 화면이 남아 있는 동안 초안이 비워져도 다시 저장하지 않습니다.
+  const [defaults] = useState(() => {
+    const payment = settlement?.timing ?? operation?.paymentTiming;
+    return {
+      cycle: (savedCount
+        ? [4, 8, 12].includes(savedCount)
+          ? `${savedCount}회차`
+          : '직접'
+        : null) as Cycle | null,
+      customCycle: savedCount ? String(savedCount) : '',
+      timing: (payment ? (payment === 'PREPAID' ? '선불' : '후불') : null) as Timing | null,
+    };
+  });
+  const [cycle, setCycle] = useState<Cycle | null>(
+    saved?.terms ? saved.terms.cycle : defaults.cycle,
   );
-  const [customCycle, setCustomCycle] = useState(savedCount ? String(savedCount) : '');
+  const [customCycle, setCustomCycle] = useState(saved?.terms?.customCycle ?? defaults.customCycle);
   const [timing, setTiming] = useState<Timing | null>(
-    settlement
-      ? settlement.timing === 'PREPAID'
-        ? '선불'
-        : '후불'
-      : operation
-        ? operation.paymentTiming === 'PREPAID'
-          ? '선불'
-          : '후불'
-        : null,
+    saved?.terms ? saved.terms.timing : defaults.timing,
   );
-  const [fee, setFee] = useState(settlement?.fee ?? '');
-  const [bank, setBank] = useState<Bank | null>(settlement?.bank ?? null);
-  const [otherBankName, setOtherBankName] = useState(settlement?.otherBankName ?? '');
+  const [initialAccount] = useState(() => saved?.account ?? settlement);
+  const [fee, setFee] = useState(saved?.fee ?? settlement?.fee ?? '');
+  const [bank, setBank] = useState<Bank | null>(initialAccount?.bank ?? null);
+  const [otherBankName, setOtherBankName] = useState(initialAccount?.otherBankName ?? '');
   const [bankOpen, setBankOpen] = useState(false);
   /** 하이픈 입력을 허용합니다. 저장할 때는 숫자만 씁니다(accountDigits). */
-  const [accountNumber, setAccountNumber] = useState(settlement?.accountNumber ?? '');
-  const [holder, setHolder] = useState(settlement?.holder ?? '');
+  const [accountNumber, setAccountNumber] = useState(initialAccount?.accountNumber ?? '');
+  const [holder, setHolder] = useState(initialAccount?.holder ?? '');
   /** 범위 오류는 입력을 마친 뒤(포커스가 빠진 뒤)에 보여 줍니다. */
   const [touched, setTouched] = useState({ cycle: false, fee: false, account: false });
   const touch = (field: keyof typeof touched) =>
     setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
 
-  const accountEdited = useRef(Boolean(settlement));
+  const accountEdited = useRef(Boolean(initialAccount));
   const [accountLoaded, setAccountLoaded] = useState(false);
   const [accountErrorMessage, setAccountErrorMessage] = useState('');
   const [accountVersion, setAccountVersion] = useState(0);
@@ -104,6 +126,28 @@ export function SettlementScreen({ prefillSource }: SettlementScreenProps) {
       });
     return () => controller.abort();
   }, [accountVersion]);
+  useEffect(() => {
+    const termsChanged =
+      cycle !== defaults.cycle ||
+      customCycle !== defaults.customCycle ||
+      timing !== defaults.timing;
+    formDrafts.set(TUTORING_SETTLEMENT_DRAFT, {
+      terms: termsChanged ? { cycle, customCycle, timing } : undefined,
+      fee,
+      account: accountEdited.current ? { bank, otherBankName, accountNumber, holder } : undefined,
+    });
+  }, [
+    formDrafts,
+    cycle,
+    customCycle,
+    timing,
+    defaults,
+    fee,
+    bank,
+    otherBankName,
+    accountNumber,
+    holder,
+  ]);
   function editAccount() {
     accountEdited.current = true;
     setAccountLoaded(false);

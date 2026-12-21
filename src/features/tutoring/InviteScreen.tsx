@@ -88,21 +88,19 @@ export function InviteScreen() {
       controller.current?.abort();
     };
   }, []);
+  const reportFrequency = draft.operation
+    ? (
+        {
+          EVERY_LESSON: '매 수업 후',
+          SETTLEMENT_ONLY: '정산 때만',
+          NONE: '보내지 않음',
+        } as const
+      )[draft.operation.reportFrequency]
+    : '보내지 않음';
   const inviteSummary = [
-    {
-      label: '학부모 근황',
-      value: draft.operation
-        ? (
-            {
-              EVERY_LESSON: '매 수업 후',
-              SETTLEMENT_ONLY: '정산 때만',
-              NONE: '보내지 않음',
-            } as const
-          )[draft.operation.reportFrequency]
-        : '보내지 않음',
-    },
-    { label: '학생 번호', value: studentPhone ? '등록함' : '등록하지 않음' },
-    { label: '초대 발송', value: '과외 저장 후 별도 안내' },
+    { label: '학부모', value: `초대 링크 / 근황 ${reportFrequency}` },
+    { label: '학생', value: '초대 링크' },
+    { label: '함께 보내요', value: '수업 계획서' },
   ];
 
   const updateParent = (index: number, patch: Partial<Parent>) =>
@@ -197,7 +195,7 @@ export function InviteScreen() {
       canProceed={canProceed}
       submitting={submitting}
       onNext={submit}
-      ctaLabel={uncertain ? '같은 저장 요청 다시 확인' : '과외 저장하기'}
+      ctaLabel={uncertain ? '같은 저장 요청 다시 확인' : '저장하고 초대 링크 보내기'}
       loadingOverlay={false}
       toast={message || undefined}
     >
@@ -212,15 +210,6 @@ export function InviteScreen() {
           }}
         />
       )}
-      {!draft.student || !draft.textbook || !draft.settlement ? (
-        <View>
-          <Text>앞 단계의 입력 정보가 없어요. 학생 정보부터 입력해 주세요.</Text>
-          <ActionButton
-            label="학생 정보 입력하기"
-            onPress={() => router.push('/tutoring/student')}
-          />
-        </View>
-      ) : null}
       {uncertain ? (
         <ActionButton label="학생 목록에서 확인하기" onPress={() => router.replace('/students')} />
       ) : null}
@@ -273,7 +262,7 @@ export function InviteScreen() {
         />
 
         <View style={s.inviteSection}>
-          <Text style={s.sectionLabel}>입력 내용 확인</Text>
+          <Text style={s.sectionLabel}>이렇게 초대해요</Text>
           <View style={s.summary}>
             {inviteSummary.map((row, i) => (
               <Fragment key={row.label}>
@@ -289,7 +278,7 @@ export function InviteScreen() {
           {message ? null : (
             <View style={s.notice}>
               <Text style={s.noticeText}>
-                {'과외를 저장한 뒤 카카오톡으로 학부모님께 초대와 교육비 안내를 보낼 수 있어요.'}
+                {'초대를 수락해야 알림이 시작돼요. 링크로 볼지, 앱으로 볼지는 받는 분이 골라요.'}
               </Text>
             </View>
           )}
