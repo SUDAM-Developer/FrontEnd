@@ -5,6 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Toast } from '@/components/Toast';
 import { InstallSheet } from '@/features/home/InstallSheet';
 import { NotificationOffSheet } from '@/features/home/NotificationOffSheet';
+import { TermsDocumentSheet } from '@/features/terms/TermsDocumentSheet';
+import { termsDocuments } from '@/features/terms/documents';
+import { documentTitle } from '@/features/terms/terms';
+import type { DocumentId } from '@/features/terms/terms';
 import type { Resource } from '@/hooks/useApiResource';
 import { primitive, semantic } from '@/styles/colors';
 import { gap, grid, lineWeight, padding, radius } from '@/styles/measurement';
@@ -79,6 +83,7 @@ export function SettingsScreen({
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notificationSheet, setNotificationSheet] = useState<'on' | 'off' | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [legalDocument, setLegalDocument] = useState<DocumentId | null>(null);
   const closeNotificationSheet = () => setNotificationSheet(null);
   const notReady = (title: string) =>
     setDialog({ title, body: '아직 준비 중이에요. 이용할 수 있게 되면 안내해 드릴게요.' });
@@ -172,6 +177,8 @@ export function SettingsScreen({
           </SettingsSection>
 
           <SettingsSection title="계정">
+            <SettingsRow label="서비스 이용약관" onPress={() => setLegalDocument('service')} />
+            <SettingsRow label="개인정보처리방침" onPress={() => setLegalDocument('policy')} />
             <SettingsRow
               label="로그아웃"
               onPress={() =>
@@ -199,6 +206,14 @@ export function SettingsScreen({
           pendingPayments={pendingPayments}
           onClose={() => setWithdrawing(false)}
           onWithdraw={onDelete}
+        />
+      )}
+      {legalDocument && (
+        <TermsDocumentSheet
+          title={documentTitle(legalDocument)}
+          body={termsDocuments[legalDocument]}
+          confirmLabel="닫기"
+          onClose={() => setLegalDocument(null)}
         />
       )}
       {dialog && <SettingsDialog {...dialog} onClose={() => setDialog(null)} />}

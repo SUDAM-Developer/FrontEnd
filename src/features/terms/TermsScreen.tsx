@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ActionButton } from '@/components/ActionButton';
 import { ListFooter } from '@/components/ListFooter';
-import { PRIVACY_POLICY_URL } from '@/config/legal';
 import { Loading } from '@/components/Loading';
 import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
 import { semantic } from '@/styles/colors';
@@ -12,8 +11,9 @@ import { gap, grid, lineWeight, padding, radius } from '@/styles/measurement';
 import { typography } from '@/styles/typography';
 import { TermsCheckbox } from './TermsCheckbox';
 import { TermsDocumentSheet } from './TermsDocumentSheet';
-import { termsItems } from './terms';
-import type { SaveTerms, TermId, TermsDocuments } from './terms';
+import { termsDocuments } from './documents';
+import { documentTitle, termsItems } from './terms';
+import type { DocumentId, SaveTerms, TermsDocuments } from './terms';
 
 type Props = {
   /** API 확정 전에는 생략합니다. 이 경우 동의를 메모리에 반영하고 이동할 뿐 서버에 저장하지 않습니다. */
@@ -30,12 +30,11 @@ export default function TermsScreen({ onSave, documents, initialChecked = false 
   );
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [documentId, setDocumentId] = useState<TermId | null>(null);
+  const [documentId, setDocumentId] = useState<DocumentId | null>(null);
   const inFlight = useRef(false);
   const mounted = useRef(true);
   const controller = useRef<AbortController | null>(null);
   const allChecked = draft.every(Boolean);
-  const document = termsItems.find((item) => item.id === documentId);
 
   useEffect(() => {
     mounted.current = true;
@@ -44,12 +43,6 @@ export default function TermsScreen({ onSave, documents, initialChecked = false 
       controller.current?.abort();
     };
   }, []);
-
-  /** 주소가 없거나 열 수 없으면 준비 중 안내 시트를 보여 줍니다. */
-  function openPrivacyPolicy() {
-    if (!PRIVACY_POLICY_URL) return setDocumentId('privacy');
-    Linking.openURL(PRIVACY_POLICY_URL).catch(() => setDocumentId('privacy'));
-  }
 
   function toggle(index?: number) {
     if (inFlight.current) return;
@@ -147,7 +140,7 @@ export default function TermsScreen({ onSave, documents, initialChecked = false 
             label="개인정보처리방침"
             accessibilityLabel="개인정보처리방침 보기"
             disabled={saving}
-            onPress={openPrivacyPolicy}
+            onPress={() => setDocumentId('policy')}
           />
           <ActionButton
             label="다음"
@@ -173,10 +166,10 @@ export default function TermsScreen({ onSave, documents, initialChecked = false 
         </View>
       </View>
       <Loading visible={saving} />
-      {document && (
+      {documentId && (
         <TermsDocumentSheet
-          title={document.title}
-          body={documents?.[document.id]}
+          title={documentTitle(documentId)}
+          body={documents?.[documentId] ?? termsDocuments[documentId]}
           onClose={() => setDocumentId(null)}
         />
       )}
