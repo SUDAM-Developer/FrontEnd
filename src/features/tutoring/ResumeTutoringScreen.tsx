@@ -1,28 +1,20 @@
-import { FirstInvoiceAction } from './FirstInvoiceSheet';
 import { useCallback, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getCurrentTutoringDraft } from '@/apis/tutoringDrafts';
-import { createTutoring } from '@/apis/tutorings';
-import { useApiResource, apiMessage } from '@/hooks/useApiResource';
-import { useSubmission } from '@/features/session-record/useSubmission';
-import { useKakaoShare } from '@/features/sharing/useKakaoShare';
+import { useApiResource } from '@/hooks/useApiResource';
 import { ApiState } from '@/components/ApiState';
 import { ActionButton } from '@/components/ActionButton';
 import { publicStyles as s } from '@/features/parent-links/PublicSections';
-import { gradeName, subjectNames, comparablePayload } from './savedDraftModel';
+import { gradeName, subjectNames } from './savedDraftModel';
+import type { SavedTutoringDraft } from './savedDraftModel';
+import { InviteScreen } from './InviteScreen';
 import { LiveSubscription } from '@/features/subscription/LiveSubscription';
-import { ApiError } from '@/apis/client';
-import type { CreatedTutoring } from '@/apis/tutorings';
 import type { TutoringCreateRequest } from './createModel';
 export default function ResumeTutoringScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
-  const submission = useSubmission(),
-    sharing = useKakaoShare();
-  const [created, setCreated] = useState<CreatedTutoring | null>(null);
-  const [message, setMessage] = useState('');
   const [subscription, setSubscription] = useState<TutoringCreateRequest | null>(null);
   const { state, retry } = useApiResource(
     useCallback(
@@ -37,37 +29,11 @@ export default function ResumeTutoringScreen() {
       [id],
     ),
   );
-  if (created)
-    return (
-      <SafeAreaView style={s.safe}>
-        <ScrollView contentContainerStyle={s.content}>
-          <Text role="heading" style={s.title}>
-            과외를 저장했어요
-          </Text>
-          <Text style={s.text}>
-            승인된 저장본으로 과외 생성을 마쳤어요. 학부모 초대는 별도로 보내 주세요.
-          </Text>
-          <ActionButton
-            label="학부모 초대 보내기"
-            onPress={() =>
-              void sharing.share({ kind: 'INVITE', tutoringId: created.tutoringId }).catch(() => {})
-            }
-          />
-          {created.firstInvoice && (
-            <FirstInvoiceAction
-              invoiceId={created.firstInvoice.invoiceId}
-              tutoringId={created.tutoringId}
-            />
-          )}
-          <ActionButton
-            label="학생 목록으로"
-            variant="secondary"
-            onPress={() => router.replace('/students')}
-          />
-        </ScrollView>
-        {sharing.dialog}
-      </SafeAreaView>
-    );
+  // 승인된 저장본은 초대 단계에서 마무리합니다. 화면을 다시 조회해도 입력이 유지되도록 붙잡아 둡니다.
+  const [approved, setApproved] = useState<SavedTutoringDraft | null>(null);
+  if (!approved && state.status === 'ready' && state.data?.status === 'APPROVED')
+    setApproved(state.data);
+  if (approved) return <InviteScreen saved={approved} />;
   if (state.status !== 'ready')
     return (
       <ApiState
@@ -171,81 +137,20 @@ export default function ResumeTutoringScreen() {
           ))}
           {p.invite.studentPhone && <Text style={s.text}>학생 · {p.invite.studentPhone}</Text>}
         </View>
-        {message && (
-          <Text role="alert" style={s.note}>
-            {message}
-          </Text>
-        )}
-        {saved.status === 'APPROVED' && (
-          <ActionButton
-            label="저장한 내용으로 과외 생성"
-            disabled={submission.pending}
-            loading={submission.pending}
-            onPress={() => {
-              setMessage('');
-              void submission.run(
-                async (signal) => {
-                  const latest = await getCurrentTutoringDraft(signal);
-                  if (
-                    !latest ||
-                    latest.draftId !== saved.draftId ||
-                    latest.status !== 'APPROVED' ||
-                    comparablePayload(latest.payload) !== comparablePayload(saved.payload)
-                  )
-                    throw new Error('저장본 또는 승인 상태가 바뀌었어요. 다시 불러와 주세요.');
-                  try {
-                    return await createTutoring(
-                      { ...latest.payload, draftId: latest.draftId },
-                      signal,
-                    );
-                  } catch (e) {
-                    if (!signal.aborted)
-                      setMessage(
-                        e instanceof TypeError
-                          ? '연결 상태를 확인하지 못했어요. 학생 목록을 먼저 확인해 주세요.'
-                          : apiMessage(e),
-                      );
-                    if (e instanceof ApiError && e.code === 'TUTORING402_1' && !signal.aborted)
-                      setSubscription(latest.payload);
-                    throw e;
-                  }
-                },
-                (v) => setCreated(v),
-              );
-            }}
-          />
-        )}
         {saved.paymentRequestId && (
           <ActionButton
             label="구독 입금 상태 보기"
             variant="secondary"
-            disabled={submission.pending}
             onPress={() => router.push(`/payment/status/${saved.paymentRequestId}`)}
           />
         )}
         {['REJECTED', 'PAYMENT_REQUIRED'].includes(saved.status) && (
-          <ActionButton
-            label="저장본으로 구독 다시 요청"
-            disabled={submission.pending}
-            onPress={() => setSubscription(p)}
-          />
+          <ActionButton label="저장본으로 구독 다시 요청" onPress={() => setSubscription(p)} />
         )}
-        {submission.error && (
-          <Text role="alert" style={s.note}>
-            과외 생성 결과를 확인하지 못했어요. 같은 저장본의 승인 상태와 학생 목록을 먼저 확인해
-            주세요.
-          </Text>
-        )}
-        <ActionButton
-          label="저장본 다시 불러오기"
-          variant="secondary"
-          disabled={submission.pending}
-          onPress={retry}
-        />
+        <ActionButton label="저장본 다시 불러오기" variant="secondary" onPress={retry} />
         <ActionButton
           label="학생 목록으로"
           variant="secondary"
-          disabled={submission.pending}
           onPress={() => router.replace('/students')}
         />
       </ScrollView>

@@ -98,7 +98,7 @@
 
 ## T-33 임시 저장·복원
 
-구독 필요 오류(TUTORING402_1)에 실제 checkout 기반 구독 시트를 표시합니다. 입금했어요는 POST /api/v1/tutoring-drafts 하나로 입력 저장과 구독 요청을 처리합니다. 학생 목록은 current 저장본의 실제 상태를 표시하고, 승인된 전체 payload를 /tutoring/resume/{id}에서 확인한 뒤 draftId를 붙여 과외를 생성합니다. 다중 교재·초대·설정을 보존하고 변경된 저장본·승인 전 생성을 차단합니다. 자세한 경계는 subscription-sheet.md를 참고합니다.
+구독 필요 오류(TUTORING402_1)에 실제 checkout 기반 구독 시트를 표시합니다. 입금했어요는 POST /api/v1/tutoring-drafts 하나로 입력 저장과 구독 요청을 처리합니다. 학생 목록은 current 저장본의 실제 상태를 표시하고, 승인된 저장본은 /tutoring/resume/{id}의 초대 단계에서 번호·호칭을 확인한 뒤 전체 payload에 draftId를 붙여 과외를 생성합니다. 다중 교재·초대·설정을 보존하고 변경된 저장본·승인 전 생성을 차단합니다. 자세한 경계는 subscription-sheet.md를 참고합니다.
 
 ## 비로그인·세션 만료
 

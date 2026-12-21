@@ -1,5 +1,4 @@
 import { getCurrentTutoringDraft } from '@/apis/tutoringDrafts';
-import { gradeName, subjectNames } from '@/features/tutoring/savedDraftModel';
 import { apiMessage } from '@/hooks/useApiResource';
 import { getTutorings } from '@/apis/tutorings';
 import type { ApiTutoringItem } from '@/apis/models';
@@ -34,14 +33,6 @@ export async function loadStudents(signal: AbortSignal): Promise<StudentsData> {
           {
             id: String(draft.draftId),
             studentName: draft.studentName,
-            description: [
-              gradeName(draft.payload.student.gradeLevel, draft.payload.student.gradeOther),
-              draft.payload.student.subjects
-                .map((v) =>
-                  v === 'OTHER' ? (draft.payload.student.subjectOther ?? '기타') : subjectNames[v],
-                )
-                .join(' · '),
-            ].join(' · '),
             status: (
               {
                 PENDING: 'pending',

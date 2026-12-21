@@ -5,6 +5,9 @@ import type { TutoringCreateRequest } from './createModel';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { useTutoringDraft } from './TutoringDraftProvider';
 import { buildTutoringRequest } from './createModel';
+import { getCurrentTutoringDraft } from '@/apis/tutoringDrafts';
+import { comparablePayload } from './savedDraftModel';
+import type { SavedTutoringDraft } from './savedDraftModel';
 import {
   createTutoring,
   retryTutoringCreation,
@@ -61,10 +64,63 @@ function PhoneField({ value, onChangeText, onBlur, ...props }: PhoneFieldProps) 
   );
 }
 
-/** T-05 과외 만들기 · 초대 (5/5 단계) */
-export function InviteScreen() {
-  const [parents, setParents] = useState<Parent[]>([emptyParent()]);
-  const [studentPhone, setStudentPhone] = useState('');
+const savedTitles = { MOTHER: '어머님', FATHER: '아버님', GUARDIAN: '보호자님' } as const;
+const savedFrequencies = {
+  EVERY_SESSION: '매 수업 후',
+  AT_SETTLEMENT: '정산 때만',
+  NONE: '보내지 않음',
+} as const;
+
+/** 저장본과 승인 상태가 화면을 연 뒤 바뀌지 않았는지 확인하고 생성 요청을 만듭니다. */
+async function buildSavedRequest(
+  saved: SavedTutoringDraft,
+  parents: Parent[],
+  studentPhone: string,
+  signal: AbortSignal,
+): Promise<TutoringCreateRequest> {
+  const latest = await getCurrentTutoringDraft(signal);
+  if (
+    !latest ||
+    latest.draftId !== saved.draftId ||
+    latest.status !== 'APPROVED' ||
+    comparablePayload(latest.payload) !== comparablePayload(saved.payload)
+  )
+    throw new Error('저장본 또는 승인 상태가 바뀌었어요. 학생 목록에서 다시 확인해 주세요.');
+  const digits = (phone: string) => phone.replaceAll('-', '');
+  return {
+    ...latest.payload,
+    invite: {
+      parents: parents
+        .filter((p, i) => i === 0 || p.phone.length > 0)
+        .map((p) => ({
+          phone: digits(p.phone),
+          ...(p.title
+            ? {
+                label: ({ 어머님: 'MOTHER', 아버님: 'FATHER', 보호자님: 'GUARDIAN' } as const)[
+                  p.title
+                ],
+              }
+            : {}),
+        })),
+      ...(studentPhone ? { studentPhone: digits(studentPhone) } : {}),
+    },
+    draftId: latest.draftId,
+  };
+}
+
+/** T-05 과외 만들기 · 초대 (5/5 단계). saved가 있으면 저장해 둔 과외를 이어 만듭니다. */
+export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
+  const [parents, setParents] = useState<Parent[]>(() =>
+    saved
+      ? saved.payload.invite.parents.map((p) => ({
+          phone: formatPhone(p.phone),
+          title: p.label ? savedTitles[p.label] : null,
+        }))
+      : [emptyParent()],
+  );
+  const [studentPhone, setStudentPhone] = useState(() =>
+    formatPhone(saved?.payload.invite.studentPhone ?? ''),
+  );
   const router = useRouter();
   const sharing = useKakaoShare();
   const [subscriptionBody, setSubscriptionBody] = useState<TutoringCreateRequest | null>(null);
@@ -78,6 +134,8 @@ export function InviteScreen() {
   );
   const [uncertain, setUncertain] = useState(() => hasPendingCreation());
   const [savedId, setSavedId] = useState<number | null>(null);
+  // 저장하면 입력 초안을 비우므로, 보이는 요약은 저장한 순간의 값으로 남깁니다.
+  const [savedFrequency, setSavedFrequency] = useState<string | null>(null);
   const locked = useRef(false);
   const active = useRef(true);
   const controller = useRef<AbortController | null>(null);
@@ -88,17 +146,19 @@ export function InviteScreen() {
       controller.current?.abort();
     };
   }, []);
-  const reportFrequency = draft.operation
-    ? (
-        {
-          EVERY_LESSON: '매 수업 후',
-          SETTLEMENT_ONLY: '정산 때만',
-          NONE: '보내지 않음',
-        } as const
-      )[draft.operation.reportFrequency]
-    : '보내지 않음';
+  const reportFrequency = saved
+    ? savedFrequencies[saved.payload.settings.parentUpdateFrequency]
+    : draft.operation
+      ? (
+          {
+            EVERY_LESSON: '매 수업 후',
+            SETTLEMENT_ONLY: '정산 때만',
+            NONE: '보내지 않음',
+          } as const
+        )[draft.operation.reportFrequency]
+      : '보내지 않음';
   const inviteSummary = [
-    { label: '학부모', value: `초대 링크 / 근황 ${reportFrequency}` },
+    { label: '학부모', value: `초대 링크 / 근황 ${savedFrequency ?? reportFrequency}` },
     { label: '학생', value: '초대 링크' },
     { label: '함께 보내요', value: '수업 계획서' },
   ];
@@ -108,19 +168,26 @@ export function InviteScreen() {
 
   // 첫 번째 학부모 번호는 필수, 나머지 번호는 입력했다면 올바른 형식이어야 합니다.
   const optionalOk = (phone: string) => phone.length === 0 || isValidPhone(phone);
+  // 저장한 뒤 초대 공유 창을 닫으면 다음으로 넘어갑니다.
+  const shareClosed = savedId !== null && !sharing.dialog;
+  useEffect(() => {
+    if (shareClosed && firstInvoiceId === null) router.replace('/students');
+  }, [shareClosed, firstInvoiceId, router]);
+
   const canProceed =
-    uncertain ||
-    (Boolean(draft.student && draft.textbook && draft.settlement) &&
-      !uncertain &&
-      isValidPhone(parents[0].phone) &&
-      parents.slice(1).every((p) => optionalOk(p.phone)) &&
-      optionalOk(studentPhone));
+    savedId === null &&
+    (uncertain ||
+      (Boolean(saved || (draft.student && draft.textbook && draft.settlement)) &&
+        !uncertain &&
+        isValidPhone(parents[0].phone) &&
+        parents.slice(1).every((p) => optionalOk(p.phone)) &&
+        optionalOk(studentPhone)));
 
   async function submit() {
     if (!canProceed || locked.current) return;
-    let body;
+    let body: TutoringCreateRequest | undefined;
     try {
-      if (!uncertain) body = buildTutoringRequest(draft, parents, studentPhone);
+      if (!uncertain && !saved) body = buildTutoringRequest(draft, parents, studentPhone);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : '입력값을 확인해 주세요.');
       return;
@@ -131,6 +198,8 @@ export function InviteScreen() {
     try {
       const request = new AbortController();
       controller.current = request;
+      if (!uncertain && saved)
+        body = await buildSavedRequest(saved, parents, studentPhone, request.signal);
       const result = uncertain
         ? await retryTutoringCreation(request.signal)
         : await createTutoring(body!, request.signal);
@@ -141,8 +210,11 @@ export function InviteScreen() {
           : null,
       );
       setSavedId(result.tutoringId);
+      setSavedFrequency(reportFrequency);
+      void sharing.share({ kind: 'INVITE', tutoringId: result.tutoringId }).catch(() => {});
       // 과외 저장 성공은 카카오 초대 발송 완료가 아닙니다.
-      draft.reset();
+      // 저장본으로 만든 경우에는 따로 작성 중인 입력을 지우지 않습니다.
+      if (!saved) draft.reset();
     } catch (error) {
       if (!active.current) return;
       if (error instanceof ApiError && error.code === 'TUTORING402_1' && body) {
@@ -164,31 +236,6 @@ export function InviteScreen() {
       if (active.current) setSubmitting(false);
     }
   }
-  if (savedId)
-    return (
-      <TutoringFormLayout
-        step={5}
-        canProceed
-        submitting={false}
-        onNext={() => router.replace('/students')}
-        ctaLabel="학생 목록으로"
-      >
-        <Text role="heading">과외를 저장했어요</Text>
-        <ActionButton
-          label="학부모 초대 보내기"
-          onPress={() =>
-            void sharing.share({ kind: 'INVITE', tutoringId: savedId }).catch(() => {})
-          }
-        />
-        {firstInvoiceId && <FirstInvoiceAction invoiceId={firstInvoiceId} tutoringId={savedId} />}
-        <Text>
-          학부모별 링크를 선택하고 카카오톡에서 보내 주세요. 실제 전송 후 ‘보냈어요’를 눌러
-          확인합니다.
-        </Text>
-        {sharing.dialog}
-      </TutoringFormLayout>
-    );
-
   return (
     <TutoringFormLayout
       step={5}
@@ -199,6 +246,15 @@ export function InviteScreen() {
       loadingOverlay={false}
       toast={message || undefined}
     >
+      {sharing.dialog}
+      {shareClosed && firstInvoiceId !== null && (
+        <FirstInvoiceAction
+          autoOpen
+          invoiceId={firstInvoiceId}
+          tutoringId={savedId}
+          onDone={() => router.replace('/students')}
+        />
+      )}
       {subscriptionBody && (
         <LiveSubscription
           body={subscriptionBody}
