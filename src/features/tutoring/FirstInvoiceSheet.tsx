@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
 import { ActionButton } from '@/components/ActionButton';
+import { FullPaymentConfirmDialog } from '@/features/income/FullPaymentConfirmDialog';
 import { Toast } from '@/components/Toast';
 import { getInvoices, confirmPayment } from '@/apis/billing';
 import { getStudentDetail } from '@/apis/studentDetail';
@@ -31,6 +32,7 @@ export function FirstInvoiceSheet({
   const sheet = useBottomSheet();
   const insets = useSafeAreaInsets();
   const submission = useSubmission();
+  const [confirmFull, setConfirmFull] = useState(false);
   const { state, retry } = useApiResource(
     useCallback(
       async (signal) => {
@@ -138,6 +140,17 @@ export function FirstInvoiceSheet({
                 sheet.close(onPaid);
                 return;
               }
+              setConfirmFull(true);
+            }}
+          />
+        </View>
+        {confirmFull && data && (
+          <FullPaymentConfirmDialog
+            studentName={data.invoice.studentName}
+            amount={data.invoice.amount}
+            onCancel={() => setConfirmFull(false)}
+            onConfirm={() => {
+              setConfirmFull(false);
               void submission.run(
                 async (signal) => {
                   // 전액 확인 전 최신 상태를 조회해 이미 완료된 청구서에 중복 입금하지 않습니다.
@@ -156,7 +169,7 @@ export function FirstInvoiceSheet({
               );
             }}
           />
-        </View>
+        )}
       </BottomSheet>
     </>
   );
