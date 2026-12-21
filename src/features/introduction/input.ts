@@ -66,6 +66,14 @@ export const emptyIntroductionInput: IntroductionInput = {
 export const toggle = <T>(list: readonly T[], option: T): T[] =>
   list.includes(option) ? list.filter((item) => item !== option) : [...list, option];
 
+/** 강점은 고른 순서대로 담고, 한도를 넘기면 가장 먼저 고른 것을 풉니다. */
+export function toggleStrength(
+  list: IntroductionInput['strengths'],
+  option: IntroductionInput['strengths'][number],
+): IntroductionInput['strengths'] {
+  return toggle(list, option).slice(-MAX_STRENGTHS);
+}
+
 /** '과외 경험 없음'은 다른 경험과 함께 고를 수 없습니다. */
 export function toggleExperience(
   list: IntroductionInput['experiences'],
