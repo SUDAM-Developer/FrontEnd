@@ -31,6 +31,7 @@ type Props = {
   taskError?: string;
   onRetryData?: () => void;
   onPreparationStep: (step: PreparationStep) => void;
+  onDirectTutoring?: () => void;
   onStudents: () => void;
   onProfile: () => void;
   onRecord: (lesson: HomeLesson) => void;
@@ -51,6 +52,7 @@ export function HomeScreen({
   taskError,
   onRetryData,
   onPreparationStep,
+  onDirectTutoring,
   onStudents,
   onProfile,
   onRecord,
@@ -119,6 +121,7 @@ export function HomeScreen({
           {preparationVisible && !completion && (
             <FirstTutoring
               onStep={onPreparationStep}
+              onDirectTutoring={onDirectTutoring}
               preparation={preparation}
               showIntro={firstTutoring}
               onHide={onHidePreparation}

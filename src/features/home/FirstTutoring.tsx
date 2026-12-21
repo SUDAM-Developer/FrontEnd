@@ -7,6 +7,7 @@ export { preparationSteps } from './preparation';
 export type { PreparationStep } from './preparation';
 export function FirstTutoring({
   onStep,
+  onDirectTutoring,
   completed = [],
   preparation,
   showIntro = true,
@@ -15,6 +16,8 @@ export function FirstTutoring({
   errorMessage,
 }: {
   onStep: (step: PreparationStep) => void;
+  /** 커리큘럼 없이 바로 과외를 만듭니다. 없으면 과외 만들기 단계와 같게 동작합니다. */
+  onDirectTutoring?: () => void;
   completed?: PreparationStep[];
   preparation?: PreparationState;
   showIntro?: boolean;
@@ -89,7 +92,7 @@ export function FirstTutoring({
         <Pressable
           role="button"
           accessibilityLabel="이미 학생이 있어요 · 바로 과외 만들기"
-          onPress={() => onStep('tutoring')}
+          onPress={onDirectTutoring ?? (() => onStep('tutoring'))}
           style={s.shortcut}
         >
           <Text style={s.link}>이미 학생이 있어요 · 바로 과외 만들기</Text>
