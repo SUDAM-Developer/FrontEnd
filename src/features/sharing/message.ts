@@ -67,10 +67,6 @@ export function shareMessage(share: ApiShareResponse, kind: ShareKind, origin: s
       imageHeight: square ? 320 : 400,
       link,
     },
-    itemContent: {
-      profileText: '수담',
-      profileImageUrl: new URL('/apple-touch-icon.png', base).href,
-    },
     buttons: share.buttonTitle ? [{ title: share.buttonTitle.slice(0, 8), link }] : [],
     serverCallbackArgs: { shareId: String(share.shareId) },
   };
