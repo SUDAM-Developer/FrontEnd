@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ActionButton } from '@/components/ActionButton';
+import { ListFooter } from '@/components/ListFooter';
+import { PRIVACY_POLICY_URL } from '@/config/legal';
 import { Loading } from '@/components/Loading';
 import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
 import { semantic } from '@/styles/colors';
@@ -42,6 +44,12 @@ export default function TermsScreen({ onSave, documents, initialChecked = false 
       controller.current?.abort();
     };
   }, []);
+
+  /** 주소가 없거나 열 수 없으면 준비 중 안내 시트를 보여 줍니다. */
+  function openPrivacyPolicy() {
+    if (!PRIVACY_POLICY_URL) return setDocumentId('privacy');
+    Linking.openURL(PRIVACY_POLICY_URL).catch(() => setDocumentId('privacy'));
+  }
 
   function toggle(index?: number) {
     if (inFlight.current) return;
@@ -135,6 +143,12 @@ export default function TermsScreen({ onSave, documents, initialChecked = false 
           ))}
         </ScrollView>
         <View style={s.footer}>
+          <ListFooter
+            label="개인정보처리방침"
+            accessibilityLabel="개인정보처리방침 보기"
+            disabled={saving}
+            onPress={openPrivacyPolicy}
+          />
           <ActionButton
             label="다음"
             disabled={!allChecked}
