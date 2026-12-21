@@ -99,18 +99,18 @@ export function AddScheduleSheet({
     linkState?.available === undefined &&
     !linkState?.error;
   const parentHint = checkingParent
-    ? '학부모 연결 정보를 확인하고 있어요.'
+    ? '학부모 연결 정보를 확인하고 있어요'
     : linkState?.error
-      ? '학부모 연결 정보를 불러오지 못했어요. 다시 확인해 주세요.'
+      ? '학부모 연결 정보를 불러오지 못했어요. 다시 확인해 주세요'
       : visible && !shareable
-        ? '학부모 링크를 사용할 수 없어요. 공유를 끄거나 다른 학생을 선택해 주세요.'
+        ? '학부모 링크를 사용할 수 없어요. 공유를 끄거나 다른 학생을 선택해 주세요'
         : selected && !shareable
-          ? '연결된 학부모가 없어 공유할 수 없어요.'
+          ? '연결된 학부모가 없어 공유할 수 없어요'
           : !selected
-            ? '학생을 선택하면 학부모 링크 공유 여부를 설정할 수 있어요.'
+            ? '학생을 선택하면 학부모 링크 공유 여부를 설정할 수 있어요'
             : visible && shareable
-              ? '학부모 링크에도 보여요. 회차와 정산에는 영향이 없어요.'
-              : '선생님만 보는 일정이에요. 회차와 정산에는 영향이 없어요.';
+              ? '학부모 링크에도 보여요. 회차와 정산에는 영향이 없어요'
+              : '선생님만 보는 일정이에요. 회차와 정산에는 영향이 없어요';
   useEffect(() => {
     if (Platform.OS === 'ios' && selectedId !== undefined)
       AccessibilityInfo.announceForAccessibility(parentHint);

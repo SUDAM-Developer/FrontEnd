@@ -28,7 +28,7 @@ const errorCode = (error: unknown) => (error instanceof ApiError ? error.code : 
 
 function generationMessage(error: unknown) {
   if (errorCode(error) === 'AI503_1')
-    return '입력 내용은 저장돼 있어요. 소개서를 만들지 못했으니 다시 시도해 주세요.';
+    return '입력 내용은 저장돼 있어요. 소개서를 만들지 못했으니 다시 시도해 주세요';
   return apiMessage(error);
 }
 
@@ -172,7 +172,7 @@ export function IntroductionDiagnosisLive() {
             (intro.aiStatus === 'PENDING'
               ? '소개서 내용을 준비하고 있어요.'
               : intro.aiStatus === 'FAILED'
-                ? '소개서를 만들지 못했어요. 입력 정보는 유지됩니다.'
+                ? '소개서를 만들지 못했어요. 입력 정보는 유지됩니다'
                 : '저장된 진단 결과가 아직 없어요.')
           }
           onRetry={retry}

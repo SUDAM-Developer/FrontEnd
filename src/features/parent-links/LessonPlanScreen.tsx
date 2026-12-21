@@ -16,7 +16,7 @@ export function LessonPlanScreen({ data }: { data: ParentLessonPlan }) {
         </Text>
         {data.updated && (
           <View style={s.notice}>
-            <Text style={s.noticeText}>선생님이 계획을 수정했어요.</Text>
+            <Text style={s.noticeText}>선생님이 계획을 수정했어요</Text>
           </View>
         )}
         <Text style={s.label}>기간</Text>

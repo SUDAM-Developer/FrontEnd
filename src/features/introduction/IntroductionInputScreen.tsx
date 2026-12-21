@@ -116,8 +116,8 @@ export function IntroductionInputScreen({
           <View style={s.notice}>
             <Text style={s.noticeText}>
               {referenceCount === null
-                ? '소개서 정보를 입력해 주세요. 진단과 미리보기는 무료예요.'
-                : `인기 선생님 소개서 ${referenceCount}건을 바탕으로 만들어요.\n진단과 미리보기는 무료예요.`}
+                ? '소개서 정보를 입력해 주세요. 진단과 미리보기는 무료예요'
+                : `인기 선생님 소개서 ${referenceCount}건을 바탕으로 만들어요.\n진단과 미리보기는 무료예요`}
             </Text>
           </View>
 

@@ -15,7 +15,7 @@ import type { PendingPayment } from './types';
 
 // "링크는"이 줄 끝에서 "링크 / 는"으로 끊기지 않도록 붙여 둡니다.
 const description =
-  '계정, 과외, 수업 기록이 모두 삭제되고 학부모 · 학생 링\u2060크\u2060는 바로 닫혀요. 학부모 · 학생 연락처도 즉시 삭제돼요.';
+  '계정, 과외, 수업 기록이 모두 삭제되고 학부모 · 학생 링\u2060크\u2060는 바로 닫혀요. 학부모 · 학생 연락처도 즉시 삭\u2060제\u2060돼\u2060요';
 
 function pendingDetail([first, ...rest]: PendingPayment[]) {
   const others = rest.length ? ` 외 ${rest.length}건` : '';
@@ -90,7 +90,7 @@ export function WithdrawalSheet({ pendingPayments, onClose, onWithdraw }: Withdr
           {pendingPayments.status === 'error' && (
             <View style={s.warning}>
               <Text style={s.warningText}>
-                입금 확인 대기 중인 교육비가 있는지 불러오지 못했어요. 수입에서 확인해 주세요.
+                입금 확인 대기 중인 교육비가 있는지 불러오지 못했어요. 수입에서 확인해 주세요
               </Text>
             </View>
           )}
@@ -125,7 +125,7 @@ export function WithdrawalSheet({ pendingPayments, onClose, onWithdraw }: Withdr
         >
           {failed && (
             <Text role="alert" style={s.error}>
-              탈퇴하지 못했어요. 다시 시도해 주세요.
+              탈퇴하지 못했어요. 다시 시도해 주세요
             </Text>
           )}
           <ActionButton

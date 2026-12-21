@@ -141,7 +141,7 @@ export function StudentInfoScreen({
         >
           <View style={s.notice}>
             <Text style={s.noticeText}>
-              상담에서 들은 내용을 넣으면 비슷한 학생 사례를 바탕으로 커리큘럼 초안을 만들어요.
+              상담에서 들은 내용을 넣으면 비슷한 학생 사례를 바탕으로 커리큘럼 초안을 만들어요
             </Text>
           </View>
 

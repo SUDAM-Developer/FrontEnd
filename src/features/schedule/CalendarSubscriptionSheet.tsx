@@ -12,10 +12,13 @@ export function CalendarSubscriptionSheet({
   onClose,
   onOpened,
   loadSubscription = getCalendarSubscription,
+  studentName,
 }: {
   onClose: () => void;
   onOpened: (provider: string) => void;
   loadSubscription?: typeof getCalendarSubscription;
+  /** 학부모 링크처럼 학생 한 명의 일정만 구독할 때 씁니다. */
+  studentName?: string;
 }) {
   const sheet = useBottomSheet();
   const insets = useSafeAreaInsets();
@@ -67,7 +70,7 @@ export function CalendarSubscriptionSheet({
             내 캘린더에 추가
           </Text>
           <Text style={s.description}>
-            {'수담의 수업, 휴강, 보강 일정을 구독해요.\n바뀌면 자동으로 따라가요.'}
+            {`${studentName ? `${studentName} 학생` : '수담'}의 수업, 휴강, 보강 일정을 구독해요.\n바뀌면 자동으로 따라가요.`}
           </Text>
         </View>
         <View style={s.cta}>

@@ -334,7 +334,7 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
           {message ? null : (
             <View style={s.notice}>
               <Text style={s.noticeText}>
-                {'초대를 수락해야 알림이 시작돼요. 링크로 볼지, 앱으로 볼지는 받는 분이 골라요.'}
+                {'초대를 수락해야 알림이 시작돼요. 링크로 볼지, 앱으로 볼지는 받는 분이 골라요'}
               </Text>
             </View>
           )}
