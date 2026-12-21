@@ -22,7 +22,8 @@ export function CalendarPicker({
     .split('-')
     .map(Number);
   const [month, setMonth] = useState({ year: initial[0], month: initial[1] });
-  const start = new Date(Date.UTC(month.year, month.month - 1, 1)).getUTCDay();
+  // 일정 화면 달력과 같게 월요일부터 시작합니다.
+  const start = (new Date(Date.UTC(month.year, month.month - 1, 1)).getUTCDay() + 6) % 7;
   const count = new Date(Date.UTC(month.year, month.month, 0)).getUTCDate();
   function move(delta: number) {
     const d = new Date(Date.UTC(month.year, month.month - 1 + delta, 1));
@@ -61,7 +62,7 @@ export function CalendarPicker({
         accessibilityLabel={calendarLabel}
       >
         <View style={s.week}>
-          {['일', '월', '화', '수', '목', '금', '토'].map((day) => (
+          {['월', '화', '수', '목', '금', '토', '일'].map((day) => (
             <View key={day} style={s.day}>
               <Text style={s.weekText}>{day}</Text>
             </View>
