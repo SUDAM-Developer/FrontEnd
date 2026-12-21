@@ -18,7 +18,7 @@ import { IntroductionInputScreen } from './IntroductionInputScreen';
 import { IntroductionDiagnosisScreen } from './IntroductionDiagnosisScreen';
 import { DraftScreen } from './DraftScreen';
 import { IntroNotice } from './IntroNotice';
-import { GeneratingOverlay, RegenerateConfirm } from './GenerationDialogs';
+import { GeneratingOverlay } from './GenerationDialogs';
 import { introInputBody, restoreIntroInput, diagnosisView, introSummary } from './apiModel';
 import type { IntroResponse, IntroKey } from './apiModel';
 import type { IntroductionDraft, DraftSectionKey } from './draft';
@@ -58,7 +58,6 @@ export function IntroductionInputLive() {
   const { state, retry } = useApiResource(getIntroduction);
   const submit = useSubmission();
   const [error, setError] = useState('');
-  const [confirming, setConfirming] = useState<IntroductionInput | null>(null);
   const [generating, setGenerating] = useState(false);
   usePendingRefresh(state.status === 'ready' && state.data.aiStatus === 'PENDING', retry);
   if (state.status !== 'ready')
@@ -110,15 +109,7 @@ export function IntroductionInputLive() {
         submitting={submit.pending}
         errorMessage={error}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
-        onSubmit={(input) => (data.sections.length ? setConfirming(input) : create(input))}
-      />
-      <RegenerateConfirm
-        visible={confirming !== null}
-        onCancel={() => setConfirming(null)}
-        onConfirm={() => {
-          if (confirming) create(confirming);
-          setConfirming(null);
-        }}
+        onSubmit={create}
       />
       <GeneratingOverlay visible={generating} />
     </>
