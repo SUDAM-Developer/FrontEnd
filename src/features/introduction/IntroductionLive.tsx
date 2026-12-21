@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   getIntroduction,
   saveIntroduction,
@@ -32,7 +32,18 @@ function generationMessage(error: unknown) {
   return apiMessage(error);
 }
 
+/** 설정에서 연 진단·전문은 설정으로, 그 밖에는 입력 화면으로 돌아갑니다. */
+function useIntroductionBack() {
+  const router = useRouter();
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  return {
+    query: from === 'settings' ? '?from=settings' : '',
+    back: () => router.dismissTo(from === 'settings' ? '/settings' : '/introduction/input'),
+  } as const;
+}
+
 export function IntroductionEntry() {
+  const { query } = useIntroductionBack();
   const { state, retry } = useApiResource(getIntroduction);
   if (state.status !== 'ready')
     return (
@@ -45,10 +56,10 @@ export function IntroductionEntry() {
     <Redirect
       href={
         state.data.status === 'UNLOCKED'
-          ? '/introduction/full'
+          ? `/introduction/full${query}`
           : state.data.status === 'NONE'
             ? '/introduction/input'
-            : '/introduction/diagnosis'
+            : `/introduction/diagnosis${query}`
       }
     />
   );
@@ -117,6 +128,7 @@ export function IntroductionInputLive() {
 }
 export function IntroductionDiagnosisLive() {
   const router = useRouter();
+  const { query, back } = useIntroductionBack();
   const { state, retry } = useApiResource(
     useCallback(async (signal: AbortSignal) => {
       const [intro, checkout] = await Promise.all([
@@ -154,7 +166,7 @@ export function IntroductionDiagnosisLive() {
             ? { status: 'error', message: state.message }
             : { status: 'loading' }
         }
-        onBack={() => router.dismissTo('/introduction/input')}
+        onBack={back}
         onLater={() => router.replace('/home')}
         onRetry={retry}
         onPurchase={() => {}}
@@ -162,7 +174,7 @@ export function IntroductionDiagnosisLive() {
       />
     );
   const { intro, checkout } = state.data;
-  if (intro.status === 'UNLOCKED') return <Redirect href="/introduction/full" />;
+  if (intro.status === 'UNLOCKED') return <Redirect href={`/introduction/full${query}`} />;
   if (intro.sections.length === 0)
     return (
       <>
@@ -200,7 +212,7 @@ export function IntroductionDiagnosisLive() {
                 : undefined
         }
         onEditInput={() => router.push('/introduction/input')}
-        onBack={() => router.dismissTo('/introduction/input')}
+        onBack={back}
         onLater={() => router.replace('/home')}
         onRetry={retry}
         onPurchase={() => router.push('/payment?product=BUNDLE')}
@@ -235,6 +247,7 @@ function fullDraft(v: IntroResponse): IntroductionDraft {
 export function IntroductionFullLive() {
   const { state, retry } = useApiResource(getIntroduction);
   const router = useRouter();
+  const { query, back } = useIntroductionBack();
   const [latest, setLatest] = useState<{ source: IntroResponse; data: IntroResponse } | null>(null);
   const [version, setVersion] = useState(0);
   usePendingRefresh(state.status === 'ready' && state.data.aiStatus === 'PENDING', retry);
@@ -247,7 +260,7 @@ export function IntroductionFullLive() {
     );
   const source = state.data;
   const intro = latest?.source === source ? latest.data : source;
-  if (intro.status !== 'UNLOCKED') return <Redirect href="/introduction" />;
+  if (intro.status !== 'UNLOCKED') return <Redirect href={`/introduction${query}`} />;
   if (
     !intro.sections.length ||
     intro.sections.some((s) => s.isLocked) ||
@@ -298,7 +311,7 @@ export function IntroductionFullLive() {
         short: s.core,
         aiDraft: s.isAiDraft,
       }))}
-      onBack={() => router.dismissTo('/introduction/input')}
+      onBack={back}
       onEditInput={() => router.push('/introduction/input')}
       onSaveSection={async (key, body, signal) => {
         const code = (Object.keys(keys) as IntroKey[]).find((k) => keys[k] === key)!;

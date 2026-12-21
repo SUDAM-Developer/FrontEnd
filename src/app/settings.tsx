@@ -65,7 +65,7 @@ export default function Screen() {
       }}
       onEditProfile={() => router.push('/settings/profile')}
       onOpenSentRecords={() => router.push('/settings/sent-records')}
-      onOpenIntroduction={() => router.push('/introduction')}
+      onOpenIntroduction={() => router.push('/introduction?from=settings')}
       onOpenPaymentHistory={() => router.push('/payment/history')}
       onPurchaseCurriculum={() => router.push('/curriculum')}
       onExtendCurriculum={() => router.push('/curriculum')}

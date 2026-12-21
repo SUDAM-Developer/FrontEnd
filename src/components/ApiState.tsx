@@ -1,20 +1,20 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from './ActionButton';
 type Props = { message?: string; onRetry?: () => void; onBack?: () => void };
 
 export function ApiState({ message, onRetry, onBack }: Props) {
+  const pathname = usePathname();
+  // 따로 정한 이동이 없어도, 오류 화면에서는 돌아갈 곳이 있으면 뒤로 가기를 둡니다.
+  const back = onBack ?? (message && router.canGoBack() ? () => router.back() : undefined);
   return (
     <View style={s.container}>
       <Text role={message ? 'alert' : 'status'}>{message ?? '불러오는 중이에요'}</Text>
       {onRetry && <ActionButton label="다시 시도" onPress={onRetry} />}
-      {onBack && <ActionButton label="뒤로 가기" variant="secondary" onPress={onBack} />}
-      {message && (
-        <ActionButton
-          label="로그인 화면으로"
-          variant="secondary"
-          onPress={() => router.replace('/login')}
-        />
+      {back && <ActionButton label="뒤로 가기" variant="secondary" onPress={back} />}
+      {/* 로그인이 만료되면 AuthenticationRedirector가 로그인 화면으로 보냅니다. */}
+      {message && pathname !== '/home' && (
+        <ActionButton label="홈으로" variant="secondary" onPress={() => router.replace('/home')} />
       )}
     </View>
   );
