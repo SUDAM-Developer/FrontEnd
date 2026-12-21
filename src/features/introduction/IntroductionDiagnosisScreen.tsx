@@ -1,3 +1,5 @@
+import { AiDraftTag } from '@/components/AiDraftTag';
+import { UnlockIcon } from '@/components/UnlockIcon';
 import { Fragment, useRef } from 'react';
 import type { ComponentRef } from 'react';
 import { Image } from 'expo-image';
@@ -6,10 +8,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ActionButton } from '@/components/ActionButton';
 import { AppGraphic } from '@/components/AppGraphic';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
-import aiStarImage from '../../../assets/images/ai-star.svg';
 import inlineInfoImage from '../../../assets/images/inline_info.svg';
 import lockImage from '../../../assets/images/lock_20.svg';
-import unlockImage from '../../../assets/images/unlock.svg';
 import type { DiagnosisResource, DiagnosisSectionId, IntroductionPaymentStatus } from './types';
 import { DiagnosisLoading } from './DiagnosisLoading';
 import { s } from './styles';
@@ -134,7 +134,7 @@ export function IntroductionDiagnosisScreen({
                             })
                           }
                         >
-                          <Image source={unlockImage} style={s.unlock} accessible={false} />
+                          <UnlockIcon style={s.unlock} />
                           <Text style={s.previewLinkText}>미리 보기</Text>
                         </Pressable>
                       ) : (
@@ -191,12 +191,7 @@ export function IntroductionDiagnosisScreen({
                     <Text role="heading" style={s.sectionTitle}>
                       {section.title}
                     </Text>
-                    {!!section.previewText && section.isAiDraft !== false && (
-                      <View style={s.draft}>
-                        <Image source={aiStarImage} style={s.draftStar} accessible={false} />
-                        <Text style={s.draftText}>AI 초안</Text>
-                      </View>
-                    )}
+                    {!!section.previewText && section.isAiDraft !== false && <AiDraftTag />}
                   </View>
                   {section.previewText && section.previewNote ? (
                     <Text style={s.previewNote}>

@@ -4,8 +4,6 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CAN_PREVIEW } from '@/config/review';
 import { ActionButton } from '@/components/ActionButton';
-import { LockedContent } from '@/components/LockedContent';
-import { AppGraphic } from '@/components/AppGraphic';
 import { MainNavigation } from '@/features/main/MainTabBar';
 import { HomeScreen } from './HomeScreen';
 import { homePreviewData } from './previewData';
@@ -60,10 +58,8 @@ export function PreparationPreview() {
     timer.current = setTimeout(() => setToast(null), 3500);
   }
   if (!CAN_PREVIEW) return <Redirect href="/home" />;
-  const introduction = dialog === 'introduction';
-  const label = introduction
-    ? '소개서 진단'
-    : dialog === 'student'
+  const label =
+    dialog === 'student'
       ? '학생 정보 넣기'
       : dialog === 'curriculum'
         ? '커리큘럼 받기'
@@ -119,15 +115,16 @@ export function PreparationPreview() {
           onHidePreparation={() => router.replace('/dev/preparation-home?state=initial')}
           preparation={value}
           onPreparationStep={(step) => {
-            if (
-              step === 'introduction' &&
-              (value.introduction === 'saved' || value.introduction === 'pending')
-            ) {
+            if (step === 'introduction') router.push('/dev/introduction-input');
+            else setDialog(step);
+          }}
+          onIntroductionCard={() => {
+            if (value.introduction === 'approved') router.push('/dev/introduction-draft');
+            else
               router.push({
                 pathname: '/dev/introduction-diagnosis',
                 params: { payment: value.introduction === 'pending' ? 'pending' : 'unpaid' },
               });
-            } else setDialog(step);
           }}
           onProfile={() => setDialog('profile')}
           onStudents={() => {}}
@@ -160,39 +157,10 @@ export function PreparationPreview() {
                 <Text role="heading" style={s.title}>
                   {label}
                 </Text>
-                {introduction ? (
-                  <>
-                    <AppGraphic
-                      name={value.introduction === 'approved' ? 'check' : 'finished'}
-                      size={72}
-                    />
-                    <Text style={s.body}>
-                      {value.introduction === 'approved'
-                        ? '승인 후에는 소개서 전문을 확인하는 화면으로 연결됩니다.'
-                        : value.introduction === 'pending'
-                          ? '입금 확인 중이에요. 서버 승인 후 소개서 전문이 열려요.'
-                          : value.introduction === 'saved'
-                            ? '진단 결과를 저장한 상태의 미리보기예요.'
-                            : '소개서 진단 시작 화면의 연결을 준비 중이에요.'}
-                    </Text>
-                    {value.introduction !== 'approved' && (
-                      <>
-                        <Text style={s.body}>선생님 소개</Text>
-                        <LockedContent>
-                          <Text>
-                            소개서 전문은 승인 후에만 제공됩니다. 이 영역은 잠금 스타일
-                            확인용입니다.
-                          </Text>
-                        </LockedContent>
-                      </>
-                    )}
-                  </>
-                ) : (
-                  <Text style={s.body}>
-                    이 미리보기에서는 {label} 화면으로 이동하거나 데이터를 저장하지 않아요. 준비
-                    단계별 연결 지점만 확인할 수 있어요.
-                  </Text>
-                )}
+                <Text style={s.body}>
+                  이 미리보기에서는 {label} 화면으로 이동하거나 데이터를 저장하지 않아요. 준비
+                  단계별 연결 지점만 확인할 수 있어요.
+                </Text>
                 <ActionButton label="확인" onPress={() => setDialog(null)} />
               </ScrollView>
             </View>

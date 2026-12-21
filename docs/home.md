@@ -28,7 +28,7 @@
 
 카드 설명, 단계 완료·강조, 진단 완료 칸 수와 가격은 서버 값만 사용합니다. 이미 과외 중이어도 서버가 준비 카드를 내려주면 오늘 수업과 함께 표시합니다. tabsLocked=true일 때 홈 외 탭 이동을 막으며, 상태 확인 중에는 홈 외 탭 선택을 잠시 막습니다.
 
-소개서 대상은 실제 `/introduction/input`, `/introduction/diagnosis`, `/introduction/full`로 연결합니다. 상담 학생 복원·커리큘럼 화면의 실제 데이터 연결은 후속 범위로 준비 중 안내를 표시합니다. 설치 안내는 실제 Web Push 구독·수신 완료를 뜻하지 않습니다.
+'소개서 만들기' 단계는 진행 상태와 관계없이 `/introduction/input`(T-24)로 갑니다. 진단 결과 카드는 `/introduction`을 거쳐 서버 상태에 맞는 `/introduction/diagnosis`(T-30) 또는 `/introduction/full`(T-25)로 갑니다. 상담 학생 복원·커리큘럼 화면의 실제 데이터 연결은 후속 범위로 준비 중 안내를 표시합니다. 설치 안내는 실제 Web Push 구독·수신 완료를 뜻하지 않습니다.
 
 ## 검증
 

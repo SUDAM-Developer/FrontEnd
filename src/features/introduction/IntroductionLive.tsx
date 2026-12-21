@@ -89,7 +89,7 @@ export function IntroductionInputLive() {
         } catch (e) {
           if (!signal.aborted) {
             // 이미 만드는 중이면 새로 요청하지 않고 진행 상태를 보여 줍니다.
-            if (errorCode(e) === 'INTRO409_1') router.replace('/introduction/diagnosis');
+            if (errorCode(e) === 'INTRO409_1') router.push('/introduction/diagnosis');
             else setError(generationMessage(e));
           }
           throw e;
@@ -98,9 +98,8 @@ export function IntroductionInputLive() {
         }
       },
       (next) =>
-        router.replace(
-          next.status === 'UNLOCKED' ? '/introduction/full' : '/introduction/diagnosis',
-        ),
+        // 뒤로 가면 입력 화면이 그대로 남아 있도록 쌓습니다.
+        router.push(next.status === 'UNLOCKED' ? '/introduction/full' : '/introduction/diagnosis'),
     );
   return (
     <>
@@ -164,8 +163,7 @@ export function IntroductionDiagnosisLive() {
             ? { status: 'error', message: state.message }
             : { status: 'loading' }
         }
-        // 입력하다가 넘어온 화면이라, 만들지 못했을 때는 입력 화면으로 돌아갑니다.
-        onBack={() => router.replace(state.status === 'error' ? '/introduction/input' : '/home')}
+        onBack={() => router.dismissTo('/introduction/input')}
         onLater={() => router.replace('/home')}
         onRetry={retry}
         onPurchase={() => {}}
@@ -211,7 +209,7 @@ export function IntroductionDiagnosisLive() {
                 : undefined
         }
         onEditInput={() => router.push('/introduction/input')}
-        onBack={() => router.replace('/home')}
+        onBack={() => router.dismissTo('/introduction/input')}
         onLater={() => router.replace('/home')}
         onRetry={retry}
         onPurchase={() => router.push('/payment?product=BUNDLE')}
@@ -309,7 +307,7 @@ export function IntroductionFullLive() {
         short: s.core,
         aiDraft: s.isAiDraft,
       }))}
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+      onBack={() => router.dismissTo('/introduction/input')}
       onEditInput={() => router.push('/introduction/input')}
       onSaveSection={async (key, body, signal) => {
         const code = (Object.keys(keys) as IntroKey[]).find((k) => keys[k] === key)!;

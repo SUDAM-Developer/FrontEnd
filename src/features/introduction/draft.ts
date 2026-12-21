@@ -3,7 +3,7 @@ export type DraftSectionKey =
 
 export type DraftMode = 'short' | 'normal';
 
-/** 초안 칸의 표시 순서입니다. short가 true인 칸만 "짧게 · 핵심 5칸"에 나옵니다. */
+/** 초안 칸의 표시 순서입니다. short가 true인 칸만 "짧게 - 5칸"에 나옵니다. */
 export const draftSections: readonly { key: DraftSectionKey; label: string; short: boolean }[] = [
   { key: 'headline', label: '한줄 소개', short: true },
   { key: 'about', label: '선생님 소개', short: true },
@@ -18,8 +18,8 @@ export const draftSections: readonly { key: DraftSectionKey; label: string; shor
 export type IntroductionDraft = Record<DraftSectionKey, string>;
 
 export const draftModes: readonly { mode: DraftMode; label: string }[] = [
-  { mode: 'short', label: '짧게 · 핵심 5칸' },
-  { mode: 'normal', label: '보통 · 8칸 모두' },
+  { mode: 'short', label: '짧게 - 5칸' },
+  { mode: 'normal', label: '보통 - 8칸' },
 ];
 
 export const sectionsFor = (mode: DraftMode) =>

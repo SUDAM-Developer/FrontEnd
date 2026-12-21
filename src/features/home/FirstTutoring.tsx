@@ -7,6 +7,7 @@ export { preparationSteps } from './preparation';
 export type { PreparationStep } from './preparation';
 export function FirstTutoring({
   onStep,
+  onIntroductionCard,
   onDirectTutoring,
   completed = [],
   preparation,
@@ -16,6 +17,8 @@ export function FirstTutoring({
   errorMessage,
 }: {
   onStep: (step: PreparationStep) => void;
+  /** 진단 결과 카드는 '소개서 만들기' 단계와 달리 저장된 결과 화면으로 갑니다. */
+  onIntroductionCard: () => void;
   /** 커리큘럼 없이 바로 과외를 만듭니다. 없으면 과외 만들기 단계와 같게 동작합니다. */
   onDirectTutoring?: () => void;
   completed?: PreparationStep[];
@@ -43,7 +46,7 @@ export function FirstTutoring({
                 <IntroductionDiagnosisCard
                   status={value.introduction}
                   description={value.diagnosisDescription}
-                  onPress={() => onStep('introduction')}
+                  onPress={onIntroductionCard}
                 />
               </View>
             )}

@@ -162,10 +162,10 @@ export default function Screen() {
         onPreparationStep={(step) => {
           const target = onboarding.card?.steps.find((s) => stepIds[s.stepNo - 1] === step)?.target;
           // '과외 만들기'는 커리큘럼이 있으면 그 내용을 채운 과외 만들기(T-04)로 바로 갑니다.
-          if (step === 'tutoring' && target?.curriculumId) openFromCurriculum(target.curriculumId);
-          else if (target?.screen === 'INTRO_INPUT') router.push('/introduction/input');
-          else if (target?.screen === 'INTRO_PREVIEW') router.push('/introduction/diagnosis');
-          else if (target?.screen === 'INTRO_FULL') router.push('/introduction/full');
+          // '소개서 만들기'는 진행 상태와 관계없이 정보 입력(T-24)부터 시작합니다.
+          if (step === 'introduction') router.push('/introduction/input');
+          else if (step === 'tutoring' && target?.curriculumId)
+            openFromCurriculum(target.curriculumId);
           else if (target?.screen === 'STUDENT_TAB') router.push('/students');
           else if (target?.screen === 'STUDENT_INFO')
             router.push(
@@ -184,6 +184,8 @@ export default function Screen() {
           } else if (!target && step === 'tutoring') router.push('/tutoring/operation');
           else setNotice('이동할 준비 단계를 확인할 수 없어요. 다시 불러와 주세요.');
         }}
+        // 서버 상태에 따라 진단(T-30), 전문(T-25), 입력 화면으로 나뉩니다.
+        onIntroductionCard={() => router.push('/introduction')}
         onDirectTutoring={() => {
           // 앞에서 불러온 커리큘럼 값이 '커리큘럼 없이' 만드는 과외에 섞이지 않게 비웁니다.
           if (draft.curriculumHandoff) draft.reset();

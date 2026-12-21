@@ -21,6 +21,7 @@ import {
 import type { OperationAnswers, OperationPreferences, ReportFrequency } from './operation';
 const presets = [
   { label: '4회차 선불', count: 4, timing: 'PREPAID' },
+  { label: '4회차 후불', count: 4, timing: 'POSTPAID' },
   { label: '8회차 선불', count: 8, timing: 'PREPAID' },
   { label: '8회차 후불', count: 8, timing: 'POSTPAID' },
 ] as const;

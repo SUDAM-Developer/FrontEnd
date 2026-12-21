@@ -68,9 +68,7 @@ function PreviewContent({ state, payment }: { state?: string; payment?: string }
         <IntroductionDiagnosisScreen
           resource={resource}
           paymentStatus={pending ? 'pending' : 'unpaid'}
-          onBack={
-            resource.status === 'error' ? () => router.replace('/dev/introduction-input') : home
-          }
+          onBack={() => router.dismissTo('/dev/introduction-input')}
           onLater={home}
           onRetry={retry}
           onPurchase={() => router.push('/dev/payment-guide')}
