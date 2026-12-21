@@ -166,34 +166,49 @@ export function FirstInvoiceSheet({
 export function FirstInvoiceAction({
   invoiceId,
   tutoringId,
+  autoOpen = false,
+  onDone,
 }: {
   invoiceId: number;
   tutoringId: number;
+  /** 버튼 없이 시트를 바로 엽니다. */
+  autoOpen?: boolean;
+  /** 안내를 마치거나 닫으면 불립니다. */
+  onDone?: () => void;
 }) {
   const sharing = useKakaoShare();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(autoOpen);
   const [uncertain, setUncertain] = useState(false);
   const [toast, setToast] = useState(false);
-  const hideToast = useCallback(() => setToast(false), []);
+  const hideToast = useCallback(() => {
+    setToast(false);
+    onDone?.();
+  }, [onDone]);
   return (
     <>
-      <ActionButton
-        label="첫 교육비 안내 보내기"
-        variant="secondary"
-        onPress={() => setOpen(true)}
-      />
+      {!autoOpen && (
+        <ActionButton
+          label="첫 교육비 안내 보내기"
+          variant="secondary"
+          onPress={() => setOpen(true)}
+        />
+      )}
       {open && (
         <FirstInvoiceSheet
           uncertain={uncertain}
           setUncertain={setUncertain}
           invoiceId={invoiceId}
           tutoringId={tutoringId}
-          onClose={() => setOpen(false)}
+          onClose={() => {
+            setOpen(false);
+            onDone?.();
+          }}
           onShare={() => {
             setOpen(false);
             void sharing
               .share({ kind: 'FIRST_INVOICE', sourceId: invoiceId, tutoringId })
-              .catch(() => {});
+              .catch(() => {})
+              .finally(() => onDone?.());
           }}
           onPaid={() => {
             setOpen(false);

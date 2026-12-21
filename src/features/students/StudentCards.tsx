@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { ActionButton } from '@/components/ActionButton';
 import { s, tagTones } from './styles';
 import type { DraftStatus, Student, StudentDraft } from './types';
@@ -22,8 +22,8 @@ function StudentName({ name, description }: { name: string; description?: string
 
 const draftMessages: Record<DraftStatus, string> = {
   paymentRequired: '구독 입금 확인 후 이어서 만들 수 있어요',
-  pending: '구독 입금 확인중이에요. 확인되면 이어서 만들 수 있어요',
-  approved: '구독이 시작됐어요. 이어서 초대까지 마무리해요',
+  pending: '구독 입금 확인 중 · 확인되면 이어서 만들 수 있어요',
+  approved: '구독이 시작됐어요 · 이어서 초대까지 마무리해요',
   rejected: '구독 입금을 확인하지 못했어요',
 };
 
@@ -33,38 +33,37 @@ export function DraftCard({ draft, onContinue }: { draft: StudentDraft; onContin
     <View style={[s.card, s.draftCard]}>
       <View style={s.cardHeader}>
         <View style={s.cardInfo}>
-          <StudentName name={draft.studentName} description={draft.description} />
+          <StudentName name={`${draft.studentName} 과외 · 저장해 둔 정보`} />
         </View>
         {draft.status === 'pending' && <StatusTag label="승인 대기" tone="warning" />}
-        {draft.status === 'approved' && <StatusTag label="승인 완료" tone="success" />}
+        {draft.status === 'approved' && <StatusTag label="승인" tone="success" />}
       </View>
       <View style={s.message}>
         <Text style={s.messageText}>{draftMessages[draft.status]}</Text>
       </View>
-      {
+      {/* 승인을 기다리는 동안에는 할 일이 없어 버튼을 두지 않습니다. */}
+      {draft.status !== 'pending' && (
         <ActionButton
           label={draft.status === 'approved' ? '이어서 만들기' : '저장한 과외 확인'}
           size="M"
           fullWidth
           onPress={onContinue}
         />
-      }
+      )}
     </View>
   );
 }
 
 /** 수업 중인 학생 카드 */
-export function StudentCard({
-  student,
-  onInvite,
-  onOpen,
-}: {
-  student: Student;
-  onInvite?: () => void;
-  onOpen?: () => void;
-}) {
+export function StudentCard({ student, onOpen }: { student: Student; onOpen?: () => void }) {
   return (
-    <View style={s.card}>
+    // 카드를 누르면 학생 상세로 갑니다.
+    <Pressable
+      role={onOpen ? 'button' : undefined}
+      disabled={!onOpen}
+      onPress={onOpen}
+      style={s.card}
+    >
       <View style={s.cardHeader}>
         <View style={s.cardInfo}>
           <StudentName name={student.name} description={student.description} />
@@ -87,28 +86,6 @@ export function StudentCard({
           <StatusTag label="동의 대기" tone="warning" />
         )}
       </View>
-      {(onOpen || onInvite) && (
-        <View style={s.cardActions}>
-          {onOpen && (
-            <ActionButton
-              label="학생 상세 보기"
-              size="M"
-              fullWidth
-              variant="secondary"
-              onPress={onOpen}
-            />
-          )}
-          {onInvite && (
-            <ActionButton
-              label={student.parentAccepted ? '초대 다시 보내기' : '학부모 초대 보내기'}
-              size="M"
-              fullWidth
-              variant="secondary"
-              onPress={onInvite}
-            />
-          )}
-        </View>
-      )}
-    </View>
+    </Pressable>
   );
 }
