@@ -1,6 +1,6 @@
 import { consultBody } from './apiModel';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   Keyboard,
@@ -18,6 +18,7 @@ import { ActionButton } from '@/components/ActionButton';
 import { Chip } from '@/components/Chip';
 import { FieldLabel, TextField } from '@/components/FormFields';
 import { TextInput } from '@/components/TextInput';
+import { Toast } from '@/components/Toast';
 import type { TextInputProps } from '@/components/TextInput';
 import { semantic } from '@/styles/colors';
 import { gap, padding, radius } from '@/styles/measurement';
@@ -69,7 +70,8 @@ export function StudentInfoScreen({
   useEffect(() => {
     if (info !== first) onChange?.(info);
   }, [info, first, onChange]);
-  // 입금 확인 중에는 초안을 받을 수 없습니다.
+  const [toast, setToast] = useState<string | null>(null);
+  const hideToast = useCallback(() => setToast(null), []);
   let valid = isStudentInfoComplete(info);
   if (apiMode) {
     try {
@@ -78,7 +80,7 @@ export function StudentInfoScreen({
       valid = false;
     }
   }
-  const canSubmit = valid && voucherStatus !== 'pending' && !submitting;
+  const canSubmit = valid && !submitting;
   const update = (change: Partial<StudentInfo>) =>
     setInfo((current) => ({ ...current, ...change }));
 
@@ -94,6 +96,11 @@ export function StudentInfoScreen({
   function submit() {
     if (!canSubmit) return;
     Keyboard.dismiss();
+    // 입금 확인 중에는 이동하지 않고 안내만 합니다.
+    if (voucherStatus === 'pending') {
+      setToast(voucherHelpText(voucherStatus, info.studentName));
+      return;
+    }
     onSubmit({
       ...info,
       studentName: info.studentName.trim(),
@@ -260,6 +267,7 @@ export function StudentInfoScreen({
         </ScrollView>
 
         <View style={s.cta}>
+          {toast ? <Toast message={toast} onHide={hideToast} style={s.toast} /> : null}
           {/* 필수 항목을 모두 채우기 전에는 이용권 안내를 보여 주지 않습니다. */}
           {isStudentInfoComplete(info) ? (
             <Text style={s.helpText}>{voucherHelpText(voucherStatus, info.studentName)}</Text>
@@ -360,6 +368,7 @@ const s = StyleSheet.create({
     paddingVertical: padding[20],
     backgroundColor: semantic.surface.input,
   },
+  toast: { bottom: '100%' },
   helpText: {
     ...typography.caption[1].medium,
     lineHeight: lineHeight[12],

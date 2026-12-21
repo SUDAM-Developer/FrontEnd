@@ -10,21 +10,51 @@ import { publicStyles as s } from '@/features/parent-links/PublicSections';
 import { PaymentGuideScreen } from './PaymentGuideScreen';
 import { DepositStatusScreen } from '@/features/deposit-status/DepositStatusScreen';
 import { productParam, checkoutView, paymentView } from './apiModel';
+import type { Checkout as CheckoutData } from './apiModel';
 import { usePendingRefresh } from '@/features/introduction/usePendingRefresh';
 export function PaymentCheckoutLive() {
-  const { product } = useLocalSearchParams<{ product?: string }>();
-  return <Checkout key={product ?? 'BUNDLE'} value={product} />;
+  const { product, notice } = useLocalSearchParams<{ product?: string; notice?: string }>();
+  // 커리큘럼 결제에서 묶음 상품으로 바꾼 상태입니다.
+  const [bundled, setBundled] = useState(false);
+  const upgraded = bundled && product === 'CURRICULUM_PASS';
+  const value = upgraded ? 'BUNDLE' : product;
+  return (
+    <Checkout
+      key={value ?? 'BUNDLE'}
+      value={value}
+      upgraded={upgraded}
+      notice={bundled ? undefined : notice}
+      onSwitch={() => setBundled(!upgraded)}
+    />
+  );
 }
-function Checkout({ value }: { value?: string }) {
+type CheckoutProps = {
+  value?: string;
+  upgraded: boolean;
+  notice?: string;
+  onSwitch: () => void;
+};
+function Checkout({ value, upgraded, notice, onSwitch }: CheckoutProps) {
   const router = useRouter();
   const [error, setError] = useState('');
   // 새로고침·직접 접속처럼 돌아갈 기록이 없으면 상품에 맞는 화면으로 보냅니다.
   const back = () => {
     if (router.canGoBack()) router.back();
-    else router.replace(value === 'CURRICULUM_PASS' ? '/curriculum' : '/home');
+    else router.replace(value === 'CURRICULUM_PASS' || upgraded ? '/curriculum' : '/home');
   };
   const { state, retry } = useApiResource(
-    useCallback(async (signal) => getCheckout(productParam(value), signal), [value]),
+    useCallback(
+      async (signal: AbortSignal) => {
+        const data = await getCheckout(productParam(value), signal);
+        // 바꿔 볼 상품의 금액입니다. 조회에 실패하면 전환 안내만 숨깁니다.
+        const other =
+          upgraded || (data.product === 'CURRICULUM_PASS' && !data.introUnlocked)
+            ? await getCheckout(upgraded ? 'CURRICULUM_PASS' : 'BUNDLE', signal).catch(() => null)
+            : null;
+        return { data, other };
+      },
+      [value, upgraded],
+    ),
   );
   if (state.status !== 'ready')
     return (
@@ -34,13 +64,17 @@ function Checkout({ value }: { value?: string }) {
         onBack={back}
       />
     );
-  const data = state.data;
+  const { data, other } = state.data;
   if (data.pendingRequestId) return <Redirect href={`/payment/status/${data.pendingRequestId}`} />;
   if (data.product === 'BUNDLE' && data.introUnlocked) return <Redirect href="/introduction" />;
   return (
     <PaymentGuideScreen
       key={`${data.product}:${data.amount}:${data.account.accountNumber}`}
       data={checkoutView(data)}
+      initialToast={
+        notice === 'pass-required' ? '커리큘럼은 커리큘럼 이용권으로 받아요' : undefined
+      }
+      offer={other ? bundleOffer(data, other, onSwitch) : undefined}
       totalLabel="총 결제 금액"
       requestError={error}
       onReload={retry}
@@ -59,6 +93,17 @@ function Checkout({ value }: { value?: string }) {
       }}
     />
   );
+}
+function bundleOffer(current: CheckoutData, other: CheckoutData, onPress: () => void) {
+  const price = `${other.amount.toLocaleString('ko-KR')}원`;
+  if (current.product === 'BUNDLE') return { title: `커리큘럼만 받기 · ${price}`, onPress };
+  const extra = other.amount - current.amount;
+  return {
+    title: `소개서 전문도 함께 받기 · ${price}`,
+    description:
+      extra > 0 ? `${extra.toLocaleString('ko-KR')}원만 더하면 소개서 전문까지` : undefined,
+    onPress,
+  };
 }
 export function PaymentStatusLive() {
   const { id } = useLocalSearchParams<{ id?: string }>();
