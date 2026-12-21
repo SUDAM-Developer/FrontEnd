@@ -1,8 +1,8 @@
 import { Text, View } from 'react-native';
-import { useTutoringDraft } from './TutoringDraftProvider';
+import { TUTORING_TEXTBOOK_DRAFT, useTutoringDraft } from './TutoringDraftProvider';
 import { validSchedule } from './createModel';
-import type { ScheduleDraft } from './createModel';
-import { useState } from 'react';
+import type { ScheduleDraft, TextbookDraft } from './createModel';
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { ChipSelectField, TOO_LONG_MESSAGE, TextField, isTooLong } from './FormFields';
 import { TutoringFormLayout } from './TutoringFormLayout';
@@ -23,12 +23,25 @@ export type TextbookScreenProps = {
 /** T-05 과외 만들기 · 교재 (3/5 단계) */
 export function TextbookScreen({ prefillSource }: TextbookScreenProps) {
   // TODO: 디자인 라벨은 "학생당 1~5권"이지만, 여러 권을 추가하는 화면이 아직 없어 한 권만 받습니다.
-  const { textbook, setTextbook, curriculumHandoff } = useTutoringDraft();
-  const [schedules, setSchedules] = useState<ScheduleDraft[]>(textbook?.schedules ?? []);
-  const [title, setTitle] = useState(textbook?.title ?? '');
-  const [unit, setUnit] = useState<ProgressUnit | null>((textbook?.unit as ProgressUnit) ?? null);
-  const [otherUnit, setOtherUnit] = useState(textbook?.otherUnit ?? '');
-  const [currentProgress, setCurrentProgress] = useState(textbook?.currentProgress ?? '');
+  const { textbook, setTextbook, curriculumHandoff, formDrafts } = useTutoringDraft();
+  // [다음] 전에 뒤로 갔다 와도 입력하던 값이 남습니다.
+  const [initial] = useState(
+    () => (formDrafts.get(TUTORING_TEXTBOOK_DRAFT) as TextbookDraft | undefined) ?? textbook,
+  );
+  const [schedules, setSchedules] = useState<ScheduleDraft[]>(initial?.schedules ?? []);
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [unit, setUnit] = useState<ProgressUnit | null>((initial?.unit as ProgressUnit) ?? null);
+  const [otherUnit, setOtherUnit] = useState(initial?.otherUnit ?? '');
+  const [currentProgress, setCurrentProgress] = useState(initial?.currentProgress ?? '');
+  useEffect(() => {
+    formDrafts.set(TUTORING_TEXTBOOK_DRAFT, {
+      title,
+      unit,
+      otherUnit,
+      currentProgress,
+      schedules,
+    });
+  }, [formDrafts, title, unit, otherUnit, currentProgress, schedules]);
 
   const titleTooLong = isTooLong(title, TITLE_MAX_LENGTH);
   const canProceed =
