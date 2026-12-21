@@ -1,6 +1,6 @@
 import { consultBody } from './apiModel';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   Keyboard,
@@ -42,6 +42,8 @@ type Props = {
   submitting?: boolean;
   errorMessage?: string;
   initialInfo?: StudentInfo;
+  /** 입력이 바뀔 때마다 불립니다. 뒤로 갔다 와도 남길 때 씁니다. */
+  onChange?: (info: StudentInfo) => void;
   voucherStatus: VoucherStatus;
   onBack: () => void;
   /** 상담 카톡 캡쳐로 채우기를 눌렀을 때 */
@@ -56,12 +58,17 @@ export function StudentInfoScreen({
   submitting = false,
   errorMessage,
   initialInfo = emptyStudentInfo,
+  onChange,
   voucherStatus,
   onBack,
   onFillFromCapture,
   onSubmit,
 }: Props) {
   const [info, setInfo] = useState(initialInfo);
+  const [first] = useState(info);
+  useEffect(() => {
+    if (info !== first) onChange?.(info);
+  }, [info, first, onChange]);
   // 입금 확인 중에는 초안을 받을 수 없습니다.
   let valid = isStudentInfoComplete(info);
   if (apiMode) {

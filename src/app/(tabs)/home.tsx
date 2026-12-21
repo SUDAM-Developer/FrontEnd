@@ -140,6 +140,9 @@ export default function Screen() {
           else if (target?.screen === 'INTRO_PREVIEW') router.push('/introduction/diagnosis');
           else if (target?.screen === 'INTRO_FULL') router.push('/introduction/full');
           else if (target?.screen === 'STUDENT_TAB') router.push('/students');
+          // 커리큘럼이 없으면 서버가 학생 정보로 보내지만, '과외 만들기'는 과외 만들기 화면을 엽니다.
+          else if (target?.screen === 'STUDENT_INFO' && step === 'tutoring')
+            router.push('/tutoring/operation');
           else if (target?.screen === 'STUDENT_INFO')
             router.push(
               target.consultStudentId

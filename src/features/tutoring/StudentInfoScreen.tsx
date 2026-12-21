@@ -1,5 +1,6 @@
-import { useTutoringDraft } from './TutoringDraftProvider';
-import { useState } from 'react';
+import { TUTORING_STUDENT_DRAFT, useTutoringDraft } from './TutoringDraftProvider';
+import type { StudentDraft } from './createModel';
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { ChipSelectField, TOO_LONG_MESSAGE, TextField, isTooLong } from './FormFields';
 import { TutoringFormLayout } from './TutoringFormLayout';
@@ -21,12 +22,18 @@ export type StudentInfoScreenProps = {
 
 /** T-05 과외 만들기 · 학생 정보 (2/5 단계) */
 export function StudentInfoScreen({ prefillSource }: StudentInfoScreenProps) {
-  const { student, setStudent } = useTutoringDraft();
+  const { student: saved, setStudent, formDrafts } = useTutoringDraft();
+  // [다음]을 누르기 전에 뒤로 가도 입력하던 값이 남아 있게 합니다.
+  const student = (formDrafts.get(TUTORING_STUDENT_DRAFT) as StudentDraft | undefined) ?? saved;
   const [name, setName] = useState(student?.name ?? '');
   const [grade, setGrade] = useState<Grade | null>((student?.grade as Grade) ?? null);
   const [otherGrade, setOtherGrade] = useState(student?.otherGrade ?? '');
   const [subjects, setSubjects] = useState<Subject[]>((student?.subjects as Subject[]) ?? []);
   const [otherSubject, setOtherSubject] = useState(student?.otherSubject ?? '');
+
+  useEffect(() => {
+    formDrafts.set(TUTORING_STUDENT_DRAFT, { name, grade, otherGrade, subjects, otherSubject });
+  }, [formDrafts, name, grade, otherGrade, subjects, otherSubject]);
 
   const toggleSubject = (subject: Subject) =>
     setSubjects((prev) =>
