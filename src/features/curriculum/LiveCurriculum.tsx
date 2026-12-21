@@ -24,6 +24,8 @@ import { consultBody, restoreConsult } from './apiModel';
 import type { Curriculum } from './apiModel';
 import { StudentInfoScreen } from './StudentInfoScreen';
 import { emptyStudentInfo } from './input';
+import type { StudentInfo } from './input';
+type ConsultDraft = { info: StudentInfo; savedId?: number };
 const idValue = (v: unknown) => {
   if (typeof v !== 'string' || !/^[1-9]\d*$/.test(v) || !Number.isSafeInteger(Number(v)))
     throw new Error('학생·커리큘럼 주소를 확인해 주세요.');
@@ -34,7 +36,19 @@ export function CurriculumInputLive() {
     router = useRouter(),
     submission = useSubmission();
   const [message, setMessage] = useState('');
-  const savedId = useRef<number | undefined>(undefined);
+  const { formDrafts } = useTutoringDraft();
+  const draftKey = `consult:${params.consultId ?? 'new'}`;
+  // 뒤로 갔다 다시 들어와도 입력하던 값을 보여 줍니다. 초안을 받으면 지웁니다.
+  const [restored] = useState(() => formDrafts.get(draftKey) as ConsultDraft | undefined);
+  const savedId = useRef<number | undefined>(restored?.savedId);
+  const latest = useRef(restored?.info);
+  const keep = useCallback(
+    (info: StudentInfo) => {
+      latest.current = info;
+      formDrafts.set(draftKey, { info, savedId: savedId.current });
+    },
+    [formDrafts, draftKey],
+  );
   const { state, retry } = useApiResource(
     useCallback(
       async (signal: AbortSignal) => {
@@ -72,7 +86,8 @@ export function CurriculumInputLive() {
     <StudentInfoScreen
       key={student?.consultStudentId ?? 'new'}
       apiMode
-      initialInfo={student ? restoreConsult(student) : emptyStudentInfo}
+      initialInfo={restored?.info ?? (student ? restoreConsult(student) : emptyStudentInfo)}
+      onChange={keep}
       voucherStatus={
         passes.hasPendingRequest ? 'pending' : student?.curriculumId ? 'used' : 'required'
       }
@@ -90,6 +105,8 @@ export function CurriculumInputLive() {
                 signal,
               );
               savedId.current = saved.consultStudentId;
+              // 저장한 뒤 생성에 실패해도 같은 학생을 다시 저장하도록 번호를 함께 남깁니다.
+              if (latest.current) keep(latest.current);
               const result = await generateCurriculum(saved.consultStudentId, signal);
               return result;
             } catch (e) {
@@ -99,7 +116,10 @@ export function CurriculumInputLive() {
               throw e;
             }
           },
-          (result) => router.replace(`/curriculum/${result.curriculumId}`),
+          (result) => {
+            formDrafts.delete(draftKey);
+            router.replace(`/curriculum/${result.curriculumId}`);
+          },
         );
       }}
     />

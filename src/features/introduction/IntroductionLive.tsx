@@ -164,7 +164,8 @@ export function IntroductionDiagnosisLive() {
             ? { status: 'error', message: state.message }
             : { status: 'loading' }
         }
-        onBack={() => router.replace('/home')}
+        // 입력하다가 넘어온 화면이라, 만들지 못했을 때는 입력 화면으로 돌아갑니다.
+        onBack={() => router.replace(state.status === 'error' ? '/introduction/input' : '/home')}
         onLater={() => router.replace('/home')}
         onRetry={retry}
         onPurchase={() => {}}

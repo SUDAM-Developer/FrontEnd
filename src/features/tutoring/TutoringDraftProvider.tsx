@@ -15,9 +15,12 @@ type Draft = {
   settlement: SettlementDraft | null;
   setSettlement: Dispatch<SetStateAction<SettlementDraft | null>>;
   reset: () => void;
+  /** 아직 넘기지 않은 화면 입력. 뒤로 갔다 와도 남도록 메모리에만 둡니다. */
+  formDrafts: Map<string, unknown>;
   operation: OperationPreferences | null;
   setOperation: Dispatch<SetStateAction<OperationPreferences | null>>;
 };
+export const TUTORING_STUDENT_DRAFT = 'tutoring-student';
 const Context = createContext<Draft | null>(null);
 export function TutoringDraftProvider({ children }: { children: ReactNode }) {
   const revision = useSyncExternalStore(subscribeSession, sessionRevision, sessionRevision);
@@ -29,8 +32,10 @@ function DraftSession({ children }: { children: ReactNode }) {
   const [student, setStudent] = useState<StudentDraft | null>(null);
   const [textbook, setTextbook] = useState<TextbookDraft | null>(null);
   const [settlement, setSettlement] = useState<SettlementDraft | null>(null);
+  const [formDrafts] = useState(() => new Map<string, unknown>());
   const loadCurriculum = (value: CurriculumHandoff) => {
     const fields = handoffFields(value);
+    formDrafts.delete(TUTORING_STUDENT_DRAFT);
     setOperation(null);
     setStudent(fields.student);
     setTextbook(fields.textbook);
@@ -38,6 +43,7 @@ function DraftSession({ children }: { children: ReactNode }) {
     setCurriculumHandoff(value);
   };
   const reset = () => {
+    formDrafts.delete(TUTORING_STUDENT_DRAFT);
     setCurriculumHandoff(null);
     setOperation(null);
     setStudent(null);
@@ -58,6 +64,7 @@ function DraftSession({ children }: { children: ReactNode }) {
         settlement,
         setSettlement,
         reset,
+        formDrafts,
       }}
     >
       {children}

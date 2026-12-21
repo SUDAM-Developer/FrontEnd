@@ -4,7 +4,9 @@ import { Tabs, useFocusEffect, useRouter } from 'expo-router';
 import { HomeScreen } from '@/features/home/HomeScreen';
 import { getSettings } from '@/apis/users';
 import { hidePreparation } from '@/apis/onboarding';
-import { useApiResource } from '@/hooks/useApiResource';
+import { apiMessage, useApiResource } from '@/hooks/useApiResource';
+import { handoffCurriculum } from '@/apis/consultCurriculum';
+import { useTutoringDraft } from '@/features/tutoring/TutoringDraftProvider';
 import { getTutoringInvited } from '@/apis/tutorings';
 import { firstLesson } from '@/features/home/firstLesson';
 import { ApiState } from '@/components/ApiState';
@@ -37,6 +39,8 @@ export default function Screen() {
   const refreshPreparation = preparation.retry;
   const summary = useApiResource(loadHomeSummary);
   const hide = useSubmission();
+  const handoff = useSubmission();
+  const draft = useTutoringDraft();
   const [installOpen, setInstallOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   // 홈으로 돌아올 때 서버의 준비 상태도 함께 갱신합니다. 일일 조회는 자체 focus effect로 갱신됩니다.
@@ -93,6 +97,27 @@ export default function Screen() {
     weekday: 'long',
     timeZone: 'Asia/Seoul',
   }).format(new Date(`${daily.date}T00:00:00+09:00`));
+  const openFromCurriculum = (curriculumId: number) => {
+    // 이미 불러온 커리큘럼이면 고치던 값을 그대로 둡니다.
+    if (draft.curriculumHandoff?.curriculumId === curriculumId) {
+      router.push('/tutoring/operation');
+      return;
+    }
+    void handoff.run(
+      async (signal) => {
+        try {
+          return await handoffCurriculum(curriculumId, signal);
+        } catch (e) {
+          if (!signal.aborted) setNotice(apiMessage(e));
+          throw e;
+        }
+      },
+      (value) => {
+        draft.loadCurriculum(value);
+        router.push('/tutoring/operation');
+      },
+    );
+  };
   return (
     <>
       <Tabs.Screen options={{ headerShown: false }} />
@@ -136,7 +161,9 @@ export default function Screen() {
         onRetryData={summary.retry}
         onPreparationStep={(step) => {
           const target = onboarding.card?.steps.find((s) => stepIds[s.stepNo - 1] === step)?.target;
-          if (target?.screen === 'INTRO_INPUT') router.push('/introduction/input');
+          // '과외 만들기'는 커리큘럼이 있으면 그 내용을 채운 과외 만들기(T-04)로 바로 갑니다.
+          if (step === 'tutoring' && target?.curriculumId) openFromCurriculum(target.curriculumId);
+          else if (target?.screen === 'INTRO_INPUT') router.push('/introduction/input');
           else if (target?.screen === 'INTRO_PREVIEW') router.push('/introduction/diagnosis');
           else if (target?.screen === 'INTRO_FULL') router.push('/introduction/full');
           else if (target?.screen === 'STUDENT_TAB') router.push('/students');
@@ -156,6 +183,11 @@ export default function Screen() {
             else setNotice('연결할 상담 학생 정보가 없어요. 준비 상태를 다시 불러와 주세요.');
           } else if (!target && step === 'tutoring') router.push('/tutoring/operation');
           else setNotice('이동할 준비 단계를 확인할 수 없어요. 다시 불러와 주세요.');
+        }}
+        onDirectTutoring={() => {
+          // 앞에서 불러온 커리큘럼 값이 '커리큘럼 없이' 만드는 과외에 섞이지 않게 비웁니다.
+          if (draft.curriculumHandoff) draft.reset();
+          router.push('/tutoring/operation');
         }}
         onStudents={() => router.push('/students')}
         onProfile={() => router.push('/settings')}

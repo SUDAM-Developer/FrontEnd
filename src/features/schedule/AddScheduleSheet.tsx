@@ -156,6 +156,16 @@ export function AddScheduleSheet({
       },
     );
   }
+  const memoInput = (
+    <TextInput
+      accessibilityLabel={category === '기타' ? '기타 일정 내용' : '일정 메모'}
+      value={memo}
+      onChangeText={setMemo}
+      editable={!submission.pending}
+      placeholder={category === '기타' ? '직접 입력해주세요' : '메모를 입력해 주세요'}
+      maxLength={40}
+    />
+  );
   return (
     <Modal transparent animationType="slide" visible onRequestClose={close}>
       <KeyboardAvoidingView
@@ -212,6 +222,8 @@ export function AddScheduleSheet({
                       />
                     ))}
                   </View>
+                  {/* 서버에 따로 담을 항목이 없어 '기타' 내용은 메모로 저장합니다. */}
+                  {category === '기타' && <View style={s.otherInput}>{memoInput}</View>}
                 </View>
                 <View>
                   <Label text="학생" />
@@ -289,17 +301,12 @@ export function AddScheduleSheet({
                     <CalendarIcon />
                   </Pressable>
                 </View>
-                <View>
-                  <Label text="메모" optional />
-                  <TextInput
-                    accessibilityLabel="일정 메모"
-                    value={memo}
-                    onChangeText={setMemo}
-                    editable={!submission.pending}
-                    placeholder="메모를 입력해 주세요"
-                    maxLength={40}
-                  />
-                </View>
+                {category !== '기타' && (
+                  <View>
+                    <Label text="메모" optional />
+                    {memoInput}
+                  </View>
+                )}
                 <View>
                   <View style={s.toggle}>
                     <Text style={s.label}>학부모님 링크에도 보이기</Text>
@@ -437,6 +444,7 @@ const s = StyleSheet.create({
   subtitle: { fontSize: 13, lineHeight: 20, color: '#848A91', marginTop: -12 },
   label: { fontSize: 13, lineHeight: 20, fontWeight: '600', color: '#383D48', marginBottom: 8 },
   chips: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  otherInput: { marginTop: 8 },
   select: {
     minHeight: 46,
     minWidth: 88,

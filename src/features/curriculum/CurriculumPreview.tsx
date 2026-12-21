@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/ActionButton';
@@ -7,6 +7,7 @@ import { semantic } from '@/styles/colors';
 import { gap, padding, radius } from '@/styles/measurement';
 import { typography } from '@/styles/typography';
 import { DraftScreen } from './DraftScreen';
+import { useTutoringDraft } from '@/features/tutoring/TutoringDraftProvider';
 import { StudentInfoScreen } from './StudentInfoScreen';
 import { curriculumDraftPreview } from './previewData';
 import type { StudentInfo, VoucherStatus } from './input';
@@ -41,12 +42,24 @@ export function StudentInfoPreview() {
   const { state, voucher } = useLocalSearchParams<{ state?: string; voucher?: string }>();
   const back = useBack('/home');
   const [submitted, setSubmitted] = useState(false);
+  const { formDrafts } = useTutoringDraft();
+  const draftKey = `preview-consult:${state ?? 'empty'}`;
+  const [initialInfo] = useState(
+    () =>
+      (formDrafts.get(draftKey) as StudentInfo | undefined) ??
+      (state === 'filled' ? filledInfo : undefined),
+  );
+  const keep = useCallback(
+    (info: StudentInfo) => formDrafts.set(draftKey, info),
+    [formDrafts, draftKey],
+  );
   if (!CAN_PREVIEW) return <Redirect href="/home" />;
   return (
     <>
       <StudentInfoScreen
         key={`${state}-${voucher}`}
-        initialInfo={state === 'filled' ? filledInfo : undefined}
+        initialInfo={initialInfo}
+        onChange={keep}
         voucherStatus={isVoucherStatus(voucher) ? voucher : 'required'}
         onBack={back}
         onSubmit={() => setSubmitted(true)}
