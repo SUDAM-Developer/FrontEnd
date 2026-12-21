@@ -1,5 +1,5 @@
+import { AiDraftTag } from '@/components/AiDraftTag';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
-import aiStarImage from '../../../assets/images/ai-star.svg';
 import checkboxCheckedImage from '../../../assets/images/checkbox-checked.svg';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentRef, ReactNode } from 'react';
@@ -291,12 +291,7 @@ export function ReportDetailScreen({
                   <View style={s.commentLabel}>
                     <Text style={s.sectionLabel}>선생님 코멘트</Text>
                     {(drafting || (source?.startsWith('AI_') && savedComment !== '')) && (
-                      <View style={s.aiTag}>
-                        <View style={s.aiTagIcon}>
-                          <Image source={aiStarImage} style={s.aiTagStar} aria-hidden />
-                        </View>
-                        <Text style={s.aiTagText}>AI 초안</Text>
-                      </View>
+                      <AiDraftTag />
                     )}
                   </View>
                   {!readOnly && (

@@ -110,23 +110,6 @@ export const s = StyleSheet.create({
     paddingHorizontal: padding[8],
   },
   sectionTitle: { ...typography.body[4].semiBold, color: semantic.text.default.neutral },
-  draft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: gap[2],
-    paddingHorizontal: padding[8],
-    paddingVertical: padding[4],
-    borderRadius: radius.large,
-    // 그라데이션을 지원하지 않는 환경에서는 시작 색으로 보입니다.
-    backgroundColor: '#7072FF',
-    experimental_backgroundImage: 'linear-gradient(to bottom, #7072FF, #8CA6FF)',
-  },
-  draftStar: { width: 10.36, height: 10.36, margin: 0.82 },
-  draftText: {
-    ...typography.caption[1].medium,
-    lineHeight: lineHeight[12],
-    color: semantic.text.default.inverse,
-  },
   previewNote: {
     ...typography.caption[1].medium,
     lineHeight: lineHeight[12],

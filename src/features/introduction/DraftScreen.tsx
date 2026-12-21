@@ -1,7 +1,7 @@
+import { AiDraftTag } from '@/components/AiDraftTag';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import { apiMessage } from '@/hooks/useApiResource';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
-import aiStarImage from '../../../assets/images/ai_star.svg';
 import inlineInfoImage from '../../../assets/images/inline_info.svg';
 import { useEffect, useRef, useState } from 'react';
 import { RegenerateConfirm } from './GenerationDialogs';
@@ -369,12 +369,7 @@ function DraftField({
       <View style={s.fieldHeader}>
         <View style={s.fieldTitle}>
           <Text style={s.fieldLabel}>{label}</Text>
-          {aiDraft && (
-            <View style={s.aiTag}>
-              <Image source={aiStarImage} style={s.aiStar} />
-              <Text style={s.aiTagText}>AI 초안</Text>
-            </View>
-          )}
+          {aiDraft && <AiDraftTag />}
         </View>
         <Pressable
           role="button"
@@ -496,20 +491,6 @@ const s = StyleSheet.create({
     paddingHorizontal: padding[8],
   },
   fieldLabel: { ...typography.body[4].semiBold, color: semantic.text.default.neutral },
-  aiTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: gap[2],
-    paddingHorizontal: padding[8],
-    paddingVertical: padding[4],
-    borderRadius: radius.large,
-    // 그라데이션을 지원하지 않는 환경에서는 시작 색으로 보입니다.
-    backgroundColor: '#7072FF',
-    experimental_backgroundImage: 'linear-gradient(to bottom, #7072FF, #8CA6FF)',
-  },
-  aiStar: { width: 10.36, height: 10.36, margin: 0.82 },
-  aiTagText: { ...typography.caption[1].medium, color: semantic.text.default.inverse },
   linkButton: {
     height: 24,
     alignItems: 'center',
