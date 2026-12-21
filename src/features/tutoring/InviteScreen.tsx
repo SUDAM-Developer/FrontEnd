@@ -171,7 +171,7 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
   // 저장한 뒤 초대 공유 창을 닫으면 다음으로 넘어갑니다.
   const shareClosed = savedId !== null && !sharing.dialog;
   useEffect(() => {
-    if (shareClosed && firstInvoiceId === null) router.replace('/students');
+    if (shareClosed && firstInvoiceId === null) router.replace('/home');
   }, [shareClosed, firstInvoiceId, router]);
 
   const canProceed =
@@ -252,7 +252,7 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
           autoOpen
           invoiceId={firstInvoiceId}
           tutoringId={savedId}
-          onDone={() => router.replace('/students')}
+          onDone={() => router.replace('/home')}
         />
       )}
       {subscriptionBody && (
