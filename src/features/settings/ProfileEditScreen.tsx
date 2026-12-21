@@ -151,7 +151,7 @@ export function ProfileEditScreen({
             </View>
             <View style={s.notice}>
               <Text style={s.noticeText}>
-                바꾼 이름은 이후에 보내는 카톡 카드부터 적용돼요. 이미 보낸 리포트는 그대로예요.
+                바꾼 이름은 이후에 보내는 카톡 카드부터 적용돼요. 이미 보낸 리포트는 그대로예요
               </Text>
             </View>
           </View>

@@ -62,7 +62,7 @@ export function DraftScreen({ draft, canCreate = true, onBack, onCreate }: Props
           <View style={s.notice}>
             <Text style={s.noticeText}>
               {
-                '비슷한 학생 사례를 바탕으로 만든 초안이에요. 고친 내용은 과외\n만들기에 그대로 들어가요.'
+                '비슷한 학생 사례를 바탕으로 만든 초안이에요. 고친 내용은 과외\n만들기에 그대로 들어가요'
               }
             </Text>
           </View>

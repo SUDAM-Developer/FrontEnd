@@ -191,7 +191,7 @@ export function SettingsScreen({
             />
             <SettingsRow label="회원 탈퇴" onPress={() => setWithdrawing(true)} />
           </SettingsSection>
-          <Text style={s.footnote}>탈퇴하면 학부모 · 학생 연락처는 바로 삭제돼요.</Text>
+          <Text style={s.footnote}>탈퇴하면 학부모 · 학생 연락처는 바로 삭제돼요</Text>
         </ScrollView>
         {toast && <Toast message={toast} onHide={onToastHide} />}
       </View>

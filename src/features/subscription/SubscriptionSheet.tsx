@@ -78,7 +78,7 @@ export function SubscriptionSheet({
             <View style={s.notice}>
               <Text style={s.noticeText}>
                 [입금했어요]를 누르면 입력한 과외 정보는 저장되고, 수담이 입금을 확인하면 이어서
-                만들 수 있어요.
+                만들 수 있어요
               </Text>
             </View>
           </ScrollView>

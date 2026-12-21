@@ -1,5 +1,6 @@
 import loadingDotsImage from '../../assets/images/loadingbtn.svg';
 import loadingDotsBlueImage from '../../assets/images/loadingbtn_blue.svg';
+import loadingDotsWhiteImage from '../../assets/images/loadingbtn_white.svg';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import type { PressableProps } from 'react-native';
 import { Image } from 'expo-image';
@@ -63,11 +64,11 @@ const variants = {
   danger: {
     background: primitive.red[250],
     pressedBackground: primitive.red[300],
-    loadingBackground: primitive.red[250],
+    loadingBackground: primitive.red[300],
     disabledBackground: semantic.action.disabled,
     text: semantic.text.default.inverse,
     disabledText: semantic.text.default.weak,
-    dots: loadingDotsImage,
+    dots: loadingDotsWhiteImage,
   },
   secondary: {
     background: semantic.surface.default,
