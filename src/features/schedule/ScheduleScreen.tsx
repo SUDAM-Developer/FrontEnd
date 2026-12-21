@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { reissueCalendarSubscription } from '@/apis/calendarSubscription';
 import { CalendarSubscriptionSheet } from './CalendarSubscriptionSheet';
 import { Toast } from '@/components/Toast';
 import type { TeacherEvent } from './eventModel';
@@ -105,7 +104,6 @@ export function ScheduleScreen({
     <SafeAreaView edges={['top']} style={s.safe}>
       {calendarOpen && (
         <CalendarSubscriptionSheet
-          reissueSubscription={reissueCalendarSubscription}
           onClose={() => setCalendarOpen(false)}
           onOpened={(provider) => {
             setCalendarOpen(false);

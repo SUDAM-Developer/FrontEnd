@@ -40,15 +40,6 @@ export async function getCalendarSubscription(signal?: AbortSignal) {
   );
 }
 
-export async function reissueCalendarSubscription(signal: AbortSignal) {
-  return parseCalendarSubscription(
-    await request<CalendarSubscription>('/api/v1/calendar-subscriptions/me/reissue', {
-      method: 'POST',
-      signal,
-    }),
-  );
-}
-
 export async function getParentCalendarSubscription(token: string, signal?: AbortSignal) {
   if (!token.trim()) throw new Error('학부모 링크를 확인해 주세요.');
   return parseCalendarSubscription(
