@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CalendarIcon } from '@/components/CalendarIcon';
 import { ActionButton } from '@/components/ActionButton';
 import { ScheduleListCard } from '@/components/ScheduleListCard';
+import { makeupResendAction } from './makeupAction';
 import type { DailySchedule, MonthlySchedule, ScheduleLesson } from '@/apis/schedules';
 import type { Resource } from '@/hooks/useApiResource';
 import { MonthCalendar } from './MonthCalendar';
@@ -65,6 +66,7 @@ export function ScheduleScreen({
   function card(lesson: ScheduleLesson, upcoming = false, index = 0) {
     const finished = lesson.hasRecord || lesson.status === 'COMPLETED';
     const editable = lesson.hasRecord && lesson.sessionId != null && lesson.status !== 'CANCELED';
+    const resend = makeupResendAction(lesson);
     const cycle = lesson.cycle;
     const details = [
       cycle.startsNewCycle
@@ -73,6 +75,11 @@ export function ScheduleScreen({
       lesson.timeChanged ? '시간 변경' : null,
       lesson.sessionType === 'MAKEUP' ? '보강' : null,
       lesson.status === 'CANCELED' ? '휴강' : null,
+      resend && !resend.shareOnly
+        ? lesson.makeup?.status === 'OTHER_DATE_REQUESTED'
+          ? '다른 날짜 요청'
+          : '보강 후보 만료'
+        : null,
     ]
       .filter(Boolean)
       .join(' · ');
@@ -86,15 +93,29 @@ export function ScheduleScreen({
         dateLabel={dateLabel(lesson.date, true)}
         markerColor={lesson.status === 'CANCELED' ? '#B5B9C0' : colorFor(lesson.tutoringId)}
         canceled={lesson.status === 'CANCELED'}
-        actionLabel={editable ? '기록 수정' : lesson.action === 'ADJUST' ? '조율하기' : '기록하기'}
+        actionLabel={
+          resend
+            ? resend.shareOnly
+              ? '보강 후보 카톡 보내기'
+              : '후보 다시 보내기'
+            : editable
+              ? '기록 수정'
+              : lesson.action === 'ADJUST'
+                ? '조율하기'
+                : '기록하기'
+        }
         finished={finished}
-        showAction={finished || lesson.action === 'RECORD' || lesson.action === 'ADJUST'}
+        showAction={
+          Boolean(resend) || finished || lesson.action === 'RECORD' || lesson.action === 'ADJUST'
+        }
         onAction={
-          editable || (!finished && lesson.action === 'RECORD')
-            ? () => onRecord(lesson)
-            : !finished && lesson.action === 'ADJUST'
-              ? () => onAdjust(lesson)
-              : undefined
+          resend
+            ? () => onAdjust(lesson)
+            : editable || (!finished && lesson.action === 'RECORD')
+              ? () => onRecord(lesson)
+              : !finished && lesson.action === 'ADJUST'
+                ? () => onAdjust(lesson)
+                : undefined
         }
       />
     );

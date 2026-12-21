@@ -1,12 +1,12 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { primitive } from '@/styles/colors';
 import { padding, gap } from '@/styles/measurement';
-import { lessonKey, readRecovery, saveRecovery } from './recovery';
+import { lessonKey, makeupResendKey, readRecovery, saveRecovery } from './recovery';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { useCallback, useRef, useState } from 'react';
 import { useApiResource } from '@/hooks/useApiResource';
 import { getTutorings } from '@/apis/tutorings';
-import { createMakeup } from '@/apis/lessons';
+import { createMakeup, resendMakeupCandidates } from '@/apis/lessons';
 import { MakeupSheet } from '@/features/makeup/MakeupSheet';
 import { ApiState } from '@/components/ApiState';
 import { ActionButton } from '@/components/ActionButton';
@@ -21,26 +21,38 @@ type Props = {
   studentName: string;
   date: string;
   time: string;
+  resendRequestId?: number;
+  shareOnly?: boolean;
   parentAllowed?: boolean;
   onClose: () => void;
 };
 export function LiveMakeup(props: Props) {
   const insets = useSafeAreaInsets();
+  const resendId = props.resendRequestId;
   const { state, retry } = useApiResource(
     useCallback(
       async (signal: AbortSignal) =>
-        props.parentAllowed === undefined ? getTutorings(signal) : { items: [] },
-      [props.parentAllowed],
+        resendId === undefined && props.parentAllowed === undefined
+          ? getTutorings(signal)
+          : { items: [] },
+      [props.parentAllowed, resendId],
     ),
   );
-  const recoveryKey = `makeup:${lessonKey(props.tutoringId, props.reference)}`;
+  const recoveryKey =
+    resendId === undefined ? `makeup:${lessonKey(props.tutoringId, props.reference)}` : '';
   const mutation = useLessonMutation(recoveryKey);
   const saved = useRef(false);
-  const [requestId, setRequestId] = useState<number | null>(
-    () => readRecovery<number>(recoveryKey) ?? null,
+  const [requestId, setRequestId] = useState<number | null>(() =>
+    recoveryKey ? (readRecovery<number>(recoveryKey) ?? null) : null,
   );
   const sharing = useKakaoShare();
-  if (!requestId && props.parentAllowed === undefined && state.status !== 'ready')
+  const shareRequestId = requestId ?? (props.shareOnly ? resendId : undefined);
+  if (
+    !requestId &&
+    resendId === undefined &&
+    props.parentAllowed === undefined &&
+    state.status !== 'ready'
+  )
     return (
       <View style={{ padding: padding[24] }}>
         <ApiState
@@ -51,9 +63,11 @@ export function LiveMakeup(props: Props) {
       </View>
     );
   const parentAllowed =
-    props.parentAllowed ??
-    (state.status === 'ready' &&
-      state.data.items.find((v) => v.tutoringId === props.tutoringId)?.parentStatus === 'ACCEPTED');
+    resendId !== undefined ||
+    (props.parentAllowed ??
+      (state.status === 'ready' &&
+        state.data.items.find((v) => v.tutoringId === props.tutoringId)?.parentStatus ===
+          'ACCEPTED'));
   if (!requestId && !parentAllowed)
     return (
       <View style={{ padding: padding[24], gap: gap[16] }}>
@@ -61,7 +75,7 @@ export function LiveMakeup(props: Props) {
         <ActionButton label="닫기" onPress={props.onClose} />
       </View>
     );
-  if (requestId)
+  if (shareRequestId)
     return (
       <View
         style={{
@@ -77,7 +91,11 @@ export function LiveMakeup(props: Props) {
           label="학부모님께 카톡 보내기"
           onPress={() => {
             void sharing
-              .share({ kind: 'MAKEUP', sourceId: requestId, tutoringId: props.tutoringId })
+              .share({ kind: 'MAKEUP', sourceId: shareRequestId, tutoringId: props.tutoringId })
+              .then(() => {
+                if (resendId !== undefined)
+                  saveRecovery(makeupResendKey(props.tutoringId, resendId), false);
+              })
               .catch(() => {});
           }}
         />
@@ -110,12 +128,15 @@ export function LiveMakeup(props: Props) {
           const error = candidateError(candidates);
           if (error) throw new Error(error);
           await mutation.run(async () => {
-            const result = await createMakeup(
-              props.tutoringId,
-              props.reference,
-              candidates.map((v) => ({ date: v.date, startTime: v.time })),
-              signal,
-            );
+            const slots = candidates.map(({ date, time }) => ({ date, startTime: time }));
+            if (resendId !== undefined) {
+              await resendMakeupCandidates(props.tutoringId, resendId, slots, signal);
+              saveRecovery(makeupResendKey(props.tutoringId, resendId), true);
+              saved.current = true;
+              setRequestId(resendId);
+              return;
+            }
+            const result = await createMakeup(props.tutoringId, props.reference, slots, signal);
             if (!positiveId(result.makeupRequestId) || !positiveId(result.canceledSessionId))
               throw new Error('보강 등록 결과를 확인해 주세요.');
             saved.current = true;

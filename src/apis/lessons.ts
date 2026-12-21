@@ -41,11 +41,12 @@ export const cancelLesson = (
     body: { ...ref, cancelReason },
     signal,
   });
+type MakeupCandidate = { date: string; startTime: string };
 export type MakeupSaved = { makeupRequestId: number; canceledSessionId: number };
 export const createMakeup = (
   id: number,
   ref: LessonRef,
-  candidates: { date: string; startTime: string }[],
+  candidates: MakeupCandidate[],
   signal: AbortSignal,
 ) =>
   request<MakeupSaved>(`${path(id)}/makeup-requests`, {
@@ -53,6 +54,19 @@ export const createMakeup = (
     body: { ...ref, candidates },
     signal,
   });
+
+export async function resendMakeupCandidates(
+  tutoringId: number,
+  makeupRequestId: number,
+  candidates: MakeupCandidate[],
+  signal: AbortSignal,
+) {
+  await request<null>(`${path(tutoringId)}/makeup-requests/${makeupRequestId}/candidates`, {
+    method: 'PUT',
+    body: { candidates },
+    signal,
+  });
+}
 
 export async function updateLessonRecord(id: number, body: UpdateRecordBody, signal: AbortSignal) {
   if (!positiveId(id)) throw new Error('수정할 회차를 다시 선택해 주세요.');
