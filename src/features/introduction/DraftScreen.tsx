@@ -252,7 +252,7 @@ export function DraftScreen({
                   >
                     <Text style={[s.segmentText, selected && s.segmentTextSelected]}>
                       {sectionDefinitions
-                        ? `${item.mode === 'short' ? '짧게 · 핵심' : '보통 · 전체'} ${definitions.filter((s) => item.mode === 'normal' || s.short).length}칸`
+                        ? `${item.mode === 'short' ? '짧게 -' : '보통 -'} ${definitions.filter((s) => item.mode === 'normal' || s.short).length}칸`
                         : item.label}
                     </Text>
                   </Pressable>
