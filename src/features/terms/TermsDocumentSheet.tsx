@@ -5,7 +5,7 @@ import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
 import { sheetStyles } from '@/features/home/notificationSheetStyles';
 import { semantic } from '@/styles/colors';
 import { padding } from '@/styles/measurement';
-import { typography } from '@/styles/typography';
+import { lineHeight, typography } from '@/styles/typography';
 import { TERMS_EFFECTIVE_DATE } from './documents';
 
 type Props = {
@@ -88,8 +88,16 @@ const s = StyleSheet.create({
   date: { ...typography.caption[1].medium, color: semantic.text.default.weak },
   line: { flexDirection: 'row', gap: 6 },
   lineText: { flexShrink: 1 },
-  gap: { height: 10 },
-  bullet: { ...typography.body[4].medium, color: semantic.text.default.weak },
-  description: { ...typography.body[4].medium, color: semantic.text.default.weak },
+  gap: { height: lineHeight[13] },
+  bullet: {
+    ...typography.body[4].medium,
+    lineHeight: lineHeight[13],
+    color: semantic.text.default.weak,
+  },
+  description: {
+    ...typography.body[4].medium,
+    lineHeight: lineHeight[13],
+    color: semantic.text.default.weak,
+  },
   heading: { ...typography.body[4].semiBold, color: semantic.text.default.neutral },
 });
