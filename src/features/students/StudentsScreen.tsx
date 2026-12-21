@@ -17,7 +17,6 @@ type Props = {
   state: StudentsState;
   onRetry?: () => void;
   grouping?: StudentGrouping;
-  onInvite?: (id: string) => void;
   onOpenStudent?: (id: string) => void;
   onContinueDraft?: (id: string) => void;
 };
@@ -56,13 +55,11 @@ function draftSections(drafts: StudentDraft[], grouping: StudentGrouping) {
 function StudentList({
   data,
   grouping,
-  onInvite,
   onOpenStudent,
   onContinueDraft,
 }: {
   data: StudentsData;
   grouping: StudentGrouping;
-  onInvite?: (id: string) => void;
   onOpenStudent?: (id: string) => void;
   onContinueDraft?: (id: string) => void;
 }) {
@@ -98,7 +95,6 @@ function StudentList({
               <StudentCard
                 key={student.id}
                 student={student}
-                onInvite={onInvite ? () => onInvite(student.id) : undefined}
                 onOpen={onOpenStudent ? () => onOpenStudent(student.id) : undefined}
               />
             ))}
@@ -113,7 +109,6 @@ function StudentList({
 export function StudentsScreen({
   state,
   onRetry,
-  onInvite,
   onOpenStudent,
   onContinueDraft,
   grouping = 'origin',
@@ -186,7 +181,6 @@ export function StudentsScreen({
               <StudentList
                 data={state.data}
                 grouping={grouping}
-                onInvite={onInvite}
                 onOpenStudent={onOpenStudent}
                 onContinueDraft={onContinueDraft}
               />

@@ -31,7 +31,6 @@ export const s = StyleSheet.create({
     backgroundColor: c.surface.subtle,
     borderRadius: radius.medium,
   },
-  cardActions: { marginTop: gap[12], gap: gap[8] },
   draftCard: { gap: gap[16] },
   cardHeader: {
     flexDirection: 'row',

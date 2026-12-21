@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { ActionButton } from '@/components/ActionButton';
 import { s, tagTones } from './styles';
 import type { DraftStatus, Student, StudentDraft } from './types';
@@ -54,17 +54,15 @@ export function DraftCard({ draft, onContinue }: { draft: StudentDraft; onContin
 }
 
 /** 수업 중인 학생 카드 */
-export function StudentCard({
-  student,
-  onInvite,
-  onOpen,
-}: {
-  student: Student;
-  onInvite?: () => void;
-  onOpen?: () => void;
-}) {
+export function StudentCard({ student, onOpen }: { student: Student; onOpen?: () => void }) {
   return (
-    <View style={s.card}>
+    // 카드를 누르면 학생 상세로 갑니다.
+    <Pressable
+      role={onOpen ? 'button' : undefined}
+      disabled={!onOpen}
+      onPress={onOpen}
+      style={s.card}
+    >
       <View style={s.cardHeader}>
         <View style={s.cardInfo}>
           <StudentName name={student.name} description={student.description} />
@@ -87,28 +85,6 @@ export function StudentCard({
           <StatusTag label="동의 대기" tone="warning" />
         )}
       </View>
-      {(onOpen || onInvite) && (
-        <View style={s.cardActions}>
-          {onOpen && (
-            <ActionButton
-              label="학생 상세 보기"
-              size="M"
-              fullWidth
-              variant="secondary"
-              onPress={onOpen}
-            />
-          )}
-          {onInvite && (
-            <ActionButton
-              label={student.parentAccepted ? '초대 다시 보내기' : '학부모 초대 보내기'}
-              size="M"
-              fullWidth
-              variant="secondary"
-              onPress={onInvite}
-            />
-          )}
-        </View>
-      )}
-    </View>
+    </Pressable>
   );
 }
