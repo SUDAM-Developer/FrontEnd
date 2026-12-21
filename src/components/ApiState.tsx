@@ -1,6 +1,7 @@
 import { router, usePathname } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from './ActionButton';
+import { DelayedSpinner } from './Loading';
 type Props = { message?: string; onRetry?: () => void; onBack?: () => void };
 
 export function ApiState({ message, onRetry, onBack }: Props) {
@@ -9,7 +10,7 @@ export function ApiState({ message, onRetry, onBack }: Props) {
   const back = onBack ?? (message && router.canGoBack() ? () => router.back() : undefined);
   return (
     <View style={s.container}>
-      <Text role={message ? 'alert' : 'status'}>{message ?? '불러오는 중이에요'}</Text>
+      {message ? <Text role="alert">{message}</Text> : <DelayedSpinner />}
       {onRetry && <ActionButton label="다시 시도" onPress={onRetry} />}
       {back && <ActionButton label="뒤로 가기" variant="secondary" onPress={back} />}
       {/* 로그인이 만료되면 AuthenticationRedirector가 로그인 화면으로 보냅니다. */}

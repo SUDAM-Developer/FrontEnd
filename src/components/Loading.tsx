@@ -12,16 +12,11 @@ const SPINNER_SIZE = 80;
 const SPINNER_IMAGE_SIZE = (SPINNER_SIZE * 104) / 80;
 const ROTATION_MS = 1000;
 
-export type LoadingProps = {
-  visible: boolean;
-};
-
-/** 화면 가운데에 로딩 상자를 띄우고, 로딩 중에는 뒤쪽 화면을 누를 수 없게 막습니다. */
-export function Loading({ visible }: LoadingProps) {
+/** 도는 로딩 그림입니다. 화면 안 로딩에도 함께 씁니다. */
+export function Spinner() {
   const [rotation] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
-    if (!visible) return;
     rotation.setValue(0);
     const loop = Animated.loop(
       Animated.timing(rotation, {
@@ -33,10 +28,37 @@ export function Loading({ visible }: LoadingProps) {
     );
     loop.start();
     return () => loop.stop();
-  }, [visible, rotation]);
+  }, [rotation]);
 
   const rotate = rotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 
+  return (
+    <View role="progressbar" aria-busy accessibilityLabel="로딩 중" style={s.box}>
+      <Animated.View style={{ transform: [{ rotate }] }}>
+        <Image source={loadingImage} style={s.spinner} loading="eager" />
+      </Animated.View>
+    </View>
+  );
+}
+
+/** 금방 끝나는 조회에는 아무것도 보이지 않아, 로딩 표시가 번쩍이지 않게 합니다. */
+const SPINNER_DELAY_MS = 300;
+
+export function DelayedSpinner() {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(true), SPINNER_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return <View style={s.center}>{shown ? <Spinner /> : null}</View>;
+}
+
+export type LoadingProps = {
+  visible: boolean;
+};
+
+/** 화면 가운데에 로딩 상자를 띄우고, 로딩 중에는 뒤쪽 화면을 누를 수 없게 막습니다. */
+export function Loading({ visible }: LoadingProps) {
   return (
     <>
       {/*
@@ -48,11 +70,7 @@ export function Loading({ visible }: LoadingProps) {
       )}
       <Modal visible={visible} transparent animationType="none" onRequestClose={() => {}}>
         <View style={s.overlay}>
-          <View role="progressbar" aria-busy accessibilityLabel="로딩 중" style={s.box}>
-            <Animated.View style={{ transform: [{ rotate }] }}>
-              <Image source={loadingImage} style={s.spinner} loading="eager" />
-            </Animated.View>
-          </View>
+          <Spinner />
         </View>
       </Modal>
     </>
@@ -60,6 +78,7 @@ export function Loading({ visible }: LoadingProps) {
 }
 
 const s = StyleSheet.create({
+  center: { alignItems: 'center' },
   overlay: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   box: {
     width: BOX_WIDTH,
