@@ -270,16 +270,16 @@ export function IntroductionInputScreen({
           {complete ? null : (
             <Text style={s.helpText}>필수항목을 모두 채우면 진단받을 수 있어요.</Text>
           )}
-          {errorMessage && (
+          {errorMessage ? (
             <Text role="alert" style={s.helpText}>
               {errorMessage}
             </Text>
-          )}
-          {savedMessage && (
+          ) : null}
+          {savedMessage ? (
             <Text role="status" style={s.helpText}>
               {savedMessage}
             </Text>
-          )}
+          ) : null}
           <ActionButton
             label="무료 진단 받기"
             loading={submitting}

@@ -191,7 +191,7 @@ export function IntroductionDiagnosisScreen({
                     <Text role="heading" style={s.sectionTitle}>
                       {section.title}
                     </Text>
-                    {section.previewText && section.isAiDraft !== false && (
+                    {!!section.previewText && section.isAiDraft !== false && (
                       <View style={s.draft}>
                         <Image source={aiStarImage} style={s.draftStar} accessible={false} />
                         <Text style={s.draftText}>AI 초안</Text>
