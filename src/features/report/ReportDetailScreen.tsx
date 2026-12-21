@@ -1,7 +1,7 @@
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import aiStarImage from '../../../assets/images/ai-star.svg';
 import checkboxCheckedImage from '../../../assets/images/checkbox-checked.svg';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentRef, ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import type { TextInput as RNTextInput } from 'react-native';
@@ -9,6 +9,8 @@ import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
 import { TextInput } from '@/components/TextInput';
+import { reportComment } from './apiData';
+import { useSubmission } from '@/features/session-record/useSubmission';
 import { apiMessage } from '@/hooks/useApiResource';
 import { FeeEditSheet } from './FeeEditSheet';
 import { ReportStatusTag } from './ReportCard';
@@ -29,6 +31,7 @@ export type ReportDetailScreenProps = {
   onSend: (comment: string, participantId?: number) => Promise<void> | void;
   /** AI 초안을 만드는 동안 코멘트를 다시 조회합니다. */
   onLoadComment: (signal: AbortSignal) => Promise<ReportDetail['comment']>;
+  onRegenerateComment?: (signal: AbortSignal) => Promise<ApiReportCommentResponse>;
   onSaveComment?: (comment: string) => Promise<ApiReportCommentResponse>;
   onSaveFee?: (edit: FeeEdit, signal: AbortSignal) => Promise<void>;
   parents?: ApiParentResponse[];
@@ -39,6 +42,7 @@ export function ReportDetailScreen({
   onSend,
   onLoadComment,
   onSaveComment,
+  onRegenerateComment,
   onSaveFee,
   parents = [],
 }: ReportDetailScreenProps) {
@@ -46,16 +50,20 @@ export function ReportDetailScreen({
   const status = report.status;
   const readOnly = status === 'sent';
   const [comment, setComment] = useState(report.comment.draft);
-  // 저장하면 서버가 출처를 항상 TEACHER로 바꾸므로, AI 초안 표시는 조회했을 때의 출처를 따릅니다.
   const [source, setSource] = useState(report.comment.source);
   // 선생님이 코멘트를 한 번이라도 고쳤는지. 고친 뒤에는 "직접 수정" 대신 "다시 수정"을 보여 줍니다.
   const [edited, setEdited] = useState(
     report.comment.draft !== '' && report.comment.source !== 'AI_DRAFT',
   );
-  const [checked, setChecked] = useState(report.comment.reviewed ?? false);
+  const [checked, setChecked] = useState(
+    Boolean(report.comment.reviewed && (readOnly || !report.comment.recordChanged)),
+  );
   const [savedComment, setSavedComment] = useState(report.comment.draft);
   const [softened, setSoftened] = useState(report.comment.softened);
   const [drafting, setDrafting] = useState(report.comment.drafting);
+  const [generation, setGeneration] = useState(report.comment);
+  const [confirmingDraft, setConfirmingDraft] = useState(false);
+  const regeneration = useSubmission();
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -80,6 +88,16 @@ export function ReportDetailScreen({
     const timer = setTimeout(() => setToast(null), TOAST_MS);
     return () => clearTimeout(timer);
   }, [toast]);
+  const applyComment = useCallback((next: ReportDetail['comment'], reviewed: boolean) => {
+    setComment(next.draft);
+    setSavedComment(next.draft);
+    setSource(next.source);
+    setSoftened(next.softened);
+    setChecked(reviewed);
+    setDrafting(next.drafting);
+    setGeneration(next);
+    setEdited(next.draft !== '' && next.source !== 'AI_DRAFT');
+  }, []);
   useEffect(() => {
     if (!drafting) return;
     const controller = new AbortController();
@@ -90,24 +108,23 @@ export function ReportDetailScreen({
       const next = await onLoadComment(controller.signal).catch(() => null);
       if (controller.signal.aborted) return;
       if (next && !next.drafting) {
-        setComment(next.draft);
-        setSavedComment(next.draft);
-        setSource(next.source);
-        setSoftened(next.softened);
-        setChecked(next.reviewed ?? false);
+        applyComment(next, Boolean(next.reviewed && !next.recordChanged));
+      } else if (tries >= DRAFT_POLL_LIMIT) {
         setDrafting(false);
-      } else if (tries >= DRAFT_POLL_LIMIT) setDrafting(false);
-      else timer = setTimeout(poll, DRAFT_POLL_MS);
+        setChecked(false);
+        setNotice('초안 상태를 확인하지 못했어요. 코멘트를 확인한 뒤 다시 저장해 주세요.');
+      } else timer = setTimeout(poll, DRAFT_POLL_MS);
     }
     return () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [drafting, onLoadComment]);
+  }, [applyComment, drafting, onLoadComment]);
+  const busy = pending || regeneration.pending;
   const validComment = comment.trim().length > 0 && comment.length <= 1000;
   const fee = report.fee;
   async function confirmComment() {
-    if (locked.current || !validComment) return;
+    if (locked.current || busy || drafting || confirmingDraft || readOnly || !validComment) return;
     locked.current = true;
     setPending(true);
     setNotice(null);
@@ -115,9 +132,7 @@ export function ReportDetailScreen({
       if (!onSaveComment) throw new Error('코멘트 저장을 연결하지 못했어요.');
       const result = await onSaveComment(comment);
       if (!mounted.current) return;
-      setComment(result.comment);
-      setSavedComment(result.comment);
-      setChecked(result.reviewed);
+      applyComment(reportComment(result), result.reviewed);
       setNotice(result.reviewed ? '코멘트를 확인했어요' : null);
     } catch (error) {
       if (mounted.current) setNotice(apiMessage(error));
@@ -126,8 +141,39 @@ export function ReportDetailScreen({
       if (mounted.current) setPending(false);
     }
   }
+  function regenerate() {
+    if (!onRegenerateComment || readOnly || busy || drafting || locked.current) return;
+    setNotice(null);
+    void regeneration.run(
+      async (signal) => {
+        try {
+          return await onRegenerateComment(signal);
+        } catch (error) {
+          if (!signal.aborted) {
+            setChecked(false);
+            setNotice(apiMessage(error));
+          }
+          throw error;
+        }
+      },
+      (result) => {
+        applyComment(reportComment(result), false);
+        setNotice(result.aiStatus === 'DONE' ? '새 초안을 확인해 주세요.' : null);
+      },
+    );
+    setConfirmingDraft(false);
+  }
   async function send() {
-    if (locked.current || !checked || comment !== savedComment || !validComment) return;
+    if (
+      locked.current ||
+      busy ||
+      drafting ||
+      confirmingDraft ||
+      !checked ||
+      comment !== savedComment ||
+      !validComment
+    )
+      return;
     locked.current = true;
     setPending(true);
     setNotice(null);
@@ -151,7 +197,7 @@ export function ReportDetailScreen({
               role="button"
               accessibilityLabel="뒤로 가기"
               onPress={onBack}
-              disabled={pending}
+              disabled={busy}
               hitSlop={8}
             >
               <Image source={arrowBackImage} style={s.icon} />
@@ -260,7 +306,7 @@ export function ReportDetailScreen({
                         editingOnPress.current = editing;
                       }}
                       onPress={
-                        pending || drafting
+                        busy || drafting || confirmingDraft
                           ? undefined
                           : () => {
                               const input = commentInput.current;
@@ -294,7 +340,7 @@ export function ReportDetailScreen({
                         setChecked(false);
                         setNotice(null);
                       }}
-                      editable={!readOnly && !pending}
+                      editable={!readOnly && !busy && !confirmingDraft}
                       multiline
                       scrollEnabled={false}
                       textAlignVertical="top"
@@ -307,9 +353,12 @@ export function ReportDetailScreen({
                     <Pressable
                       role="checkbox"
                       accessibilityLabel="코멘트를 확인했어요"
-                      accessibilityState={{ checked, disabled: pending || !validComment }}
+                      accessibilityState={{
+                        checked,
+                        disabled: busy || drafting || confirmingDraft || !validComment,
+                      }}
                       aria-checked={checked}
-                      disabled={pending || !validComment}
+                      disabled={busy || drafting || confirmingDraft || !validComment}
                       onPress={() => {
                         if (checked) {
                           setChecked(false);
@@ -331,6 +380,52 @@ export function ReportDetailScreen({
                   )}
                 </View>
               </View>
+              {generation.recordChanged && !readOnly && (
+                <Text role="status" style={s.helpText}>
+                  수업 기록이 바뀌었어요. 코멘트를 확인하거나 초안을 다시 만들어 주세요.
+                </Text>
+              )}
+              {generation.memoCount !== undefined && (
+                <Text style={s.helpText}>관찰 메모 {generation.memoCount}건</Text>
+              )}
+              {!drafting && generation.generationStatus === 'SKIPPED' && (
+                <Text role="status" style={s.helpText}>
+                  초안을 만들 수업 기록이 부족해요. 코멘트를 직접 입력할 수 있어요.
+                </Text>
+              )}
+              {!drafting && generation.generationStatus === 'FAILED' && (
+                <Text role="status" style={s.helpText}>
+                  초안을 만들지 못했어요. 다시 만들거나 직접 입력해 주세요.
+                </Text>
+              )}
+              {!readOnly &&
+                onRegenerateComment &&
+                (confirmingDraft ? (
+                  <>
+                    <Text style={s.helpText}>
+                      다시 만들면 현재 코멘트가 바뀌고 확인이 해제돼요.
+                    </Text>
+                    <ActionButton
+                      label="새 초안 만들기"
+                      onPress={regenerate}
+                      disabled={busy || drafting}
+                    />
+                    <ActionButton
+                      label="취소"
+                      variant="text"
+                      onPress={() => setConfirmingDraft(false)}
+                    />
+                  </>
+                ) : (
+                  <ActionButton
+                    label="초안 다시 만들기"
+                    variant="secondary"
+                    fullWidth
+                    loading={regeneration.pending}
+                    disabled={busy || drafting}
+                    onPress={() => setConfirmingDraft(true)}
+                  />
+                ))}
               {softened.length > 0 && (
                 <>
                   <View style={s.divider} />
@@ -344,7 +439,7 @@ export function ReportDetailScreen({
                 {!readOnly && (
                   <LinkButton
                     label="수정"
-                    onPress={!pending && onSaveFee ? () => setFeeSheetOpen(true) : undefined}
+                    onPress={!busy && onSaveFee ? () => setFeeSheetOpen(true) : undefined}
                   />
                 )}
               </View>
@@ -390,7 +485,7 @@ export function ReportDetailScreen({
                       role="radio"
                       accessibilityState={{ selected: recipient === parent.participantId }}
                       onPress={() => setRecipient(parent.participantId)}
-                      disabled={pending}
+                      disabled={busy}
                     >
                       <Text
                         style={{
@@ -416,7 +511,14 @@ export function ReportDetailScreen({
               <ActionButton
                 label="카톡으로 보내기"
                 loading={pending}
-                disabled={!checked || !validComment || (parents.length > 1 && !recipient)}
+                disabled={
+                  busy ||
+                  drafting ||
+                  confirmingDraft ||
+                  !checked ||
+                  !validComment ||
+                  (parents.length > 1 && !recipient)
+                }
                 onPress={() => void send()}
               />
             </View>
