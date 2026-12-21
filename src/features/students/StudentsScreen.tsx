@@ -198,7 +198,8 @@ export function StudentsScreen({
         <StartTutoringSheet
           onClose={() => setStartOpen(false)}
           onCreate={() => {
-            draft.reset();
+            // 입력하던 값은 남기고, 커리큘럼에서 넘겨받은 값만 비웁니다.
+            if (draft.curriculumHandoff) draft.reset();
             router.push('/tutoring/operation');
           }}
         />
