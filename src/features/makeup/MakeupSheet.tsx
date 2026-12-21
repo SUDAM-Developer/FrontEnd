@@ -1,5 +1,7 @@
+import arrowDownImage from '../../../assets/images/arrow_down.svg';
 import { useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
@@ -41,11 +43,16 @@ export function MakeupSheet({
   const [notice, setNotice] = useState<string | null>(null);
   const [registered, setRegistered] = useState(Boolean(lesson.alreadyCancelled));
   const nextId = useRef(4);
+  // 마지막으로 추가하거나 고른 후보를 파란 테두리로 표시합니다.
+  const [focusedId, setFocusedId] = useState<string | null>(() => candidates[0]?.id ?? null);
   const submit = useSubmission();
   const insets = useSafeAreaInsets();
   const sheet = useBottomSheet();
   const { height: windowHeight } = useWindowDimensions();
-  const limitedHeight = step !== 'action' || picker !== null || notice !== null;
+  // 후보 입력 단계는 후보 3개가 한 번에 보여야 해서 높이를 제한하지 않습니다.
+  const limitedHeight = step === 'reschedule' || picker !== null || notice !== null;
+  const mainView = picker === null && notice === null;
+  const bottomSpace = Math.max(insets.bottom + 24, 52);
   const error = candidateError(candidates);
   const mayShare = !error && lesson.parentConsented && !blockedMessage;
   function update(id: string, patch: Partial<MakeupCandidate>) {
@@ -113,7 +120,7 @@ export function MakeupSheet({
       style={[
         s.sheet,
         limitedHeight && { maxHeight: Math.min(466, windowHeight * 0.92) },
-        { paddingBottom: Math.max(insets.bottom + 24, 52) },
+        { paddingBottom: mainView ? 0 : bottomSpace },
       ]}
     >
       <View style={s.handle} />
@@ -162,8 +169,8 @@ export function MakeupSheet({
                 보강 후보 날짜 고르기
               </Text>
               <Text style={s.description}>
-                {lesson.dateLabel} {lesson.studentName} 수업을 휴강해요. 가능한 날짜를 1~3개 고르면
-                학부모님이 그중 하나를 고르고, 안 맞으면 다른 날짜를 요청해요.
+                {lesson.dateLabel} {lesson.studentName} 학생의 수업을 휴강해요. 가능한 날짜를 1~3개
+                고르면 학부모님이 그중 하나를 고르고, 안 맞으면 다른 날짜를 요청해요.
               </Text>
             </View>
           )}
@@ -178,17 +185,21 @@ export function MakeupSheet({
                 <Text role="heading" style={s.heading}>
                   {lesson.dateLabel} {lesson.studentName} 수업
                 </Text>
-                <Text style={s.description}>휴강하면 보강 날짜를 학부모님께 물어볼 수 있어요.</Text>
-                <View style={s.actionSpacing} />
+                <Text style={[s.description, s.lastDescription]}>
+                  휴강하면 보강 날짜를 학부모님께 물어볼 수 있어요.
+                </Text>
               </>
             ) : step === 'candidates' ? (
               <>
                 {candidates.map((candidate, index) => (
-                  <View key={candidate.id} style={s.candidate}>
-                    <View style={s.candidateHeading}>
+                  <View
+                    key={candidate.id}
+                    style={[s.candidate, index === candidates.length - 1 && s.lastCandidate]}
+                  >
+                    <View style={[s.candidateHeading, index === 0 && s.firstHeading]}>
                       <Text style={s.label}>
                         보강 후보 {index + 1}
-                        {index === 0 ? '*' : ''}
+                        {index === 0 && <Text style={s.required}>*</Text>}
                       </Text>
                       {index > 0 && (
                         <Pressable
@@ -216,9 +227,10 @@ export function MakeupSheet({
                           disabled={submit.pending}
                           onPress={() => {
                             Keyboard.dismiss();
+                            setFocusedId(candidate.id);
                             setPicker({ kind: 'date', id: candidate.id });
                           }}
-                          style={s.dateButton}
+                          style={[s.dateButton, focusedId === candidate.id && s.focusedDate]}
                         >
                           <Text style={[s.timeText, !candidate.date && s.placeholder]}>
                             {candidate.date || '날짜 선택'}
@@ -231,12 +243,13 @@ export function MakeupSheet({
                         disabled={submit.pending}
                         onPress={() => {
                           Keyboard.dismiss();
+                          setFocusedId(candidate.id);
                           setPicker({ kind: 'time', id: candidate.id });
                         }}
-                        style={s.time}
+                        style={[s.time, focusedId === candidate.id && s.focused]}
                       >
-                        <Text style={s.timeText}>{timeLabel(candidate.time)}</Text>
-                        <Text style={s.caret}>⌃</Text>
+                        <Text style={s.timeValue}>{timeLabel(candidate.time)}</Text>
+                        <UpDownIcon />
                       </Pressable>
                     </View>
                   </View>
@@ -246,9 +259,11 @@ export function MakeupSheet({
                     role="button"
                     accessibilityLabel="보강 후보 추가"
                     disabled={submit.pending}
+                    hitSlop={10}
                     onPress={() => {
                       submit.clearError();
                       const id = `candidate-${nextId.current++}`;
+                      setFocusedId(id);
                       setCandidates((current) =>
                         current.length < 3 ? [...current, { id, date: '', time: '' }] : current,
                       );
@@ -284,8 +299,8 @@ export function MakeupSheet({
                   onPress={() => setPicker({ kind: 'reschedule-time' })}
                   style={s.time}
                 >
-                  <Text style={s.timeText}>{timeLabel(newTime)}</Text>
-                  <Text style={s.caret}>⌃</Text>
+                  <Text style={s.timeValue}>{timeLabel(newTime)}</Text>
+                  <UpDownIcon />
                 </Pressable>
               </>
             )}
@@ -297,7 +312,7 @@ export function MakeupSheet({
                 '처리하지 못했어요. 입력값은 유지했으니 다시 시도해 주세요.'}
             </Text>
           )}
-          <View style={s.actions}>
+          <View style={[s.cta, { paddingBottom: bottomSpace }]}>
             {step === 'action' ? (
               <>
                 <ActionButton
@@ -362,5 +377,14 @@ export function MakeupSheet({
         </>
       )}
     </BottomSheet>
+  );
+}
+
+function UpDownIcon() {
+  return (
+    <View style={s.upDown}>
+      <Image source={arrowDownImage} style={[s.upDownArrow, s.upArrow]} />
+      <Image source={arrowDownImage} style={[s.upDownArrow, s.downArrow]} />
+    </View>
   );
 }
