@@ -6,6 +6,7 @@ import { ActionButton } from '@/components/ActionButton';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
 import { apiMessage } from '@/hooks/useApiResource';
 import { formatWonInput, nextWonDigits } from '@/utils/won';
+import { FullPaymentConfirmDialog } from './FullPaymentConfirmDialog';
 import { sheet as s } from './styles';
 import { partialPaymentDelta, paymentReminderText, remainingAmount, won } from './types';
 import type { IncomeInvoice } from './types';
@@ -17,6 +18,7 @@ type Props = {
 };
 export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
   const [step, setStep] = useState<'confirm' | 'partial' | 'share'>('confirm');
+  const [confirmFull, setConfirmFull] = useState(false);
   const [amount, setAmount] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -194,11 +196,7 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
               <ActionButton
                 label="전액 입금 완료됐어요"
                 loading={pending}
-                onPress={() =>
-                  void run(async () => {
-                    await onConfirm();
-                  })
-                }
+                onPress={() => setConfirmFull(true)}
               />
               <ActionButton
                 label="일부만 들어왔어요"
@@ -247,6 +245,19 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
           )}
         </View>
       </KeyboardAvoidingView>
+      {confirmFull && (
+        <FullPaymentConfirmDialog
+          studentName={invoice.studentName}
+          amount={invoice.billedAmount}
+          onCancel={() => setConfirmFull(false)}
+          onConfirm={() => {
+            setConfirmFull(false);
+            void run(async () => {
+              await onConfirm();
+            });
+          }}
+        />
+      )}
     </BottomSheet>
   );
 }
