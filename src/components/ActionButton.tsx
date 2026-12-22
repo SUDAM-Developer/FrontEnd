@@ -156,7 +156,7 @@ const s = StyleSheet.create({
 const sizes = StyleSheet.create({
   L: { width: '100%', height: 56, paddingVertical: padding[16] },
   M: { width: 96, height: 42, padding: padding[12] },
-  S: { width: 72, height: 34, paddingVertical: padding[8], paddingHorizontal: padding[12] },
+  S: { width: 72, height: 34, paddingVertical: padding[8], paddingHorizontal: padding[8] },
 });
 
 const labels = StyleSheet.create({
