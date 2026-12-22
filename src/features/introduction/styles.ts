@@ -133,16 +133,13 @@ export const s = StyleSheet.create({
   lockedBox: {
     height: 124,
     overflow: 'hidden',
-    padding: padding[16],
     backgroundColor: semantic.surface.subtle,
     borderWidth: lineWeight.regular,
     borderColor: semantic.border.default,
     borderRadius: radius.small,
   },
-  lockedText: { ...typography.body[5].medium, color: semantic.text.default.weak },
-  blurWeb: { filter: 'blur(4px)' },
-  // iOS는 filter 흐림을 지원하지 않아 연하게 보여 줍니다.
-  blurNative: { opacity: 0.35 },
+  // CSS 흐림은 플랫폼·브라우저마다 빈 칸이 되어, 미리 흐리게 만든 채움 글 이미지를 씁니다.
+  lockedImage: { width: '100%', height: '100%' },
   lockedFade: {
     position: 'absolute',
     top: 23,

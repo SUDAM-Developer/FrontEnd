@@ -3,13 +3,14 @@ import { UnlockIcon } from '@/components/UnlockIcon';
 import { Fragment, useRef } from 'react';
 import type { ComponentRef } from 'react';
 import { Image } from 'expo-image';
-import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
 import { AppGraphic } from '@/components/AppGraphic';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import inlineInfoImage from '../../../assets/images/inline_info.svg';
 import lockImage from '../../../assets/images/lock_20.svg';
+import lockedBlurImage from '../../../assets/images/locked-intro-blur.png';
 import type { DiagnosisResource, DiagnosisSectionId, IntroductionPaymentStatus } from './types';
 import { DiagnosisLoading } from './DiagnosisLoading';
 import { s } from './styles';
@@ -266,12 +267,7 @@ function LockedPreview() {
         importantForAccessibility="no-hide-descendants"
         style={s.lockedBox}
       >
-        <Text
-          numberOfLines={5}
-          style={[s.lockedText, Platform.OS === 'web' ? s.blurWeb : s.blurNative]}
-        >
-          {LOCKED_FILLER}
-        </Text>
+        <Image source={lockedBlurImage} style={s.lockedImage} contentFit="cover" />
       </View>
       <View style={s.lockedFade} />
       <View style={s.lockedCover}>
@@ -280,6 +276,3 @@ function LockedPreview() {
     </View>
   );
 }
-
-const LOCKED_FILLER =
-  '결제하면 이 칸에 들어갈 소개 글을 확인할 수 있어요. 수업을 어떻게 시작하고 이어 가는지, 어떤 점을 꼼꼼히 챙기는지 차근차근 적어 드려요. 학생과 학부모님이 읽기 편한 문장으로 정리해 드리며, 입력하신 내용은 자연스럽게 다듬어 담아요. 필요한 부분은 직접 고칠 수도 있어요.';
