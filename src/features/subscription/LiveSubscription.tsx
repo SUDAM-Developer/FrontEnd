@@ -71,7 +71,6 @@ export function LiveSubscription({
             : '입금했어요'
       }
       onClose={onClose}
-      onReload={retry}
       onViewPayment={
         offer.pendingRequestId
           ? () => {
