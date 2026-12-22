@@ -279,14 +279,8 @@ export function DraftScreen({
               />
             ))}
             <Text style={s.footnote}>
-              {onSaveSection ? (
-                '수정한 내용을 저장한 뒤 복사해 사용해 주세요.'
-              ) : (
-                <>
-                  학부모님 문의가 오면 상담에서 들은 내용을 &apos;학생 정보 넣기&apos;에 적어
-                  주세요. 커리큘럼 초안으로 이어져요.
-                </>
-              )}
+              학부모님 문의가 오면 상담에서 들은 내용을 &apos;학생 정보 넣기&apos;에 적어 주세요.
+              커리큘럼 초안으로 이어져요.
             </Text>
           </View>
         </ScrollView>

@@ -235,7 +235,7 @@ export function diagnosisView(v: IntroResponse, price: number): IntroductionDiag
     inputCount: v.sections.filter((s) => s.fillStatus === 'FILLED').length,
     estimatedCharacters: v.totalLength,
     price,
-    benefit: '입금 확인과 승인 후 소개서 전문을 이용할 수 있어요.',
+    benefit: '커리큘럼 이용권도 함께 · 학생 문의가 오면 1개월 안에 사용, 연장 1회',
     sections: v.sections.map((s) => ({
       id: diagnosisIds[s.sectionKey],
       title: s.title,
