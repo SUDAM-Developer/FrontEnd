@@ -17,7 +17,7 @@ export type ParentTutoring = PublicTutoring & {
   } | null;
   info: {
     schedules: { dayOfWeek: number; startTime: string; endTime: string }[];
-    textbooks: { name: string }[];
+    textbooks: { name: string; start?: string }[];
     settlementSessionCount: number;
     paymentTiming: 'PREPAID' | 'POSTPAID';
   };
@@ -76,6 +76,13 @@ function date(v: unknown) {
     throw new Error('수업 날짜를 확인할 수 없어요.');
   return d;
 }
+const progressUnits = new Map([
+  ['UNIT', '단원'],
+  ['SECTION', '절'],
+  ['CHAPTER', '장'],
+  ['PAGE', '쪽'],
+  ['ROUND', '회'],
+]);
 function nullableText(v: unknown) {
   if (v == null) return null;
   if (typeof v !== 'string') throw new Error('안내 문구를 확인할 수 없어요.');
@@ -144,7 +151,16 @@ export function parseParentTutoring(value: unknown): ParentTutoring {
         if (day > 7) throw new Error('수업 요일을 확인할 수 없어요.');
         return { dayOfWeek: day, startTime: time(s.startTime), endTime: time(s.endTime) };
       }),
-      textbooks: list(i.textbooks).map((value) => ({ name: text(object(value).name) })),
+      textbooks: list(i.textbooks).map((value) => {
+        const book = object(value);
+        const name = text(book.name);
+        if (book.startPosition == null) return { name };
+        const unit =
+          book.progressUnit === 'CUSTOM'
+            ? nullableText(book.customUnitLabel)
+            : progressUnits.get(String(book.progressUnit));
+        return { name, start: `${integer(book.startPosition)}${unit ?? ''}` };
+      }),
       settlementSessionCount: integer(i.settlementSessionCount, 1),
       paymentTiming: timing(i.paymentTiming),
     },

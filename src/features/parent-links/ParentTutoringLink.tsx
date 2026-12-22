@@ -11,6 +11,7 @@ import { useApiResource } from '@/hooks/useApiResource';
 import { HomeworkConsentCard } from './HomeworkConsentCard';
 import { ParentLinkState } from './ParentLinkState';
 import { publicStyles as s } from './PublicSections';
+import { ParentLessonPlan } from './ParentLessonPlan';
 const days = ['월', '화', '수', '목', '금', '토', '일'];
 export function ParentTutoringLink() {
   const params = useLocalSearchParams<{ token?: string }>();
@@ -38,7 +39,7 @@ export function ParentTutoringLink() {
     <SafeAreaView style={s.safe}>
       <ScrollView contentContainerStyle={s.content}>
         <Text role="heading" style={s.title}>
-          수업 계획서 · 과외 안내
+          {d.plan ? '수업 계획서' : '과외 안내'}
         </Text>
         <View style={s.card}>
           <Text style={s.heading}>{d.header.studentName} 학생</Text>
@@ -47,33 +48,7 @@ export function ParentTutoringLink() {
           </Text>
         </View>
         {d.tutoringStatus === 'ENDED' && <Text style={s.note}>종료된 과외의 안내입니다.</Text>}
-        {d.plan && (
-          <View style={s.card}>
-            <Text role="heading" style={s.heading}>
-              수업 계획서
-            </Text>
-            <Text style={s.text}>{d.plan.goalLine}</Text>
-            <Text style={s.text}>
-              {d.plan.periodLabel} · {d.plan.frequencyLabel} · 총 {d.plan.totalLessons}회
-            </Text>
-            {d.plan.textbooks.main && <Text style={s.text}>주교재 · {d.plan.textbooks.main}</Text>}
-            {d.plan.textbooks.sub && <Text style={s.text}>부교재 · {d.plan.textbooks.sub}</Text>}
-            {d.plan.stages.map((stage) => (
-              <View key={stage.sortOrder}>
-                <Text style={s.heading}>
-                  {stage.periodLabel} · {stage.name}
-                </Text>
-                <Text style={s.text}>{stage.content}</Text>
-              </View>
-            ))}
-            {d.plan.teacherIntro && <Text style={s.text}>{d.plan.teacherIntro}</Text>}
-            {d.plan.editedAt && (
-              <Text style={s.note}>
-                선생님이 계획을 수정했어요 · {d.plan.editedAt.replace('T', ' ').slice(0, 16)}
-              </Text>
-            )}
-          </View>
-        )}
+        {d.plan && <ParentLessonPlan plan={d.plan} books={d.info.textbooks} />}
         <Text role="heading" style={s.heading}>
           수업 일정
         </Text>
