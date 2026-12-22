@@ -66,14 +66,15 @@ type RequestOptions = {
 async function send<T>(path: string, options: RequestOptions): Promise<T> {
   const { method = 'GET', body, signal, auth = true } = options;
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
   if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
   const response = await fetch(`${API_URL}${path}`, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: multipart ? body : JSON.stringify(body),
     signal,
     // 리프레시 토큰 쿠키를 주고받습니다.
     credentials: options.credentials ?? 'include',

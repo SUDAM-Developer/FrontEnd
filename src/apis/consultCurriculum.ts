@@ -127,3 +127,20 @@ export async function handoffCurriculum(id: number, signal: AbortSignal) {
     throw new Error('과외로 이어갈 정보를 확인할 수 없어요.');
   return v;
 }
+
+export async function extractConsultMemo(image: File, signal: AbortSignal) {
+  if (!['image/png', 'image/jpeg'].includes(image.type) || image.size === 0)
+    throw new Error('PNG 또는 JPEG 이미지를 선택해 주세요.');
+  if (image.size > 5 * 1024 * 1024) throw new Error('5MB 이하의 이미지를 선택해 주세요.');
+
+  const body = new FormData();
+  body.append('image', image);
+  const result = await request<{ text: string }>('/api/v1/consult-students/memo-extractions', {
+    method: 'POST',
+    body,
+    signal,
+  });
+  if (typeof result?.text !== 'string' || !result.text.trim())
+    throw new Error('캡처에서 상담 내용을 찾지 못했어요.');
+  return result.text.trim();
+}

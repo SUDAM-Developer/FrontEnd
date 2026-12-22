@@ -1,3 +1,6 @@
+import { extractConsultMemo } from '@/apis/consultCurriculum';
+import { apiMessage } from '@/hooks/useApiResource';
+import { useSubmission } from '@/features/session-record/useSubmission';
 import { consultBody } from './apiModel';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import { useCallback, useEffect, useState } from 'react';
@@ -47,8 +50,6 @@ type Props = {
   onChange?: (info: StudentInfo) => void;
   voucherStatus: VoucherStatus;
   onBack: () => void;
-  /** 상담 카톡 캡처로 채우기를 눌렀을 때 */
-  onFillFromCapture?: () => void;
   /** 필수 항목을 모두 채웠을 때만 불립니다. 입력 글자의 앞뒤 공백은 지워서 넘깁니다. */
   onSubmit: (info: StudentInfo) => void;
 };
@@ -62,7 +63,6 @@ export function StudentInfoScreen({
   onChange,
   voucherStatus,
   onBack,
-  onFillFromCapture,
   onSubmit,
 }: Props) {
   const [info, setInfo] = useState(initialInfo);
@@ -72,6 +72,9 @@ export function StudentInfoScreen({
   }, [info, first, onChange]);
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
+  const capture = useSubmission();
+  const [captureError, setCaptureError] = useState('');
+  const canImport = apiMode && Platform.OS === 'web';
   let valid = isStudentInfoComplete(info);
   if (apiMode) {
     try {
@@ -80,7 +83,7 @@ export function StudentInfoScreen({
       valid = false;
     }
   }
-  const canSubmit = valid && !submitting;
+  const canSubmit = valid && !submitting && !capture.pending;
   // 입금 확인 중 안내는 버튼을 눌렀을 때 토스트로만 보여 줍니다.
   const helpText =
     isStudentInfoComplete(info) && voucherStatus !== 'pending'
@@ -97,6 +100,36 @@ export function StudentInfoScreen({
     onChangeText: (text: string) =>
       setInfo((current) => ({ ...current, other: { ...current.other, [key]: text } })),
   });
+
+  function selectCapture() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/png,image/jpeg';
+    const previousMemo = info.memo.trim();
+    input.onchange = () => {
+      const image = input.files?.[0];
+      if (!image) return;
+      setCaptureError('');
+      void capture.run(
+        async (signal) => {
+          try {
+            const extracted = await extractConsultMemo(image, signal);
+            const memo = [previousMemo, extracted].filter(Boolean).join('\n\n');
+            if (memo.length > 2000)
+              throw new Error(
+                '기존 메모와 추출한 내용을 합치면 2,000자를 넘어요. 기존 메모를 줄인 뒤 다시 시도해 주세요.',
+              );
+            return memo;
+          } catch (error) {
+            if (!signal.aborted) setCaptureError(apiMessage(error));
+            throw error;
+          }
+        },
+        (memo) => update({ memo }),
+      );
+    };
+    input.click();
+  }
 
   function submit() {
     if (!canSubmit) return;
@@ -249,24 +282,31 @@ export function StudentInfoScreen({
             <View style={s.memo}>
               <View style={s.memoHeader}>
                 <Text style={s.memoTitle}>상담 메모</Text>
-                <Pressable
-                  role="button"
-                  accessibilityLabel="상담 카톡 캡처로 채우기"
-                  onPress={onFillFromCapture}
-                  style={s.memoLink}
-                >
-                  <Text style={s.memoLinkText}>상담 카톡 캡처로 채우기</Text>
-                </Pressable>
+                {canImport && (
+                  <Pressable
+                    role="button"
+                    accessibilityLabel="상담 카톡 캡처로 채우기"
+                    disabled={capture.pending || submitting}
+                    onPress={selectCapture}
+                    style={s.memoLink}
+                  >
+                    <Text style={s.memoLinkText}>
+                      {capture.pending ? '상담 메모 추출 중…' : '상담 카톡 캡처로 채우기'}
+                    </Text>
+                  </Pressable>
+                )}
               </View>
               <TextInput
                 accessibilityLabel="상담 메모"
                 multiline
                 inset
+                editable={!capture.pending && !submitting}
                 value={info.memo}
                 onChangeText={(memo) => update({ memo })}
                 placeholder="학부모님이 말씀하신 고민, 목표, 학원 경험 등"
                 helperText="커리큘럼에 반영돼요"
               />
+              {!!captureError && <Text role="alert">{captureError}</Text>}
             </View>
           </View>
         </ScrollView>
