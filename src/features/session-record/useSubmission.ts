@@ -33,5 +33,7 @@ export function useSubmission() {
     },
     [],
   );
-  return { pending, error, clearError: () => setError(false), run };
+  /** 기다리는 요청을 멈춥니다. 성공·실패 처리는 하지 않습니다. */
+  const cancel = useCallback(() => controller.current?.abort(), []);
+  return { pending, error, clearError: () => setError(false), run, cancel };
 }

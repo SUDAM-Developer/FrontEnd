@@ -4,7 +4,7 @@ import { apiMessage } from '@/hooks/useApiResource';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import inlineInfoImage from '../../../assets/images/inline_info.svg';
 import { useEffect, useRef, useState } from 'react';
-import { RegenerateConfirm } from './GenerationDialogs';
+import { GeneratingOverlay, RegenerateConfirm } from './GenerationDialogs';
 import {
   Pressable,
   ScrollView,
@@ -119,6 +119,11 @@ export function DraftScreen({
     } finally {
       if (!request.signal.aborted) setRegenerating(false);
     }
+  }
+
+  function cancelRegenerate() {
+    controller.current?.abort();
+    setRegenerating(false);
   }
 
   function toggleField(key: DraftSectionKey) {
@@ -329,6 +334,7 @@ export function DraftScreen({
           </View>
         </View>
       </View>
+      <GeneratingOverlay visible={regenerating} onCancel={cancelRegenerate} />
       <RegenerateConfirm
         visible={asking}
         onCancel={() => setAsking(false)}

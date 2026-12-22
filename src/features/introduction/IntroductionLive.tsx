@@ -122,7 +122,13 @@ export function IntroductionInputLive() {
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
         onSubmit={create}
       />
-      <GeneratingOverlay visible={generating} />
+      <GeneratingOverlay
+        visible={generating}
+        onCancel={() => {
+          submit.cancel();
+          setGenerating(false);
+        }}
+      />
     </>
   );
 }
@@ -194,7 +200,7 @@ export function IntroductionDiagnosisLive() {
           onInput={() => router.push('/introduction/input')}
           onHome={() => router.replace('/home')}
         />
-        <GeneratingOverlay visible={submit.pending} />
+        <GeneratingOverlay visible={submit.pending} onCancel={submit.cancel} />
       </>
     );
   return (
@@ -223,7 +229,7 @@ export function IntroductionDiagnosisLive() {
             : retry()
         }
       />
-      <GeneratingOverlay visible={submit.pending} />
+      <GeneratingOverlay visible={submit.pending} onCancel={submit.cancel} />
     </>
   );
 }
