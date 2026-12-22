@@ -10,7 +10,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
 import { TextInput } from '@/components/TextInput';
 import { reportComment } from './apiData';
-import { useSubmission } from '@/features/session-record/useSubmission';
 import { apiMessage } from '@/hooks/useApiResource';
 import { FeeEditSheet } from './FeeEditSheet';
 import { ReportStatusTag } from './ReportCard';
@@ -31,7 +30,6 @@ export type ReportDetailScreenProps = {
   onSend: (comment: string, participantId?: number) => Promise<void> | void;
   /** AI 초안을 만드는 동안 코멘트를 다시 조회합니다. */
   onLoadComment: (signal: AbortSignal) => Promise<ReportDetail['comment']>;
-  onRegenerateComment?: (signal: AbortSignal) => Promise<ApiReportCommentResponse>;
   onSaveComment?: (comment: string) => Promise<ApiReportCommentResponse>;
   onSaveFee?: (edit: FeeEdit, signal: AbortSignal) => Promise<void>;
   parents?: ApiParentResponse[];
@@ -42,7 +40,6 @@ export function ReportDetailScreen({
   onSend,
   onLoadComment,
   onSaveComment,
-  onRegenerateComment,
   onSaveFee,
   parents = [],
 }: ReportDetailScreenProps) {
@@ -62,8 +59,6 @@ export function ReportDetailScreen({
   const [softened, setSoftened] = useState(report.comment.softened);
   const [drafting, setDrafting] = useState(report.comment.drafting);
   const [generation, setGeneration] = useState(report.comment);
-  const [confirmingDraft, setConfirmingDraft] = useState(false);
-  const regeneration = useSubmission();
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -120,11 +115,11 @@ export function ReportDetailScreen({
       clearTimeout(timer);
     };
   }, [applyComment, drafting, onLoadComment]);
-  const busy = pending || regeneration.pending;
+  const busy = pending;
   const validComment = comment.trim().length > 0 && comment.length <= 1000;
   const fee = report.fee;
   async function confirmComment() {
-    if (locked.current || busy || drafting || confirmingDraft || readOnly || !validComment) return;
+    if (locked.current || busy || drafting || readOnly || !validComment) return;
     locked.current = true;
     setPending(true);
     setNotice(null);
@@ -141,38 +136,8 @@ export function ReportDetailScreen({
       if (mounted.current) setPending(false);
     }
   }
-  function regenerate() {
-    if (!onRegenerateComment || readOnly || busy || drafting || locked.current) return;
-    setNotice(null);
-    void regeneration.run(
-      async (signal) => {
-        try {
-          return await onRegenerateComment(signal);
-        } catch (error) {
-          if (!signal.aborted) {
-            setChecked(false);
-            setNotice(apiMessage(error));
-          }
-          throw error;
-        }
-      },
-      (result) => {
-        applyComment(reportComment(result), false);
-        setNotice(result.aiStatus === 'DONE' ? '새 초안을 확인해 주세요.' : null);
-      },
-    );
-    setConfirmingDraft(false);
-  }
   async function send() {
-    if (
-      locked.current ||
-      busy ||
-      drafting ||
-      confirmingDraft ||
-      !checked ||
-      comment !== savedComment ||
-      !validComment
-    )
+    if (locked.current || busy || drafting || !checked || comment !== savedComment || !validComment)
       return;
     locked.current = true;
     setPending(true);
@@ -301,7 +266,7 @@ export function ReportDetailScreen({
                         editingOnPress.current = editing;
                       }}
                       onPress={
-                        busy || drafting || confirmingDraft
+                        busy || drafting
                           ? undefined
                           : () => {
                               const input = commentInput.current;
@@ -335,7 +300,7 @@ export function ReportDetailScreen({
                         setChecked(false);
                         setNotice(null);
                       }}
-                      editable={!readOnly && !busy && !confirmingDraft}
+                      editable={!readOnly && !busy}
                       multiline
                       scrollEnabled={false}
                       textAlignVertical="top"
@@ -350,10 +315,10 @@ export function ReportDetailScreen({
                       accessibilityLabel="코멘트를 확인했어요"
                       accessibilityState={{
                         checked,
-                        disabled: busy || drafting || confirmingDraft || !validComment,
+                        disabled: busy || drafting || !validComment,
                       }}
                       aria-checked={checked}
-                      disabled={busy || drafting || confirmingDraft || !validComment}
+                      disabled={busy || drafting || !validComment}
                       onPress={() => {
                         if (checked) {
                           setChecked(false);
@@ -377,7 +342,7 @@ export function ReportDetailScreen({
               </View>
               {generation.recordChanged && !readOnly && (
                 <Text role="status" style={s.helpText}>
-                  수업 기록이 바뀌었어요. 코멘트를 확인하거나 초안을 다시 만들어 주세요.
+                  수업 기록이 바뀌었어요. 코멘트를 확인해 주세요.
                 </Text>
               )}
               {generation.memoCount !== undefined && (
@@ -390,37 +355,9 @@ export function ReportDetailScreen({
               )}
               {!drafting && generation.generationStatus === 'FAILED' && (
                 <Text role="status" style={s.helpText}>
-                  초안을 만들지 못했어요. 다시 만들거나 직접 입력해 주세요.
+                  초안을 만들지 못했어요. 코멘트를 직접 입력해 주세요.
                 </Text>
               )}
-              {!readOnly &&
-                onRegenerateComment &&
-                (confirmingDraft ? (
-                  <>
-                    <Text style={s.helpText}>
-                      다시 만들면 현재 코멘트가 바뀌고 확인이 해제돼요.
-                    </Text>
-                    <ActionButton
-                      label="새 초안 만들기"
-                      onPress={regenerate}
-                      disabled={busy || drafting}
-                    />
-                    <ActionButton
-                      label="취소"
-                      variant="text"
-                      onPress={() => setConfirmingDraft(false)}
-                    />
-                  </>
-                ) : (
-                  <ActionButton
-                    label="초안 다시 만들기"
-                    variant="secondary"
-                    fullWidth
-                    loading={regeneration.pending}
-                    disabled={busy || drafting}
-                    onPress={() => setConfirmingDraft(true)}
-                  />
-                ))}
               {softened.length > 0 && (
                 <>
                   <View style={s.divider} />
@@ -509,7 +446,6 @@ export function ReportDetailScreen({
                 disabled={
                   busy ||
                   drafting ||
-                  confirmingDraft ||
                   !checked ||
                   !validComment ||
                   (parents.length > 1 && !recipient)
