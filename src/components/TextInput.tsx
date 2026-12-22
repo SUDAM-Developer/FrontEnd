@@ -17,6 +17,8 @@ export type TextInputProps = Omit<RNTextInputProps, 'style' | 'placeholderTextCo
   trailing?: ReactNode;
   /** 글자와 보조 문구의 좌우 여백을 최신 시안(16·8)에 맞춥니다. */
   inset?: boolean;
+  /** 입력 글자를 14px로 씁니다. (T-10 수업 기록 시안) */
+  large?: boolean;
 };
 
 type InputNode = ComponentRef<typeof RNTextInput> | null;
@@ -37,6 +39,7 @@ export function TextInput({
   errorMessage,
   trailing,
   inset = false,
+  large = false,
   value,
   onFocus,
   onBlur,
@@ -86,6 +89,7 @@ export function TextInput({
           }}
           style={[
             s.input,
+            large && s.inputLarge,
             !webAutoHeight &&
               props.multiline &&
               contentHeight !== undefined && { height: contentHeight },
@@ -130,6 +134,7 @@ const s = StyleSheet.create({
     outlineWidth: 0,
     outlineColor: 'transparent',
   },
+  inputLarge: { fontSize: fontSize[14] },
   inputError: { color: semantic.text.feedback.warning },
   message: {
     fontSize: fontSize[12],

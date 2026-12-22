@@ -148,7 +148,7 @@ export function SessionPreview({
           onCoordinate={() => setMakeupOpen(true)}
           onShare={setNotice}
           onReport={() => setNotice('report')}
-          initialFilled={variant !== 'blank' && !empty}
+          initialFilled={variant !== 'blank'}
           initialDirect={variant === 'direct'}
           initialSheet={screen === 'sheet'}
           initialCompletion={
