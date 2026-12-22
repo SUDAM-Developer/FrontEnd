@@ -82,7 +82,6 @@ export function SettingsPreview() {
   return (
     <SettingsScreen
       data={{ ...data, ...profile, pushEnabled }}
-      onReissueCalendar={async () => setToast('미리보기 · 구독 주소는 바뀌지 않았어요')}
       pendingPayments={{ status: 'ready', data: pendingSamples[state] ?? pendingSamples.off }}
       onBack={() => {
         if (router.canGoBack()) router.back();
@@ -92,6 +91,7 @@ export function SettingsPreview() {
       onOpenIntroduction={() => router.push('/dev/introduction-draft')}
       onExtendCurriculum={async () => setToast('11월 10일까지 연장했어요 · 연장은 한 번만 돼요')}
       onLogout={async () => {}}
+      onReissueCalendar={async () => setToast('미리보기 · 구독 주소는 바뀌지 않았어요')}
       onDelete={async () => {
         await new Promise((resolve) => setTimeout(resolve, 650));
         if (withdraw === 'error') throw new Error('Preview withdrawal failure');
