@@ -13,6 +13,7 @@ import { ApiState } from '@/components/ApiState';
 import { ActionButton } from '@/components/ActionButton';
 import { enableTeacherPush } from '@/features/home/teacherPush';
 import { InstallSheet } from '@/features/home/InstallSheet';
+import { MakeupReselect } from '@/features/home/MakeupReselect';
 import { loadHomeSummary } from '@/features/home/apiData';
 import { usePreparation } from '@/features/home/PreparationProvider';
 import { preparationView, stepIds } from '@/features/home/preparationModel';
@@ -44,6 +45,12 @@ export default function Screen() {
   const draft = useTutoringDraft();
   const [installOpen, setInstallOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [makeup, setMakeup] = useState<{ tutoringId: number; requestId: number } | null>(null);
+  const openMakeupStudent = useCallback(() => {
+    if (!makeup) return;
+    setMakeup(null);
+    router.push({ pathname: '/student/[id]', params: { id: String(makeup.tutoringId) } });
+  }, [makeup, router]);
   // 홈으로 돌아올 때 서버의 준비 상태도 함께 갱신합니다. 일일 조회는 자체 focus effect로 갱신됩니다.
   useFocusEffect(
     useCallback(() => {
@@ -216,12 +223,22 @@ export default function Screen() {
           else if (task.id === 'reports') router.push('/reports');
           else if (task.id === 'records') router.push('/schedule');
           else if (task.id === 'makeup') {
-            if (task.tutoringId)
-              router.push({ pathname: '/student/[id]', params: { id: String(task.tutoringId) } });
+            if (task.tutoringId && task.makeupRequestId)
+              setMakeup({ tutoringId: task.tutoringId, requestId: task.makeupRequestId });
             else router.push('/schedule');
           } else router.push('/settings/sent-records?status=unsent');
         }}
       />
+      {makeup && (
+        <MakeupReselect
+          {...makeup}
+          onFallback={openMakeupStudent}
+          onClose={() => {
+            setMakeup(null);
+            summary.retry();
+          }}
+        />
+      )}
       {installOpen && (
         <InstallSheet
           onClose={() => setInstallOpen(false)}

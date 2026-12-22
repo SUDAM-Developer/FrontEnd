@@ -54,7 +54,7 @@ export const s = StyleSheet.create({
   label: { ...t.body[5].semiBold, color: c.text.default.neutral, marginLeft: padding[8] },
   required: { color: c.text.brand.assistive },
   remove: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  removeText: { fontSize: 24, color: c.icon.primary, fontWeight: '300' },
+  removeIcon: { width: 24, height: 24 },
   row: {
     flexDirection: 'row',
     gap: 6,

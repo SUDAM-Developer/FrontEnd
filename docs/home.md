@@ -21,7 +21,7 @@
 - 발송 확인 전 카톡: GET `/api/v1/shares?tab=NOT_SENT&page=0&size=1`의 totalCount. 첫 페이지 길이를 합계로 쓰지 않습니다. 공유 자체를 아직 생성하지 않은 메시지 수가 아닙니다.
 - 발송 대기 정산 리포트: 실제 deliveries의 GENERATED·FAILED 수
 - 미입금: invoices.unpaidCount
-- 보강 답변 확인: GET `/api/v1/home/todos`의 makeupReplyCount. 누르면 oldestMakeupReply.tutoringId의 학생 상세로, 대상이 없으면 일정으로 이동합니다.
+- 보강 답변 확인: GET `/api/v1/home/todos`의 makeupReplyCount. 누르면 oldestMakeupReply의 학생 상세를 조회해, 같은 요청이 OTHER_DATE_REQUESTED면 홈에서 후보를 다시 고르는 시트를 열고(저장 후 카톡 공유), 아니면 학생 상세로 갑니다. 대상이 없으면 일정으로 이동합니다.
 
 항목을 조회하지 못하면 `-`로 표시합니다. 하나라도 미확인 값이 있으면 전체 합계도 `-`입니다. 수업·리포트·입금 바로가기는 실제 화면으로 연결하며, 발송 확인 전 건수는 의미와 실제 카카오 전송 확인 방법을 안내합니다.
 
