@@ -31,12 +31,21 @@ const valueColors = {
   brand: semantic.text.brand.assistive,
 };
 
+// 시안의 상태 태그 네 가지(열림 · 승인 대기 · 진단 결과 · 없음)입니다.
+const tagColors = {
+  success: { background: semantic.surface.success, text: semantic.text.feedback.success },
+  warning: { background: semantic.surface.warning, text: semantic.text.feedback.warning },
+  neutral: { background: semantic.surface.disabled, text: semantic.text.default.weak },
+};
+
+export type TagTone = keyof typeof tagColors;
+
 type SettingsRowProps = {
   label: string;
   value?: string;
   valueTone?: keyof typeof valueColors;
-  /** 값을 초록색 상태 태그로 표시합니다. */
-  tag?: boolean;
+  /** 값을 상태 태그로 표시합니다. */
+  tag?: TagTone;
   /** 로그아웃처럼 화살표 없이 누르는 줄은 false */
   arrow?: boolean;
   onPress?: () => void;
@@ -46,18 +55,18 @@ export function SettingsRow({
   label,
   value,
   valueTone = 'weak',
-  tag = false,
+  tag,
   arrow = true,
   onPress,
 }: SettingsRowProps) {
   const content = (
     <>
       <Text style={s.label}>{label}</Text>
-      {value !== undefined && (
+      {(value !== undefined || (onPress && arrow)) && (
         <View style={s.trailing}>
-          {tag ? (
-            <View style={s.tag}>
-              <Text style={s.tagText}>{value}</Text>
+          {value === undefined ? null : tag ? (
+            <View style={[s.tag, { backgroundColor: tagColors[tag].background }]}>
+              <Text style={[s.tagText, { color: tagColors[tag].text }]}>{value}</Text>
             </View>
           ) : (
             <Text style={[s.value, { color: valueColors[valueTone] }]}>{value}</Text>
@@ -116,7 +125,6 @@ const s = StyleSheet.create({
     alignItems: 'center',
     padding: padding[4],
     borderRadius: radius.small,
-    backgroundColor: semantic.surface.success,
   },
-  tagText: { ...typography.body[5].medium, color: semantic.text.feedback.success },
+  tagText: typography.body[5].medium,
 });

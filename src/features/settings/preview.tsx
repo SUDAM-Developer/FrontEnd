@@ -23,12 +23,15 @@ const sample: SettingsView = {
 const states: Record<string, SettingsView> = {
   off: sample,
   on: { ...sample, pushEnabled: true },
+  pending: { ...sample, introduction: 'pending' },
+  diagnosed: { ...sample, introduction: 'diagnosed' },
   /** 현재 서버가 내려주는 기본값과 같은 상태 */
   empty: {
     name: '한서윤',
     subjects: ['영어'],
     introduction: 'none',
     curriculum: { label: '없음', active: false },
+    depositLabel: '없음',
     subscriptionLabel: '학생 1명 무료',
     pushEnabled: false,
     sentCount: 0,
@@ -85,6 +88,8 @@ export function SettingsPreview() {
       }}
       onEditProfile={() => setEditing(true)}
       onOpenSentRecords={() => router.push('/dev/sent-records')}
+      onOpenIntroduction={() => router.push('/dev/introduction-draft')}
+      onExtendCurriculum={async () => setToast('11월 10일까지 연장했어요 · 연장은 한 번만 돼요')}
       onLogout={async () => {}}
       onDelete={async () => {
         await new Promise((resolve) => setTimeout(resolve, 650));

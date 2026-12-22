@@ -1,5 +1,6 @@
 import { request } from '@/apis/client';
 import { getInvoices } from '@/apis/billing';
+import { getPaymentHistory } from '@/apis/payments';
 import type { ApiSettingsResponse } from '@/apis/models';
 import type { SentRecord } from './sentRecords';
 import type { IntroductionStatus, PendingPayment, SettingsView } from './types';
@@ -24,11 +25,33 @@ function introductionStatus({ status, unlockedAt }: ApiSettingsResponse['intro']
   return result;
 }
 
-function curriculumView(pass: ApiSettingsResponse['curriculumPass']): SettingsView['curriculum'] {
-  const expiry = pass.availableCount > 0 ? expiryLabel(pass.nearestExpiresAt) : null;
-  if (expiry) return { label: expiry, active: true };
-  if (pass.availableCount > 0) return { label: `${pass.availableCount}개`, active: true };
-  return { label: pass.hasPendingRequest ? '승인 대기' : '없음', active: false };
+type CurriculumPassResponse = ApiSettingsResponse['curriculumPass'];
+
+/** 지금 연장할 수 있는 이용권. 여러 장이면 만료가 가까운 것부터입니다. */
+export function extendablePass(pass: CurriculumPassResponse) {
+  return pass.items
+    ?.filter((item) => item.status === 'AVAILABLE' && item.extendable && !item.extended)
+    .sort((a, b) => a.expiresAt.localeCompare(b.expiresAt))[0];
+}
+
+function curriculumView(pass: CurriculumPassResponse): SettingsView['curriculum'] {
+  const available = pass.items
+    ?.filter((item) => item.status === 'AVAILABLE')
+    .sort((a, b) => a.expiresAt.localeCompare(b.expiresAt))[0];
+  const expiry = expiryLabel(available?.expiresAt ?? null);
+  if (expiry) return { label: available?.extended ? `${expiry} · 연장함` : expiry, active: true };
+  if (pass.availableCount > 0)
+    return {
+      label: expiryLabel(pass.nearestExpiresAt) ?? `${pass.availableCount}개`,
+      active: true,
+    };
+  if (pass.hasPendingRequest) return { label: '승인 대기', active: false };
+  const used = pass.items?.find((item) => item.status === 'USED');
+  if (!used) return { label: '없음', active: false };
+  return {
+    label: used.usedStudentName ? `사용함 · ${used.usedStudentName}` : '사용함',
+    active: false,
+  };
 }
 
 function subscriptionLabel(subscription: ApiSettingsResponse['subscription']) {
@@ -43,14 +66,27 @@ export function toSettingsView(data: ApiSettingsResponse): SettingsView {
     subjects: data.profile.subjects.map((subject) => subject.name),
     introduction: introductionStatus(data.intro),
     curriculum: curriculumView(data.curriculumPass),
-    canExtendCurriculum:
-      data.curriculumPass.items?.some(
-        (item) => item.status === 'AVAILABLE' && item.extendable && !item.extended,
-      ) ?? false,
-    // 이용권 연장은 후속 범위이며 입금 내역은 별도 API 화면에서 조회합니다.
+    canExtendCurriculum: Boolean(extendablePass(data.curriculumPass)),
     subscriptionLabel: subscriptionLabel(data.subscription),
     pushEnabled: data.notification.pushEnabled,
   };
+}
+
+const paymentStatus = { PENDING: '승인 대기', APPROVED: '승인', REJECTED: '반려' };
+
+/** 상품마다 가장 최근 요청의 '상품 상태'를 한 줄씩 보여 줍니다. 요청이 없으면 '없음'입니다. */
+export async function loadDepositLabel(signal: AbortSignal): Promise<string> {
+  const items = await getPaymentHistory(signal);
+  const latest = new Map(
+    [...items]
+      .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt))
+      .map((item) => [item.product, item]),
+  );
+  if (!latest.size) return '없음';
+  return [...latest.values()]
+    .reverse()
+    .map((item) => `${item.productName} ${paymentStatus[item.status]}`)
+    .join('\n');
 }
 
 /** 학부모가 입금했다고 알렸지만 아직 확인하지 않은 교육비 */

@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { logout } from '@/apis/auth';
+import { extendCurriculumPass } from '@/apis/curriculum';
+import type { CurriculumPass } from '@/features/curriculum/model';
 import { deleteAccount, getSettings } from '@/apis/users';
 import { ApiState } from '@/components/ApiState';
 import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
 import { setLoginNotice } from '@/features/auth/loginNotice';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
-import { loadPendingPayments, loadSentRecords, toSettingsView } from '@/features/settings/apiData';
+import {
+  extendablePass,
+  loadDepositLabel,
+  loadPendingPayments,
+  loadSentRecords,
+  toSettingsView,
+} from '@/features/settings/apiData';
 import { takeSettingsNotice } from '@/features/settings/settingsNotice';
 import { useApiResource } from '@/hooks/useApiResource';
 
@@ -15,11 +23,29 @@ export default function Screen() {
   const { state, retry } = useApiResource(getSettings);
   const { state: pendingPayments } = useApiResource(loadPendingPayments);
   const { state: sentRecords } = useApiResource(loadSentRecords);
+  const { state: deposits } = useApiResource(loadDepositLabel);
+  // 연장 응답을 바로 반영해 화면 전체를 다시 불러오지 않습니다.
+  const [extended, setExtended] = useState<CurriculumPass | null>(null);
   const { setAgreed, setName, setSelected, setProfile } = useOnboarding();
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
   const response = state.status === 'ready' ? state.data : null;
-  const data = useMemo(() => response && toSettingsView(response), [response]);
+  const curriculumPass = useMemo(
+    () =>
+      response && {
+        ...response.curriculumPass,
+        items: response.curriculumPass.items?.map((item) =>
+          item.passId === extended?.passId ? extended : item,
+        ),
+      },
+    [response, extended],
+  );
+  const data = useMemo(
+    () => response && curriculumPass && toSettingsView({ ...response, curriculumPass }),
+    [response, curriculumPass],
+  );
+  // 불러오기 전이나 조회에 실패하면 '-'로 표시합니다.
+  const depositLabel = deposits.status === 'ready' ? deposits.data : undefined;
   // 설정 응답의 sentCount는 아직 항상 0이라 발송 기록에서 직접 셉니다.
   const sentCount =
     sentRecords.status === 'ready'
@@ -55,9 +81,18 @@ export default function Screen() {
     router.replace('/');
   }
 
+  async function extend() {
+    const target = curriculumPass && extendablePass(curriculumPass);
+    if (!target) return;
+    const result = await extendCurriculumPass(String(target.passId), new AbortController().signal);
+    setExtended(result);
+    const [, month, day] = result.expiresAt.slice(0, 10).split('-').map(Number);
+    setToast(`${month}월 ${day}일까지 연장했어요 · 연장은 한 번만 돼요`);
+  }
+
   return (
     <SettingsScreen
-      data={{ ...data, sentCount }}
+      data={{ ...data, sentCount, depositLabel }}
       pendingPayments={pendingPayments}
       onBack={() => {
         if (router.canGoBack()) router.back();
@@ -66,10 +101,7 @@ export default function Screen() {
       onEditProfile={() => router.push('/settings/profile')}
       onOpenSentRecords={() => router.push('/settings/sent-records')}
       onOpenIntroduction={() => router.push('/introduction?from=settings')}
-      onOpenPaymentHistory={() => router.push('/payment/history')}
-      onPurchaseCurriculum={() => router.push('/curriculum')}
-      onExtendCurriculum={() => router.push('/curriculum')}
-      onOpenSubscription={() => router.push('/payment?product=SUBSCRIPTION')}
+      onExtendCurriculum={extend}
       toast={toast}
       onToastHide={hideToast}
       onLogout={() => leave(logout)}
