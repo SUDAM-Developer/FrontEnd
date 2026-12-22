@@ -217,7 +217,7 @@ export function StudentInfoScreen({
               required={false}
               value={info.exam}
               onChangeText={(exam) => update({ exam })}
-              placeholder="12월 기말고사"
+              placeholder="다가오는 시험을 입력해주세요"
             />
             <OptionGroup label="기간" other={otherInput('period')}>
               {periodOptions.map((option) => (
