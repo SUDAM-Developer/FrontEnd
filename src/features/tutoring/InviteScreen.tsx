@@ -309,13 +309,15 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
           </Fragment>
         ))}
 
-        <PhoneField
-          label="학생 휴대폰"
-          required={false}
-          value={studentPhone}
-          editable={!submitting && !uncertain}
-          onChangeText={setStudentPhone}
-        />
+        <View style={s.studentPhoneSection}>
+          <PhoneField
+            label="학생 휴대폰"
+            required={false}
+            value={studentPhone}
+            editable={!submitting && !uncertain}
+            onChangeText={setStudentPhone}
+          />
+        </View>
 
         <View style={s.inviteSection}>
           <Text style={s.sectionLabel}>이렇게 초대해요</Text>
@@ -367,6 +369,7 @@ const s = StyleSheet.create({
     textAlign: 'center',
     color: semantic.text.default.weak,
   },
+  studentPhoneSection: { marginTop: gap[16] },
   inviteSection: { paddingVertical: padding[12], gap: gap[12] },
   sectionLabel: {
     ...typography.body[5].semiBold,
