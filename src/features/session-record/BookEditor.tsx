@@ -2,16 +2,19 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Chip } from '@/components/Chip';
 import { TextInput } from '@/components/TextInput';
+import { r } from './recordStyles';
 import { s } from './styles';
 import type { Textbook } from './types';
 const units = ['Unit', '단원', '페이지', '회', '직접'] as const;
 type Props = {
   number: number;
   disabled: boolean;
+  /** 등록한 교재가 없으면 닫을 곳이 없으므로 취소를 숨깁니다. */
+  cancellable: boolean;
   onRegister: (book: Omit<Textbook, 'id'>) => void;
   onCancel: () => void;
 };
-export function BookEditor({ number, disabled, onRegister, onCancel }: Props) {
+export function BookEditor({ number, disabled, cancellable, onRegister, onCancel }: Props) {
   const [name, setName] = useState('');
   const [unit, setUnit] = useState<string>('');
   const [customUnit, setCustomUnit] = useState('');
@@ -31,76 +34,86 @@ export function BookEditor({ number, disabled, onRegister, onCancel }: Props) {
       suggestions: [],
     });
   }
+  const required = <Text style={r.required}>*</Text>;
   return (
-    <View style={s.editor}>
-      <View style={s.editorHeader}>
-        <Text style={s.bookName}>교재 {number}</Text>
-        <View style={s.editorActions}>
-          <Pressable
-            role="button"
-            accessibilityLabel="교재 추가 취소"
-            disabled={disabled}
-            onPress={onCancel}
-          >
-            <Text style={s.previous}>취소</Text>
-          </Pressable>
+    <View style={r.editor}>
+      <View style={r.editorHeader}>
+        <Text style={r.editorTitle}>교재 {number}</Text>
+        <View style={r.editorActions}>
+          {cancellable && (
+            <Pressable
+              role="button"
+              accessibilityLabel="교재 추가 취소"
+              disabled={disabled}
+              onPress={onCancel}
+              style={r.editorAction}
+            >
+              <Text style={r.cancel}>취소</Text>
+            </Pressable>
+          )}
           <Pressable
             role="button"
             accessibilityLabel="교재 등록하기"
             disabled={disabled}
             onPress={register}
+            style={r.editorAction}
           >
-            <Text style={s.link}>등록하기</Text>
+            <Text style={r.register}>등록하기</Text>
           </Pressable>
         </View>
       </View>
-      <View style={s.editorBody}>
+      <View style={r.divider} />
+      <View style={r.editorBody}>
         <View>
-          <Text style={s.label}>교재명*</Text>
+          <Text style={r.label}>교재명{required}</Text>
           <TextInput
             accessibilityLabel="교재명"
             value={name}
             onChangeText={setName}
             editable={!disabled}
-            maxLength={80}
-            placeholder="텍스트를 입력해주세요"
+            maxLength={20}
+            placeholder="예: 수능특강"
+            large
           />
         </View>
-        <View>
-          <Text style={s.label}>진도 단위</Text>
-          <View style={s.chips}>
+        <View style={r.unitGroup}>
+          <Text style={[r.label, r.unitLabel]}>진도 단위{required}</Text>
+          <View style={r.unitChips}>
             {units.map((v) => (
-              <Chip
-                key={v}
-                label={v}
-                selected={unit === v}
-                disabled={disabled}
-                onPress={() => setUnit(v)}
-              />
+              <View key={v} style={(v === 'Unit' || v === '회') && r.narrowChip}>
+                <Chip
+                  label={v}
+                  muted
+                  fill
+                  selected={unit === v}
+                  disabled={disabled}
+                  onPress={() => setUnit(v)}
+                />
+              </View>
             ))}
           </View>
-          <View style={{ height: 8 }} />
-          <TextInput
-            accessibilityLabel="진도 단위 직접 입력"
-            value={unit === '직접' ? customUnit : unit}
-            onChangeText={(v) => {
-              setUnit('직접');
-              setCustomUnit(v);
-            }}
-            editable={!disabled}
-            maxLength={20}
-            placeholder="텍스트를 입력해주세요"
-          />
+          {unit === '직접' && (
+            <TextInput
+              accessibilityLabel="진도 단위 직접 입력"
+              value={customUnit}
+              onChangeText={setCustomUnit}
+              editable={!disabled}
+              maxLength={5}
+              placeholder="예: "
+              large
+            />
+          )}
         </View>
         <View>
-          <Text style={s.label}>시작 진도(선택)</Text>
+          <Text style={r.label}>시작 진도</Text>
           <TextInput
             accessibilityLabel="시작 진도"
             value={start}
             onChangeText={setStart}
             editable={!disabled}
             maxLength={60}
-            placeholder="텍스트를 입력해주세요"
+            placeholder="예: 워크북 42~45p"
+            large
           />
         </View>
         {error && (
