@@ -18,7 +18,7 @@ const instructions = [
 
 type InstallSheetProps = {
   onClose: () => void;
-  /** 알림 등록 동작. 시트가 닫힌 뒤 호출하며, 없으면 준비 중 안내를 표시합니다. */
+  /** 알림 등록 동작. 알림 버튼을 누르면 즉시 호출하며, 없으면 준비 중 안내를 표시합니다. */
   onAllow?: () => void;
 };
 
@@ -33,10 +33,8 @@ export function InstallSheet({ onClose, onAllow }: InstallSheetProps) {
       setNotice(true);
       return;
     }
-    sheet.close(() => {
-      onClose();
-      onAllow();
-    });
+    sheet.close(onClose);
+    onAllow();
   }
 
   return (

@@ -11,6 +11,7 @@ import { getTutoringInvited } from '@/apis/tutorings';
 import { firstLesson } from '@/features/home/firstLesson';
 import { ApiState } from '@/components/ApiState';
 import { ActionButton } from '@/components/ActionButton';
+import { enableTeacherPush } from '@/features/home/teacherPush';
 import { InstallSheet } from '@/features/home/InstallSheet';
 import { loadHomeSummary } from '@/features/home/apiData';
 import { usePreparation } from '@/features/home/PreparationProvider';
@@ -217,7 +218,16 @@ export default function Screen() {
           else router.push('/settings/sent-records?status=unsent');
         }}
       />
-      {installOpen && <InstallSheet onClose={() => setInstallOpen(false)} />}
+      {installOpen && (
+        <InstallSheet
+          onClose={() => setInstallOpen(false)}
+          onAllow={() => {
+            void enableTeacherPush()
+              .then(() => setNotice('이 기기의 알림을 켰어요.'))
+              .catch((error: unknown) => setNotice(apiMessage(error)));
+          }}
+        />
+      )}
       <Modal
         visible={notice !== null}
         transparent
