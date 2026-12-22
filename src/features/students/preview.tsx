@@ -7,7 +7,7 @@ import type { StudentsData, StudentsState } from './types';
 
 const sample: StudentsData = {
   drafts: [
-    { id: 'draft-1', studentName: '이도윤', status: 'pending' },
+    { id: 'draft-1', studentName: '이도윤', description: '고1 · 영어', status: 'pending' },
     { id: 'draft-2', studentName: '이도윤', status: 'approved' },
   ],
   students: [

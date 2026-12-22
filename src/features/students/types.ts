@@ -4,6 +4,8 @@ export type DraftStatus = 'pending' | 'approved' | 'rejected' | 'paymentRequired
 export type StudentDraft = {
   id: string;
   studentName: string;
+  /** 예: "고1 · 영어" */
+  description?: string;
   status: DraftStatus;
 };
 

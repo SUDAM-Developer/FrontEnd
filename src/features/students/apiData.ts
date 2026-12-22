@@ -3,6 +3,8 @@ import { apiMessage } from '@/hooks/useApiResource';
 import { getTutorings } from '@/apis/tutorings';
 import type { ApiTutoringItem } from '@/apis/models';
 import type { StudentsData } from './types';
+import { gradeName, subjectNames } from '@/features/tutoring/savedDraftModel';
+import type { TutoringCreateRequest } from '@/features/tutoring/createModel';
 
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 
@@ -15,6 +17,19 @@ export function scheduleLines(schedules: ApiTutoringItem['schedules']) {
     daysByTime.set(startTime, [...(daysByTime.get(startTime) ?? []), day]);
   }
   return [...daysByTime].map(([time, days]) => `${days.join(' · ')} ${time}`);
+}
+
+/** 저장해 둔 입력의 학년·과목. 예: "고1 · 영어" */
+function draftDescription({
+  gradeLevel,
+  gradeOther,
+  subjects,
+  subjectOther,
+}: TutoringCreateRequest['student']) {
+  return [
+    gradeName(gradeLevel, gradeOther),
+    ...subjects.map((v) => (v === 'OTHER' ? (subjectOther ?? '기타') : subjectNames[v])),
+  ].join(' · ');
 }
 
 export async function loadStudents(signal: AbortSignal): Promise<StudentsData> {
@@ -33,6 +48,7 @@ export async function loadStudents(signal: AbortSignal): Promise<StudentsData> {
           {
             id: String(draft.draftId),
             studentName: draft.studentName,
+            description: draftDescription(draft.payload.student),
             status: (
               {
                 PENDING: 'pending',
