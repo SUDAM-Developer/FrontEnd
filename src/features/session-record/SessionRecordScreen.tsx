@@ -10,16 +10,20 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
 import { Chip } from '@/components/Chip';
 import { Loading } from '@/components/Loading';
 import { TextInput } from '@/components/TextInput';
+import arrowBackImage from '../../../assets/images/arrow_back.svg';
+import { AddBookButton } from './AddBookButton';
 import { BookEditor } from './BookEditor';
 import { Choices } from './Choices';
 import { CancellationSheet } from './CancellationSheet';
 import { CancellationComplete } from './CancellationComplete';
 import { RecordComplete } from './RecordComplete';
+import { r } from './recordStyles';
 import { s } from './styles';
 import { useSubmission } from './useSubmission';
 import type {
@@ -202,23 +206,27 @@ export function SessionRecordScreen({
         onCoordinate={onCoordinate}
       />
     );
+  // 지난 숙제가 없는 운영 회차는 수행 여부를 고를 수 없어 필수 표시를 하지 않습니다.
+  const homeworkRequired = !(numericProgress && !lesson.previousHomework);
+  const hasBooks = books.length > 0;
+  const required = <Text style={r.required}>*</Text>;
   return (
     <SafeAreaView style={s.safe}>
       <KeyboardAvoidingView
         style={s.phone}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={s.header}>
+        <View style={r.header}>
           <Pressable
             role="button"
             accessibilityLabel="수업 기록 뒤로 가기"
             disabled={submit.pending}
             onPress={leave}
-            style={s.back}
+            style={r.back}
           >
-            <Text style={s.backText}>←</Text>
+            <Image source={arrowBackImage} style={r.backIcon} />
           </Pressable>
-          <Text role="heading" style={s.headerTitle}>
+          <Text role="heading" style={r.headerTitle}>
             수업 기록
           </Text>
           <Pressable
@@ -229,18 +237,18 @@ export function SessionRecordScreen({
               Keyboard.dismiss();
               setSheet(true);
             }}
-            style={s.leave}
+            style={r.cancelLesson}
           >
-            <Text style={s.link}>휴강</Text>
+            <Text style={r.cancelLessonText}>휴강</Text>
           </Pressable>
         </View>
         <ScrollView
           style={s.scroll}
-          contentContainerStyle={s.content}
+          contentContainerStyle={r.content}
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={s.student}>{lesson.studentName} 학생</Text>
-          <Text style={s.lessonTitle}>
+          <Text style={r.student}>{lesson.studentName} 학생</Text>
+          <Text style={r.lessonTitle}>
             {lesson.dateLabel}, <Text style={s.blue}>{lesson.sessionNumber}</Text>회차
           </Text>
           <View
@@ -249,21 +257,24 @@ export function SessionRecordScreen({
             aria-valuemax={lesson.totalCount}
             aria-valuenow={lesson.sessionNumber}
             accessibilityLabel="기록 후 인정 회차"
-            style={s.track}
+            style={r.track}
           >
             {Array.from({ length: lesson.totalCount }, (_, i) => (
-              <View key={i} style={[s.segment, i < lesson.sessionNumber && s.filledSegment]} />
+              <View key={i} style={[r.segment, i < lesson.sessionNumber && r.filledSegment]} />
             ))}
           </View>
-          <Text style={s.progressText}>
+          <Text style={r.progressText}>
             기록하면 정산{' '}
             <Text style={s.blue}>
               {lesson.sessionNumber}/{lesson.totalCount}
             </Text>
             회차가 돼요
           </Text>
-          <View style={s.section}>
-            <Text style={s.label}>교재별 진도</Text>
+          <View style={r.section}>
+            {/* 등록한 교재가 없으면 시안처럼 라벨과 등록 카드를 12px 띄웁니다. */}
+            <Text style={[r.label, !hasBooks && r.emptyBooksLabel]}>
+              교재별 진도{hasBooks && required}
+            </Text>
             {books.map((book) => (
               <TextbookProgressCard
                 key={book.id}
@@ -271,24 +282,27 @@ export function SessionRecordScreen({
                 previousProgress={book.previousProgress}
               >
                 {book.previousProgress && book.suggestions.length > 0 && (
-                  <View style={s.chips}>
-                    {[
-                      ...book.suggestions,
-                      ...(book.unit === 'Unit' ? ['안 함', '직접'] : ['직접', '안 함']),
-                    ].map((value) => (
-                      <Chip
+                  <View style={r.chips}>
+                    {[...book.suggestions, '안 함', '직접'].map((value) => (
+                      <View
                         key={value}
-                        label={value}
-                        selected={progress[book.id] === value}
-                        disabled={submit.pending}
-                        onPress={() => {
-                          submit.clearError();
-                          setProgress((current) => ({
-                            ...current,
-                            [book.id]: current[book.id] === value ? '' : value,
-                          }));
-                        }}
-                      />
+                        style={(value === '안 함' || value === '직접') && r.shortChip}
+                      >
+                        <Chip
+                          label={value}
+                          muted
+                          fill
+                          selected={progress[book.id] === value}
+                          disabled={submit.pending}
+                          onPress={() => {
+                            submit.clearError();
+                            setProgress((current) => ({
+                              ...current,
+                              [book.id]: current[book.id] === value ? '' : value,
+                            }));
+                          }}
+                        />
+                      </View>
                     ))}
                   </View>
                 )}
@@ -326,26 +340,21 @@ export function SessionRecordScreen({
                 {editingBook && (
                   <BookEditor
                     number={books.length + 1}
+                    cancellable={hasBooks}
                     disabled={submit.pending}
                     onRegister={register}
                     onCancel={() => setEditingBook(false)}
                   />
                 )}
-                <Pressable
-                  role="button"
-                  accessibilityLabel="교재 추가"
+                <AddBookButton
                   disabled={editingBook || submit.pending}
                   onPress={() => setEditingBook(true)}
-                  style={s.add}
-                >
-                  <Text style={s.plus}>＋</Text>
-                  <Text style={s.addText}>교재 추가</Text>
-                </Pressable>
+                />
               </>
             )}
           </View>
-          <View style={s.section}>
-            <Text style={s.label}>이해도</Text>
+          <View style={r.section}>
+            <Text style={r.label}>이해도{required}</Text>
             <Choices
               label="이해도"
               options={['상', '중', '하'] as const}
@@ -357,8 +366,8 @@ export function SessionRecordScreen({
               }}
             />
           </View>
-          <View style={s.section}>
-            <Text style={s.label}>지난 숙제 수행</Text>
+          <View style={r.section}>
+            <Text style={r.label}>지난 숙제 수행{homeworkRequired && required}</Text>
             {numericProgress && (
               <Text style={s.previous}>{lesson.previousHomework ?? '지난 숙제가 없어요'}</Text>
             )}
@@ -373,13 +382,14 @@ export function SessionRecordScreen({
               }}
             />
           </View>
-          <View style={s.section}>
-            <Text style={s.label}>다음 숙제</Text>
-            <View style={s.chips}>
+          <View style={r.section}>
+            <Text style={r.label}>다음 숙제{hasBooks && required}</Text>
+            <View style={r.chips}>
               {[...lesson.homeworkSuggestions, '없음', '직접'].map((value) => (
                 <Chip
                   key={value}
                   label={value}
+                  muted
                   selected={nextHomework === value}
                   disabled={submit.pending}
                   onPress={() => setNextHomework((current) => (current === value ? '' : value))}
@@ -388,7 +398,7 @@ export function SessionRecordScreen({
             </View>
             {nextHomework === '직접' && (
               <View style={{ marginTop: 12 }}>
-                <Text style={s.label}>다음 숙제 직접 입력 (선택)</Text>
+                <Text style={r.label}>다음 숙제 직접 입력 (선택)</Text>
                 <TextInput
                   accessibilityLabel="다음 숙제 직접 입력"
                   editable={!submit.pending}
@@ -400,10 +410,11 @@ export function SessionRecordScreen({
               </View>
             )}
           </View>
-          <View style={s.section}>
-            <Text style={s.label}>관찰 한줄 (선택)</Text>
+          <View>
+            <Text style={r.label}>관찰 한줄{!hasBooks && ' (선택)'}</Text>
             <TextInput
               accessibilityLabel="관찰 한줄"
+              large
               editable={!submit.pending}
               value={observation}
               onChangeText={setObservation}
@@ -412,13 +423,13 @@ export function SessionRecordScreen({
             />
           </View>
         </ScrollView>
-        <View style={s.footer}>
+        <View style={r.footer}>
           {submit.error || saveError ? (
             <View role="alert" style={s.toast}>
               <Text style={s.toastText}>{saveError ?? '다시 시도해주세요'}</Text>
             </View>
           ) : (
-            <Text style={s.hint}>진도·이해도·지난 숙제를 고르면 저장할 수 있어요</Text>
+            <Text style={s.hint}>진도 · 이해도 · 지난 숙제를 고르면 저장할 수 있어요</Text>
           )}
           <ActionButton
             label={submit.error ? '다시 저장' : '저장하기'}

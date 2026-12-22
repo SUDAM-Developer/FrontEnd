@@ -20,12 +20,12 @@ export function TextbookProgressCard({ title, previousProgress, children }: Prop
 const s = StyleSheet.create({
   card: {
     backgroundColor: semantic.surface.subtle,
-    borderRadius: 8,
+    borderRadius: 12,
     padding: 12,
     marginBottom: 12,
     gap: 12,
   },
   heading: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' },
   title: { ...typography.body[4].semiBold, color: semantic.text.default.neutral, flexShrink: 1 },
-  previous: { ...typography.body[4].regular, color: semantic.text.default.weak },
+  previous: { ...typography.body[4].medium, color: semantic.text.default.weak },
 });
