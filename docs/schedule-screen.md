@@ -33,7 +33,7 @@ Swagger에서 월간·일간 Lesson 이름이 겹쳐 일간 회차 필드가 누
 
 월간 students의 hasParentLink로 학부모 공유 가능 여부를 결정한다. 일정 종류는 EXAM·TEXTBOOK_FEE·BIRTHDAY·CONSULT·ETC 코드로, 공유 여부는 shareWithParent로 전송한다. shareTargetValid getter는 전송하지 않는다. 메모는 선택이며 최대 40자다. 실제 달력 날짜를 검증하고, 학생 없는 공유 요청은 차단한다.
 
-일별 events는 TeacherEventResponse로 검증하고 categoryName·studentName·memo를 표시한다. 일정 수정은 서버 eventId로 기존 종류·학생·날짜·메모·공유 값을 복원한다. 수정 날짜가 바뀌면 해당 월·날짜로 이동하고 월간·일간 응답을 다시 조회한다. 삭제는 별도 확정 버튼을 눌러야 DELETE를 실행하며 성공 후 달력과 목록을 다시 조회한다. UI에서 먼저 일정을 지우거나 실패를 성공으로 표시하지 않는다.
+일별 events는 TeacherEventResponse로 검증하고 categoryName·studentName·memo를 표시한다. 일정 카드를 누르면 수정 바텀시트가 열린다. 일정 수정은 서버 eventId로 기존 종류·학생·날짜·메모·공유 값을 복원한다. 수정 날짜가 바뀌면 해당 월·날짜로 이동하고 월간·일간 응답을 다시 조회한다. 삭제는 별도 확정 버튼을 눌러야 DELETE를 실행하며 성공 후 달력과 목록을 다시 조회한다. UI에서 먼저 일정을 지우거나 실패를 성공으로 표시하지 않는다.
 
 공유를 켜면 서버가 학부모 링크 표시와 일정 공유 기록을 처리한다. 이를 실제 카카오톡 메시지 전송 성공으로 안내하지 않는다. 일정은 수업 회차와 정산에 영향을 주지 않는다.
 
