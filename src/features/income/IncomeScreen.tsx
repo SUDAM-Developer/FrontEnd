@@ -1,4 +1,3 @@
-import { apiMessage } from '@/hooks/useApiResource';
 import { useEffect, useState } from 'react';
 import { Image } from 'expo-image';
 import outstandingIcon from '../../../assets/images/icons/income-outstanding.svg';
@@ -19,14 +18,12 @@ type Props = {
   onConfirmPayment?: (id: string, amount?: number) => Promise<IncomeInvoice>;
   onResend?: (id: string, participantId: number, message: string) => Promise<void>;
   initialFilter?: IncomeFilter;
-  onShareInvoice?: (invoice: IncomeInvoice) => Promise<void>;
 };
 export function IncomeScreen({
   state,
   onRetry,
   onConfirmPayment,
   onResend,
-  onShareInvoice,
   initialFilter = 'all',
 }: Props) {
   const [filter, setFilter] = useState<IncomeFilter>(initialFilter);
@@ -73,7 +70,7 @@ export function IncomeScreen({
       setSelected(null);
       setFilter('paid');
       setSavedId(null);
-      setToast('전액 입금으로 기록되었어요');
+      setToast('정산 현황에 입금 완료로 기록되었어요');
     } else {
       setSavedId(result.id);
       setToast('정산 현황에 일부 입금으로 기록되었어요');
@@ -171,14 +168,6 @@ export function IncomeScreen({
                             <InvoiceCard
                               key={invoice.id}
                               invoice={invoice}
-                              onShare={
-                                onShareInvoice
-                                  ? () =>
-                                      void onShareInvoice(invoice)
-                                        .then(() => setToast('교육비 안내 발송 확인을 저장했어요.'))
-                                        .catch((error) => setToast(apiMessage(error)))
-                                  : undefined
-                              }
                               onConfirm={() => setSelected(invoice)}
                             />
                           ))}

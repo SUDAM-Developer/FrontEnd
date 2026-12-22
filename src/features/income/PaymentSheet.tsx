@@ -17,7 +17,7 @@ type Props = {
   onResend: (participantId: number) => Promise<void>;
 };
 export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
-  const [step, setStep] = useState<'confirm' | 'partial' | 'share'>('confirm');
+  const [step, setStep] = useState<'amount' | 'share'>('amount');
   const [confirmFull, setConfirmFull] = useState(false);
   const [amount, setAmount] = useState('');
   const [pending, setPending] = useState(false);
@@ -44,6 +44,8 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
     return () => clearTimeout(timer);
   }, [notice]);
   const delta = partialPaymentDelta(invoice, Number(amount));
+  const full = Number(amount) === invoice.billedAmount;
+  const valid = full || delta !== null;
   const current = saved ?? invoice;
   function close() {
     if (!locked.current) bottomSheet.close(onClose);
@@ -63,6 +65,8 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
     }
   }
   const inputSave = () => {
+    // 전액은 되돌릴 수 없어 확인 창을 한 번 거칩니다.
+    if (full) return setConfirmFull(true);
     if (delta === null) return;
     void run(async () => {
       const result = await onConfirm(delta);
@@ -75,18 +79,12 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
   return (
     <BottomSheet
       sheet={bottomSheet}
-      accessibilityLabel={
-        step === 'confirm'
-          ? '입금 여부 확인'
-          : step === 'partial'
-            ? '일부 입금액 저장'
-            : '일부 입금 안내 공유'
-      }
+      accessibilityLabel={step === 'amount' ? '입금액 저장' : '일부 입금 안내 공유'}
       dismissLabel="입금 확인 닫기"
       dismissDisabled={pending}
       onDismiss={close}
       busy={pending}
-      style={[s.sheet, { paddingBottom: Math.max(8, insets.bottom) }]}
+      style={[s.sheet, { paddingBottom: Math.max(32, insets.bottom) }]}
     >
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {notice && (
@@ -100,57 +98,53 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
           <View style={s.handle} />
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
-          {step === 'confirm' ? (
-            <>
-              <Text role="heading" style={s.title}>
-                {invoice.studentName} 수강료가 입금됐나요?
-              </Text>
-              <Text style={s.description}>청구 {won(invoice.billedAmount)}</Text>
-            </>
-          ) : step === 'partial' ? (
+          {step === 'amount' ? (
             <>
               <Text role="heading" style={s.title}>
                 수강료가 얼마나 들어왔나요?
               </Text>
-              <Text style={s.description}>현재 받은 금액을 입력해주세요</Text>
-              <View style={{ height: 8 }} />
+              <Text style={s.description}>현재 받은 금액을 입력해주세요.</Text>
+              <View style={s.sectionGap} />
               <Text style={s.label}>
                 입금액<Text style={{ color: '#0070EF' }}>*</Text>
               </Text>
-              <TextInput
-                accessibilityLabel="현재 받은 입금액"
-                value={formatWonInput(amount)}
-                onChangeText={(value) => {
-                  setAmount(nextWonDigits(amount, value));
-                  setError(null);
-                }}
-                editable={!pending}
-                inputMode="numeric"
-                keyboardType="number-pad"
-                placeholder="금액을 입력해주세요"
-                helperText={
-                  invoice.receivedAmount > 0
-                    ? `이미 확인한 ${won(invoice.receivedAmount)}을 포함한 총액을 입력해주세요.`
-                    : undefined
-                }
-                errorMessage={
-                  amount && delta === null
-                    ? `이미 확인한 금액보다 크고 청구 ${won(invoice.billedAmount)}보다 작은 금액을 입력해주세요.`
-                    : undefined
-                }
-              />
+              <View style={s.field}>
+                <TextInput
+                  inset
+                  accessibilityLabel="현재 받은 입금액"
+                  value={formatWonInput(amount)}
+                  onChangeText={(value) => {
+                    setAmount(nextWonDigits(amount, value));
+                    setError(null);
+                  }}
+                  editable={!pending}
+                  inputMode="numeric"
+                  keyboardType="number-pad"
+                  placeholder="금액을 입력해주세요"
+                  helperText={
+                    invoice.receivedAmount > 0
+                      ? `이미 확인한 ${won(invoice.receivedAmount)}을 포함한 총액을 입력해주세요.`
+                      : undefined
+                  }
+                  errorMessage={
+                    amount && !valid
+                      ? invoice.receivedAmount > 0
+                        ? `이미 확인한 금액보다 크고 청구 ${won(invoice.billedAmount)} 이하인 금액을 입력해주세요.`
+                        : `청구 ${won(invoice.billedAmount)} 이하의 금액을 입력해주세요.`
+                      : undefined
+                  }
+                />
+              </View>
             </>
           ) : (
             <>
               <Text role="heading" style={s.title}>
                 일부 입금된 금액 정산 안내{'\n'}카톡으로 공유할까요?
               </Text>
-              <Text style={{ color: '#FF5D22', fontSize: 14, fontWeight: '600' }}>
-                미입금액 {won(remainingAmount(current))}
-              </Text>
-              <View style={{ height: 12 }} />
+              <Text style={s.outstanding}>미입금액 {won(remainingAmount(current))}</Text>
+              <View style={s.sectionGap} />
               <Text style={s.label}>카톡 미리보기</Text>
-              <View style={s.preview}>
+              <View style={[s.field, s.preview]}>
                 <Text style={s.previewText}>{paymentReminderText(current)}</Text>
               </View>
               {parents.length > 1 && (
@@ -191,41 +185,21 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
           )}
         </ScrollView>
         <View style={s.cta}>
-          {step === 'confirm' ? (
-            <>
-              <ActionButton
-                label="전액 입금 완료됐어요"
-                loading={pending}
-                onPress={() => setConfirmFull(true)}
-              />
-              <ActionButton
-                label="일부만 들어왔어요"
-                variant="text"
-                disabled={pending}
-                onPress={() => {
-                  setStep('partial');
-                  setError(null);
-                }}
-              />
-            </>
-          ) : step === 'partial' ? (
+          {step === 'amount' ? (
             <View style={s.row}>
               <View style={s.flex}>
                 <ActionButton
                   label="취소하기"
                   variant="neutral"
                   disabled={pending}
-                  onPress={() => {
-                    setStep('confirm');
-                    setError(null);
-                  }}
+                  onPress={close}
                 />
               </View>
               <View style={s.flex}>
                 <ActionButton
                   label={error ? '다시 저장하기' : '저장하기'}
                   loading={pending}
-                  disabled={delta === null}
+                  disabled={!valid}
                   onPress={inputSave}
                 />
               </View>
