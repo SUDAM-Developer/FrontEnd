@@ -119,6 +119,30 @@ test('공개 링크 조회·입금 요청은 인증·쿠키 없이 명세 경로
   }
 });
 
+test('숙제 알림 동의는 본문·인증 없이 보내고 동의 결과가 아니면 실패한다', async () => {
+  const sent = [];
+  let result = { agreed: true, agreedAt: '2026-12-22T10:00:00' };
+  globalThis.__publicRequest = async (path, options) => {
+    sent.push({ path, options });
+    return result;
+  };
+  try {
+    const signal = new AbortController().signal;
+    await api.agreeGuardianConsent('token/value', signal);
+    assert.equal(sent[0].path, '/api/v1/links/token%2Fvalue/guardian-consent');
+    assert.deepEqual(sent[0].options, {
+      method: 'POST',
+      auth: false,
+      credentials: 'omit',
+      signal,
+    });
+    result = { agreed: false };
+    await assert.rejects(api.agreeGuardianConsent('token', signal));
+  } finally {
+    delete globalThis.__publicRequest;
+  }
+});
+
 test('실제 수업 계획서만 허용하고 공유 일정의 비어 있는 수업 시각을 임의로 채우지 않는다', () => {
   const result = parseParentTutoring({
     ...tutoring(),

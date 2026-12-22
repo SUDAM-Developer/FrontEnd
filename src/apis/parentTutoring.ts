@@ -48,3 +48,14 @@ export async function requestParentConfirmation(token: string, id: string, signa
     id,
   );
 }
+/** 동의는 취소할 수 없고, 이미 동의했으면 서버가 처음 동의 시각을 돌려줍니다. */
+export async function agreeGuardianConsent(token: string, signal: AbortSignal) {
+  const result = await request<{ agreed: boolean }>(`${root(token)}/guardian-consent`, {
+    method: 'POST',
+    auth: false,
+    credentials: 'omit',
+    signal,
+  }).catch(linkError);
+  if (result?.agreed !== true)
+    throw new Error('동의 결과를 확인할 수 없어요. 화면을 다시 열어 주세요.');
+}
