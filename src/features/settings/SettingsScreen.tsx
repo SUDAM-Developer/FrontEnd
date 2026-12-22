@@ -53,6 +53,8 @@ type SettingsScreenProps = {
   onOpenIntroduction?: () => void;
   /** 화면 이동 없이 이용권을 1개월 연장합니다. 실패하면 안내할 오류를 던집니다. */
   onExtendCurriculum: () => Promise<void>;
+  /** 캘린더 구독 주소를 재발급합니다. 실패하면 reject 해 확인 창에 오류를 표시합니다. */
+  onReissueCalendar: () => Promise<void>;
   /** 알림 등록이 연결되기 전에는 전달하지 않습니다. 없으면 시트가 준비 중 안내를 표시합니다. */
   onAllowNotification?: () => void;
   /** 알림 해제가 연결되기 전에는 전달하지 않습니다. */
@@ -78,6 +80,7 @@ export function SettingsScreen({
   onOpenSentRecords,
   onOpenIntroduction,
   onExtendCurriculum,
+  onReissueCalendar,
   onAllowNotification,
   onTurnOffNotification,
   toast,
@@ -184,6 +187,20 @@ export function SettingsScreen({
               value={data.sentCount === undefined ? '보기' : `${data.sentCount}건`}
               valueTone="brand"
               onPress={onOpenSentRecords}
+            />
+          </SettingsSection>
+
+          <SettingsSection title="캘린더">
+            <SettingsRow
+              label="구독 주소 재발급"
+              arrow={false}
+              onPress={() =>
+                setDialog({
+                  title: '구독 주소 재발급',
+                  body: '지금 주소는 바로 끊겨요. 이 주소로 구독한 캘린더에는 일정이 더 반영되지 않으니, 일정 탭에서 다시 추가해 주세요.',
+                  onConfirm: onReissueCalendar,
+                })
+              }
             />
           </SettingsSection>
 

@@ -40,6 +40,11 @@ export async function getCalendarSubscription(signal?: AbortSignal) {
   );
 }
 
+/** 기존 구독 주소를 폐기하고 새로 발급합니다. 이전 주소로 구독한 캘린더는 더 갱신되지 않습니다. */
+export async function reissueCalendarSubscription() {
+  await request('/api/v1/calendar-subscriptions/me/reissue', { method: 'POST' });
+}
+
 export async function getParentCalendarSubscription(token: string, signal?: AbortSignal) {
   if (!token.trim()) throw new Error('학부모 링크를 확인해 주세요.');
   return parseCalendarSubscription(
