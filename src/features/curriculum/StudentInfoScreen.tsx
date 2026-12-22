@@ -81,9 +81,11 @@ export function StudentInfoScreen({
     }
   }
   const canSubmit = valid && !submitting;
-  const helpText = isStudentInfoComplete(info)
-    ? voucherHelpText(voucherStatus, info.studentName)
-    : null;
+  // 입금 확인 중 안내는 버튼을 눌렀을 때 토스트로만 보여 줍니다.
+  const helpText =
+    isStudentInfoComplete(info) && voucherStatus !== 'pending'
+      ? voucherHelpText(voucherStatus, info.studentName)
+      : null;
   const update = (change: Partial<StudentInfo>) =>
     setInfo((current) => ({ ...current, ...change }));
 
