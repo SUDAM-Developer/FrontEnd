@@ -99,6 +99,7 @@ export function paymentTime(value?: string | null, relative = false) {
   return `${prefix} ${part('dayPeriod') === 'AM' ? '오전' : '오후'} ${part('hour')}:${part('minute')}`;
 }
 
-export function paymentReminderText(invoice: IncomeInvoice) {
-  return `${invoice.studentName} 학부모님, ${invoice.invoiceName ?? '수강료'} 미입금액은 ${won(remainingAmount(invoice))}입니다. 확인 후 선생님께 입금 부탁드립니다.`;
+export function paymentReminderText(invoice: IncomeInvoice, now = new Date()) {
+  const month = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', month: 'numeric' });
+  return `${invoice.studentName} 학부모님, 이번 ${month.format(now)}월 수강료 일부인 ${won(remainingAmount(invoice))}이 아직 입금되지 않았습니다. 확인 후 선생님께 입금 부탁드립니다.`;
 }

@@ -1,5 +1,7 @@
-import { ActionButton } from '@/components/ActionButton';
 import { useState } from 'react';
+import { Image } from 'expo-image';
+import chevronIcon from '../../../assets/images/arrow_down.svg';
+import { semantic } from '@/styles/colors';
 import { Pressable, Text, View } from 'react-native';
 import { s } from './styles';
 import { groupLabel, invoiceGroup, paymentTime, remainingAmount, won } from './types';
@@ -7,11 +9,9 @@ import type { IncomeInvoice } from './types';
 export function InvoiceCard({
   invoice,
   onConfirm,
-  onShare,
 }: {
   invoice: IncomeInvoice;
   onConfirm: () => void;
-  onShare?: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const group = invoiceGroup(invoice);
@@ -32,22 +32,19 @@ export function InvoiceCard({
       <Text style={[s.billAmount, pending && s.orange]}>청구 {won(invoice.billedAmount)}</Text>
     </>
   );
-  return (
-    <View style={s.card}>
-      {paid ? (
-        body
-      ) : (
-        <Pressable
-          role="button"
-          accessibilityLabel={`${invoice.studentName}, ${groupLabel[group]}, 청구 ${won(invoice.billedAmount)}`}
-          accessibilityHint="입금 여부 확인 열기"
-          onPress={onConfirm}
-          style={({ pressed }) => pressed && s.cardPressed}
-        >
+  const open = {
+    role: 'button',
+    accessibilityLabel: `${invoice.studentName}, ${groupLabel[group]}, 청구 ${won(invoice.billedAmount)}`,
+    accessibilityHint: '입금액 입력 열기',
+    onPress: onConfirm,
+  } as const;
+  if (group === 'partial')
+    return (
+      <View style={s.card}>
+        {/* 아코디언 버튼과 겹치지 않게 윗부분만 누를 수 있게 합니다. */}
+        <Pressable {...open} style={({ pressed }) => [s.cardTop, pressed && s.cardPressed]}>
           {body}
         </Pressable>
-      )}
-      {group === 'partial' ? (
         <View style={s.note}>
           <Pressable
             role="button"
@@ -58,7 +55,12 @@ export function InvoiceCard({
             style={s.noteRow}
           >
             <Text style={s.balanceText}>미정산액 {won(remainingAmount(invoice))}</Text>
-            <Text style={s.chevron}>{expanded ? '⌃' : '⌄'}</Text>
+            <Image
+              source={chevronIcon}
+              tintColor={semantic.text.default.weak}
+              style={[s.chevron, expanded && s.chevronOpen]}
+              accessible={false}
+            />
           </Pressable>
           {expanded && (
             <View style={s.history}>
@@ -67,31 +69,37 @@ export function InvoiceCard({
             </View>
           )}
         </View>
-      ) : (
-        <View style={s.note}>
-          {group === 'confirmation' ? (
-            <View style={s.noteRow}>
-              <Text style={s.noteText}>학부모님이 입금절차를 밟았어요</Text>
-              <Text style={s.noteText}>{paymentTime(invoice.statusAt, true)}</Text>
-            </View>
-          ) : paid ? (
-            <Text style={[s.noteText, { textAlign: 'right' }]}>
-              {paymentTime(invoice.statusAt) || '입금 확인 완료'}
-            </Text>
-          ) : (
-            <Text style={s.noteText}>
-              {invoice.statusLineType === 'REMINDER_SCHEDULED'
-                ? '미입금시 다음 수업 전날 선생님께 확인 알림이 가요'
-                : invoice.statusLineType === 'RESENT'
-                  ? '학부모님께 입금 안내를 다시 공유했어요'
-                  : (invoice.statusLine ?? '아직 확인된 입금이 없어요')}
-            </Text>
-          )}
-        </View>
-      )}
-      {!paid && onShare && (
-        <ActionButton label="교육비 안내 보내기" variant="secondary" size="M" onPress={onShare} />
-      )}
-    </View>
+      </View>
+    );
+  const content = (
+    <>
+      {body}
+      <View style={s.note}>
+        {group === 'confirmation' ? (
+          <View style={s.noteRow}>
+            <Text style={s.noteText}>학부모님이 입금절차를 밟았어요</Text>
+            <Text style={s.noteText}>{paymentTime(invoice.statusAt, true)}</Text>
+          </View>
+        ) : paid ? (
+          <Text style={[s.noteText, { textAlign: 'right' }]}>
+            {paymentTime(invoice.statusAt) || '입금 확인 완료'}
+          </Text>
+        ) : (
+          <Text style={s.noteText}>
+            {invoice.statusLineType === 'REMINDER_SCHEDULED'
+              ? '미입금시 다음 수업 전날 선생님께 확인 알림이 가요'
+              : invoice.statusLineType === 'RESENT'
+                ? '학부모님께 입금 안내를 다시 공유했어요'
+                : (invoice.statusLine ?? '아직 확인된 입금이 없어요')}
+          </Text>
+        )}
+      </View>
+    </>
+  );
+  if (paid) return <View style={s.card}>{content}</View>;
+  return (
+    <Pressable {...open} style={({ pressed }) => [s.card, pressed && s.cardPressed]}>
+      {content}
+    </Pressable>
   );
 }
