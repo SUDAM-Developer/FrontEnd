@@ -39,6 +39,7 @@ export async function loadHomeSummary(signal: AbortSignal): Promise<HomeSummary>
         label: '보강 답변 확인',
         count: todo?.makeupReplyCount ?? null,
         tutoringId: todo?.oldestMakeupReply?.tutoringId,
+        makeupRequestId: todo?.oldestMakeupReply?.makeupRequestId,
       },
     ],
     taskErrors: todos.status === 'rejected' ? ['할 일'] : [],

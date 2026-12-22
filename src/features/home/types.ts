@@ -19,6 +19,8 @@ export type HomeTask = {
   count: number | null;
   /** 보강 답변 줄에서 열 학생 상세의 과외 ID */
   tutoringId?: number;
+  /** 다시 고를 보강 요청 ID */
+  makeupRequestId?: number;
 };
 export type HomeData = {
   teacherLabel: string;

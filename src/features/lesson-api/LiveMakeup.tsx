@@ -1,5 +1,5 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { primitive } from '@/styles/colors';
+import { primitive, semantic } from '@/styles/colors';
 import { padding, gap } from '@/styles/measurement';
 import { lessonKey, makeupResendKey, readRecovery, saveRecovery } from './recovery';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
@@ -10,19 +10,22 @@ import { createMakeup, resendMakeupCandidates } from '@/apis/lessons';
 import { MakeupSheet } from '@/features/makeup/MakeupSheet';
 import { ApiState } from '@/components/ApiState';
 import { ActionButton } from '@/components/ActionButton';
-import { Text, View } from 'react-native';
+import { Modal, Text, View } from 'react-native';
 import type { LessonRef } from './model';
 import { positiveId } from './model';
 import { useLessonMutation } from './useLessonMutation';
 import { candidateError } from '@/features/makeup/dateTime';
 type Props = {
   tutoringId: number;
-  reference: LessonRef;
+  /** 새 보강을 등록할 때 필요합니다. 다시 보낼 때는 없어도 됩니다. */
+  reference?: LessonRef;
   studentName: string;
   date: string;
   time: string;
   resendRequestId?: number;
   shareOnly?: boolean;
+  /** 홈에서 다시 고르는 경우의 문구와 모달 처리를 사용합니다. */
+  reselect?: boolean;
   parentAllowed?: boolean;
   onClose: () => void;
 };
@@ -42,7 +45,9 @@ export function LiveMakeup(props: Props) {
     ),
   );
   const recoveryKey =
-    resendId === undefined ? `makeup:${lessonKey(props.tutoringId, props.reference)}` : '';
+    resendId === undefined && props.reference
+      ? `makeup:${lessonKey(props.tutoringId, props.reference)}`
+      : '';
   const mutation = useLessonMutation(recoveryKey);
   const saved = useRef(false);
   const [requestId, setRequestId] = useState<number | null>(() =>
@@ -50,6 +55,16 @@ export function LiveMakeup(props: Props) {
   );
   const sharing = useKakaoShare();
   const shareRequestId = requestId ?? (props.shareOnly ? resendId : undefined);
+  function send(sourceId: number) {
+    void sharing
+      .share({ kind: 'MAKEUP', sourceId, tutoringId: props.tutoringId })
+      .then(() => {
+        if (resendId !== undefined)
+          saveRecovery(makeupResendKey(props.tutoringId, resendId), false);
+        props.onClose();
+      })
+      .catch(() => {});
+  }
   if (
     !requestId &&
     resendId === undefined &&
@@ -83,8 +98,8 @@ export function LiveMakeup(props: Props) {
         <ActionButton label="닫기" onPress={props.onClose} />
       </View>
     );
-  if (shareRequestId)
-    return (
+  if (shareRequestId) {
+    const panel = (
       <View
         style={[
           sheetWidth,
@@ -98,22 +113,24 @@ export function LiveMakeup(props: Props) {
       >
         <Text role="heading">보강 후보를 저장했어요</Text>
         <Text>아래 버튼으로 카카오톡 공유 창을 열고 학부모님께 보내 주세요.</Text>
-        <ActionButton
-          label="학부모님께 카톡 보내기"
-          onPress={() => {
-            void sharing
-              .share({ kind: 'MAKEUP', sourceId: shareRequestId, tutoringId: props.tutoringId })
-              .then(() => {
-                if (resendId !== undefined)
-                  saveRecovery(makeupResendKey(props.tutoringId, resendId), false);
-              })
-              .catch(() => {});
-          }}
-        />
+        <ActionButton label="학부모님께 카톡 보내기" onPress={() => send(shareRequestId)} />
         <ActionButton label="닫기" variant="secondary" onPress={props.onClose} />
         {sharing.dialog}
       </View>
     );
+    // 일정 화면은 이미 모달 안이라 홈에서 연 경우에만 감쌉니다.
+    return props.reselect ? (
+      <Modal transparent visible animationType="fade" onRequestClose={props.onClose}>
+        <View
+          style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: semantic.surface.scrim }}
+        >
+          {panel}
+        </View>
+      </Modal>
+    ) : (
+      panel
+    );
+  }
   return (
     <MakeupSheet
       lesson={{
@@ -127,6 +144,7 @@ export function LiveMakeup(props: Props) {
       }}
       initialStep="candidates"
       saveOnly
+      reselect={props.reselect}
       errorMessage={mutation.message || undefined}
       blockedMessage={mutation.blocked ? mutation.message : undefined}
       onClose={props.onClose}
@@ -145,8 +163,10 @@ export function LiveMakeup(props: Props) {
               saveRecovery(makeupResendKey(props.tutoringId, resendId), true);
               saved.current = true;
               setRequestId(resendId);
+              send(resendId);
               return;
             }
+            if (!props.reference) throw new Error('수업 정보를 확인해 주세요.');
             const result = await createMakeup(props.tutoringId, props.reference, slots, signal);
             if (!positiveId(result.makeupRequestId) || !positiveId(result.canceledSessionId))
               throw new Error('보강 등록 결과를 확인해 주세요.');
@@ -157,6 +177,7 @@ export function LiveMakeup(props: Props) {
               result.makeupRequestId,
             );
             setRequestId(result.makeupRequestId);
+            send(result.makeupRequestId);
           });
           return 'saved';
         },

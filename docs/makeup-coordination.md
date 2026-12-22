@@ -17,7 +17,7 @@
 
 ## API 연결 경계
 
-`MakeupSheet`에 `MakeupLesson`과 `MakeupActions`를 전달합니다. 운영 일정과 휴강 완료에서는 `LiveMakeup`이 후보 생성 API를 연결합니다. 실제 카카오 공유와 시간 변경은 아직 연결하지 않았습니다. 운영 화면의 버튼은 후보 저장으로 표시하며 실제 메시지를 보낸 것으로 처리하지 않습니다. 상세 내용은 `lesson-api.md`를 참고합니다. `previewActions.ts`만 지연·실패 예시를 생성합니다.
+`MakeupSheet`에 `MakeupLesson`과 `MakeupActions`를 전달합니다. 운영 일정과 휴강 완료에서는 `LiveMakeup`이 후보 생성 API를 연결합니다. 시간 변경은 아직 연결하지 않았습니다. 운영 화면의 '후보 N개 카톡으로 보내기'는 후보를 저장한 뒤 바로 카카오 공유 창을 열고, 공유를 마치면 시트를 닫습니다. 공유를 취소하면 후보는 저장된 채로 남아 다시 보낼 수 있습니다. 상세 내용은 `lesson-api.md`를 참고합니다. `previewActions.ts`만 지연·실패 예시를 생성합니다.
 
 카카오 공유 창 열림과 실제 전송 완료는 구분합니다. 공유 결과는 opened/cancelled/unavailable로 처리하며 미리보기는 실제 메시지를 보냈다고 표시하지 않습니다. 실제 서버가 휴강 등록을 완료한 후 후보 선택을 취소해도 이미 등록된 휴강을 자동으로 취소하지 않습니다.
 
@@ -32,6 +32,7 @@
 - `?step=candidates&count=1`: 유효한 후보 1개
 - `?step=candidates&count=2`: 후보 2개, 후보 2에만 삭제 버튼
 - `?step=candidates&count=3`: 최대 3개
+- `?step=candidates&count=2&reselect=1`: 홈에서 다시 고르는 문구
 - `?step=candidates&count=1&scenario=error`: 첫 공유 실패 후 재시도
 - `?step=candidates&count=1&scenario=share-cancelled`: 공유 취소 안내
 - `?step=candidates&count=1&consent=no`: 수신 동의 없음

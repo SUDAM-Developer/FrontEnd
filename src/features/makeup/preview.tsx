@@ -13,6 +13,7 @@ export function MakeupPreview() {
     count?: string;
     scenario?: string;
     consent?: string;
+    reselect?: string;
   }>();
   const [visible, setVisible] = useState(true);
   const [actions] = useState(() => createPreviewActions(params.scenario));
@@ -35,6 +36,7 @@ export function MakeupPreview() {
             alreadyCancelled: params.step === 'candidates',
           }}
           actions={actions}
+          reselect={params.reselect === '1'}
           initialStep={params.step === 'candidates' ? 'candidates' : 'action'}
           initialCandidates={
             params.count

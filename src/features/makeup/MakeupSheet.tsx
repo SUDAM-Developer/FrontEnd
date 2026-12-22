@@ -1,4 +1,5 @@
 import arrowDownImage from '../../../assets/images/arrow_down.svg';
+import closeImage from '../../../assets/images/ic_close_24.svg';
 import { useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
@@ -15,6 +16,8 @@ type Picker = { kind: 'date' | 'time'; id: string } | { kind: 'reschedule-time' 
 type Props = {
   lesson: MakeupLesson;
   saveOnly?: boolean;
+  /** 학부모가 다른 날짜를 요청해 다시 고르는 경우 */
+  reselect?: boolean;
   blockedMessage?: string;
   errorMessage?: string;
   actions: MakeupActions;
@@ -25,6 +28,7 @@ type Props = {
 export function MakeupSheet({
   lesson,
   saveOnly = false,
+  reselect = false,
   blockedMessage,
   errorMessage,
   actions,
@@ -166,11 +170,12 @@ export function MakeupSheet({
           {step === 'candidates' && (
             <View style={s.fixedHeading}>
               <Text role="heading" style={s.heading}>
-                보강 후보 날짜 고르기
+                {reselect ? '보강 날짜를 다시 골라 보내 주세요' : '보강 후보 날짜 고르기'}
               </Text>
               <Text style={s.description}>
-                {lesson.dateLabel} {lesson.studentName} 학생의 수업을 휴강해요. 가능한 날짜를 1~3개
-                고르면 학부모님이 그중 하나를 고르고, 안 맞으면 다른 날짜를 요청해요.
+                {reselect
+                  ? '가능한 보강 후보 날짜를 1~3개 다시 골라주세요.'
+                  : `${lesson.dateLabel} ${lesson.studentName} 학생의 수업을 휴강해요. 가능한 날짜를 1~3개 고르면 학부모님이 그중 하나를 고르고, 안 맞으면 다른 날짜를 요청해요.`}
               </Text>
             </View>
           )}
@@ -215,7 +220,7 @@ export function MakeupSheet({
                           }}
                           style={s.remove}
                         >
-                          <Text style={s.removeText}>×</Text>
+                          <Image source={closeImage} style={s.removeIcon} />
                         </Pressable>
                       )}
                     </View>
@@ -337,11 +342,8 @@ export function MakeupSheet({
                   label={
                     error
                       ? '날짜와 시간을 골라주세요'
-                      : saveOnly
-                        ? `보강 후보 ${candidates.length}개 저장하기`
-                        : `후보 ${candidates.length}개 카톡으로 보내기`
+                      : `후보 ${candidates.length}개 카톡으로 보내기`
                   }
-                  tone="strong"
                   disabledAppearance={error && lesson.parentConsented ? 'brand' : 'muted'}
                   disabled={!mayShare}
                   loading={submit.pending}
