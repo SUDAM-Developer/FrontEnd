@@ -44,12 +44,21 @@ export function Spinner() {
 /** 금방 끝나는 조회에는 아무것도 보이지 않아, 로딩 표시가 번쩍이지 않게 합니다. */
 const SPINNER_DELAY_MS = 300;
 
+/** 앞 단계의 로딩이 사라진 직후면 이어서 보여 줘, 사이에 빈 화면이 끼지 않게 합니다. */
+const SPINNER_HANDOFF_MS = 100;
+let spinnerHiddenAt = -SPINNER_HANDOFF_MS;
+
 export function DelayedSpinner() {
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useState(() => Date.now() - spinnerHiddenAt < SPINNER_HANDOFF_MS);
   useEffect(() => {
-    const timer = setTimeout(() => setShown(true), SPINNER_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, []);
+    if (!shown) {
+      const timer = setTimeout(() => setShown(true), SPINNER_DELAY_MS);
+      return () => clearTimeout(timer);
+    }
+    return () => {
+      spinnerHiddenAt = Date.now();
+    };
+  }, [shown]);
   return <View style={s.center}>{shown ? <Spinner /> : null}</View>;
 }
 

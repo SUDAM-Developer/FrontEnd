@@ -179,7 +179,7 @@ export default function TermsScreen({ onSave, documents, initialChecked = false 
 
 const s = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: semantic.surface.input, alignItems: 'center' },
-  phone: { flex: 1, width: '100%', maxWidth: 390 },
+  phone: { flex: 1, width: '100%', maxWidth: 440 },
   header: { height: 72, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { ...typography.body[1].semiBold, color: semantic.text.default.strong },
   back: {

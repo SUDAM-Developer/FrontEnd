@@ -111,7 +111,7 @@ export function CalendarSubscriptionSheet({
 const s = StyleSheet.create({
   sheet: {
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 440,
     maxHeight: '95%',
     backgroundColor: semantic.surface.subtle,
     borderTopLeftRadius: radius.large,

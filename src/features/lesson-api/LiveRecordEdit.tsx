@@ -1,3 +1,5 @@
+import arrowBackImage from '../../../assets/images/arrow_back.svg';
+import { Image } from 'expo-image';
 import { useCallback, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
@@ -146,7 +148,7 @@ function Editor({
             onPress={onBack}
             style={s.back}
           >
-            <Text style={s.backText}>←</Text>
+            <Image source={arrowBackImage} style={s.backIcon} accessible={false} />
           </Pressable>
           <Text role="heading" style={s.headerTitle}>
             수업 기록 수정

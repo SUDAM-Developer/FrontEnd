@@ -209,7 +209,7 @@ export function useKakaoShare() {
         <ScrollView
           style={{
             width: '100%',
-            maxWidth: 390,
+            maxWidth: 440,
             maxHeight: '80%',
             backgroundColor: semantic.surface.input,
             borderRadius: radius.large,

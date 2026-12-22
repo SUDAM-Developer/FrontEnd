@@ -66,7 +66,7 @@ export function IntroductionEntry() {
 }
 export function IntroductionInputLive() {
   const router = useRouter();
-  const { state, retry } = useApiResource(getIntroduction);
+  const { state, retry } = useApiResource(getIntroduction, { keepData: true });
   const submit = useSubmission();
   const [error, setError] = useState('');
   const [generating, setGenerating] = useState(false);
@@ -143,6 +143,7 @@ export function IntroductionDiagnosisLive() {
       ]);
       return { intro, checkout };
     }, []),
+    { keepData: true },
   );
   usePendingRefresh(state.status === 'ready' && state.data.intro.aiStatus === 'PENDING', retry);
   const submit = useSubmission();
@@ -252,7 +253,7 @@ function fullDraft(v: IntroResponse): IntroductionDraft {
   ) as IntroductionDraft;
 }
 export function IntroductionFullLive() {
-  const { state, retry } = useApiResource(getIntroduction);
+  const { state, retry } = useApiResource(getIntroduction, { keepData: true });
   const router = useRouter();
   const { query, back } = useIntroductionBack();
   const [latest, setLatest] = useState<{ source: IntroResponse; data: IntroResponse } | null>(null);

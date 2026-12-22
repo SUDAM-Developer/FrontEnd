@@ -6,7 +6,7 @@ import { useApiResource } from '@/hooks/useApiResource';
 export default function Screen() {
   const router = useRouter();
   const { status } = useLocalSearchParams<{ status?: string }>();
-  const { state, retry } = useApiResource(loadSentRecords);
+  const { state, retry } = useApiResource(loadSentRecords, { keepData: true });
   return (
     <SentRecordsScreen
       initialStatus={status === 'unsent' ? 'unsent' : 'sent'}

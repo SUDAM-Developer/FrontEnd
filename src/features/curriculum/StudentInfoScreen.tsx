@@ -322,7 +322,7 @@ function OptionGroup({ label, other: { visible, ...inputProps }, children }: Opt
 
 const s = StyleSheet.create({
   safe: { flex: 1, alignItems: 'center', backgroundColor: semantic.surface.input },
-  phone: { flex: 1, width: '100%', maxWidth: 390 },
+  phone: { flex: 1, width: '100%', maxWidth: 440 },
   navBar: {
     flexDirection: 'row',
     alignItems: 'center',

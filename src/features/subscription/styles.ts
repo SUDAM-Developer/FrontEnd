@@ -10,7 +10,7 @@ export const s = StyleSheet.create({
   },
   sheet: {
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 440,
     height: 570,
     maxHeight: '90%',
     backgroundColor: gray[0],

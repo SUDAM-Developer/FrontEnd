@@ -214,7 +214,7 @@ export function ProfileEditScreen({
 
 const s = StyleSheet.create({
   page: { flex: 1, alignItems: 'center', backgroundColor: semantic.surface.input },
-  phone: { flex: 1, width: '100%', maxWidth: 390 },
+  phone: { flex: 1, width: '100%', maxWidth: 440 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -6,7 +6,7 @@ import { ApiState } from '@/components/ApiState';
 import { useApiResource } from '@/hooks/useApiResource';
 import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
 export function AuthGate({ children }: { children: ReactNode }) {
-  const { state, retry } = useApiResource(getMe);
+  const { state, retry } = useApiResource(getMe, { keepData: true });
   const { setProfile } = useOnboarding();
   useEffect(() => {
     if (state.status === 'ready' && state.data.name)

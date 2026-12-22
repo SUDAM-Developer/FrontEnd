@@ -171,7 +171,7 @@ const s = StyleSheet.create({
   frame: {
     flex: 1,
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 440,
     overflow: 'hidden',
     backgroundColor: semantic.surface.input,
   },

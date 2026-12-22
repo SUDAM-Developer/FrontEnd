@@ -7,7 +7,7 @@ import { useApiResource } from '@/hooks/useApiResource';
 
 export default function Screen() {
   const router = useRouter();
-  const { state, retry } = useApiResource(getSettings);
+  const { state, retry } = useApiResource(getSettings, { keepData: true });
   if (state.status !== 'ready')
     return (
       <ApiState

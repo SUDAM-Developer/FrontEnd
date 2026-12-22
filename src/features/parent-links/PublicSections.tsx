@@ -6,7 +6,7 @@ export const publicStyles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: semantic.surface.input },
   content: {
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 440,
     alignSelf: 'center',
     padding: padding[24],
     gap: gap[20],

@@ -5,6 +5,25 @@
   }
 }
 
+/* 어느 기기에서든 앱 영역의 폭은 같은 상한을 씁니다. 화면·시트의 maxWidth(440)와 같은 값입니다. */
+body {
+  background: #f3f4f7;
+}
+
+#root {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+/* 팝업의 어두운 배경도 앱 영역 안에만 깝니다. */
+body > div:not(#root) [aria-modal='true'] {
+  right: auto;
+  left: 50%;
+  width: min(440px, 100%);
+  transform: translateX(-50%);
+}
+
 /* PC에서는 모바일 앱 영역을 가운데 배치하고, 낮은 창에서는 창 높이에 맞춥니다. */
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
   body {

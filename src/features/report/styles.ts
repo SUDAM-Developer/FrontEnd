@@ -5,7 +5,7 @@ import { gap, grid, lineWeight, padding, radius } from '@/styles/measurement';
 
 export const s = StyleSheet.create({
   safe: { flex: 1, alignItems: 'center', backgroundColor: c.surface.input },
-  phone: { flex: 1, width: '100%', maxWidth: 390 },
+  phone: { flex: 1, width: '100%', maxWidth: 440 },
   header: { height: 52, justifyContent: 'center', paddingHorizontal: grid.margin },
   title: { ...t.heading[1].bold, color: c.text.default.strong },
   divider: { height: 16, backgroundColor: c.surface.default },
@@ -135,7 +135,7 @@ export const empty = StyleSheet.create({
 export const detail = StyleSheet.create({
   // 탭 화면((tabs)/_layout)과 같이 폰 바깥은 회색, 폰 안은 흰색으로 둡니다.
   page: { flex: 1, alignItems: 'center', backgroundColor: '#f3f4f7' },
-  safe: { flex: 1, width: '100%', maxWidth: 390, backgroundColor: c.surface.input },
+  safe: { flex: 1, width: '100%', maxWidth: 440, backgroundColor: c.surface.input },
   // 웹에서는 상태바 높이만큼 위를 띄웁니다. (TutoringFormLayout과 같음)
   phone: { flex: 1, paddingTop: Platform.OS === 'web' ? 44 : 0 },
   navBar: {
@@ -325,7 +325,7 @@ export const detail = StyleSheet.create({
 export const feeSheet = StyleSheet.create({
   sheet: {
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 440,
     maxHeight: '92%',
     backgroundColor: c.surface.subtle,
     borderTopLeftRadius: radius.large,

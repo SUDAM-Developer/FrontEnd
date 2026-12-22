@@ -36,10 +36,11 @@ export default function Screen() {
         throw new Error('선생님 정보를 확인할 수 없어요. 다시 시도해 주세요.');
       return result;
     }, []),
+    { keepData: true },
   );
   const preparation = usePreparation();
   const refreshPreparation = preparation.retry;
-  const summary = useApiResource(loadHomeSummary);
+  const summary = useApiResource(loadHomeSummary, { keepData: true });
   const hide = useSubmission();
   const handoff = useSubmission();
   const draft = useTutoringDraft();
@@ -71,6 +72,7 @@ export default function Screen() {
       async (signal: AbortSignal) => (nextId ? getTutoringInvited(nextId, signal) : false),
       [nextId],
     ),
+    { keepData: true },
   );
   if (
     profile.state.status !== 'ready' ||

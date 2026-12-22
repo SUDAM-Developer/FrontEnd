@@ -6,7 +6,7 @@ import { useApiResource } from '@/hooks/useApiResource';
 import { confirmPayment } from '@/apis/billing';
 export default function Screen() {
   const sharing = useKakaoShare();
-  const { state, retry } = useApiResource(loadIncome);
+  const { state, retry } = useApiResource(loadIncome, { keepData: true });
   return (
     <>
       <Tabs.Screen options={{ headerShown: false }} />

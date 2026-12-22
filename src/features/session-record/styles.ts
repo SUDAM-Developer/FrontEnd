@@ -4,7 +4,7 @@ import { padding, grid, radius, gap } from '@/styles/measurement';
 import { typography as t } from '@/styles/typography';
 export const s = StyleSheet.create({
   safe: { flex: 1, alignItems: 'center', backgroundColor: c.surface.input },
-  phone: { flex: 1, width: '100%', maxWidth: 390 },
+  phone: { flex: 1, width: '100%', maxWidth: 440 },
   header: { height: 72, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { ...t.body[1].semiBold, color: c.text.default.strong },
   back: {
@@ -15,7 +15,7 @@ export const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backText: { color: c.icon.primary, fontSize: 26 },
+  backIcon: { width: 24, height: 24 },
   leave: { position: 'absolute', right: grid.margin, minHeight: 44, justifyContent: 'center' },
   link: { ...t.body[4].semiBold, color: c.text.brand.assistive },
   scroll: { flex: 1 },
@@ -88,7 +88,7 @@ export const s = StyleSheet.create({
   warning: { ...t.caption[1].regular, color: c.text.feedback.warning },
   sheet: {
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 440,
     maxHeight: '92%',
     backgroundColor: c.surface.subtle,
     borderTopLeftRadius: radius.large,

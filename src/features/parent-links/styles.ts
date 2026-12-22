@@ -4,7 +4,7 @@ const { gray, blue } = primitive;
 export const s = StyleSheet.create({
   safe: { flex: 1, width: '100%', backgroundColor: '#FFF' },
   page: { flex: 1, alignItems: 'center', backgroundColor: '#F3F4F7' },
-  phone: { width: '100%', maxWidth: 390, flex: 1 },
+  phone: { width: '100%', maxWidth: 440, flex: 1 },
   preview: {
     fontSize: 10,
     lineHeight: 18,

@@ -1,3 +1,5 @@
+import arrowBackImage from '../../../assets/images/arrow_back.svg';
+import { Image } from 'expo-image';
 import { padding } from '@/styles/measurement';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -79,9 +81,7 @@ export function PaymentGuideScreen({
           onPress={onBack}
           style={s.back}
         >
-          <Text accessible={false} style={s.backText}>
-            ←
-          </Text>
+          <Image source={arrowBackImage} style={s.backIcon} accessible={false} />
         </Pressable>
         <Text role="heading" style={s.headerTitle}>
           결제

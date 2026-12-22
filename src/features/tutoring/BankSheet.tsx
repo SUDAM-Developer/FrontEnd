@@ -201,7 +201,7 @@ const toRows = <T,>(items: readonly T[]) =>
 const s = StyleSheet.create({
   sheet: {
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 440,
     // 검색 결과 수에 따라 시트 높이가 바뀌면 입력할 때마다 출렁여서 높이를 고정합니다.
     height: '80%',
     gap: gap[8],

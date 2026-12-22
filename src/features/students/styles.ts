@@ -6,7 +6,7 @@ import { gap, grid, lineWeight, padding, radius } from '@/styles/measurement';
 /** 학생 목록 (Figma: T-16 학생 목록) */
 export const s = StyleSheet.create({
   safe: { flex: 1, alignItems: 'center', backgroundColor: c.surface.input },
-  phone: { flex: 1, width: '100%', maxWidth: 390 },
+  phone: { flex: 1, width: '100%', maxWidth: 440 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -77,7 +77,7 @@ export const tagTones = {
 export const sheet = StyleSheet.create({
   sheet: {
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 440,
     height: 332,
     maxHeight: '95%',
     backgroundColor: '#FBFBFF',

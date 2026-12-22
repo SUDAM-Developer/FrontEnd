@@ -215,7 +215,7 @@ export default function ProfileScreen({
 }
 const s = StyleSheet.create({
   safeArea: { flex: 1, alignItems: 'center', backgroundColor: semantic.surface.input },
-  phone: { flex: 1, width: '100%', maxWidth: 390 },
+  phone: { flex: 1, width: '100%', maxWidth: 440 },
   header: { height: 54, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { ...typography.body[1].semiBold, color: semantic.text.default.strong },
   back: {

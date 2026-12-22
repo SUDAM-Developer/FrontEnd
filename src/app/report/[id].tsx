@@ -26,7 +26,7 @@ function ReportDetailRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback((signal: AbortSignal) => loadReportDetail(id, signal), [id]);
   const loadComment = useCallback((signal: AbortSignal) => loadReportComment(id, signal), [id]);
-  const { state, retry } = useApiResource(load);
+  const { state, retry } = useApiResource(load, { keepData: true });
   const sharing = useKakaoShare();
   const [fee, setFee] = useState<{ reportId: string; value: ReportDetail['fee'] } | null>(null);
   if (state.status !== 'ready')

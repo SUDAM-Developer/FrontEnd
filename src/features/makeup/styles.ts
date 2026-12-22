@@ -5,7 +5,7 @@ import { radius, padding, gap } from '@/styles/measurement';
 export const s = StyleSheet.create({
   sheet: {
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 440,
     maxHeight: '92%',
     backgroundColor: c.surface.subtle,
     borderTopLeftRadius: radius.large,
