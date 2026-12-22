@@ -9,7 +9,7 @@ export type SettingsView = {
   /** 이용권 1개월 연장을 아직 쓰지 않은 경우에만 true */
   canExtendCurriculum?: boolean;
   subscriptionLabel: string;
-  /** 입금 요청이 있을 때만 표시합니다. */
+  /** 상품별 최근 입금 요청 상태. 불러오지 못했으면 없습니다. */
   depositLabel?: string;
   pushEnabled: boolean;
   /** 보낸 기록 수. 불러오지 못했으면 없습니다. */

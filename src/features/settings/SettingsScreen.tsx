@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Image } from 'expo-image';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { TermsDocumentSheet } from '@/features/terms/TermsDocumentSheet';
 import { termsDocuments } from '@/features/terms/documents';
 import { documentTitle } from '@/features/terms/terms';
 import type { DocumentId } from '@/features/terms/terms';
+import { apiMessage } from '@/hooks/useApiResource';
 import type { Resource } from '@/hooks/useApiResource';
 import { primitive, semantic } from '@/styles/colors';
 import { gap, grid, lineWeight, padding, radius } from '@/styles/measurement';
@@ -19,17 +20,24 @@ import { SettingsRow, SettingsSection } from './SettingsRow';
 import type { PendingPayment, SettingsView } from './types';
 import { WithdrawalSheet } from './WithdrawalSheet';
 
+const introductionTag = {
+  none: 'neutral',
+  diagnosed: 'neutral',
+  pending: 'warning',
+  open: 'success',
+  unknown: undefined,
+} as const;
 const introductionAction = {
   none: '만들기',
-  diagnosed: '진단 보기',
-  pending: '진단 보기',
+  diagnosed: '다시 보기',
+  pending: '다시 보기',
   open: '다시 보기',
   unknown: '보기',
 };
 const introductionLabel = {
   none: '없음',
-  diagnosed: '진단 완료',
-  pending: '입금 확인 중',
+  diagnosed: '진단 결과',
+  pending: '승인 대기',
   open: '열림',
   unknown: '-',
 };
@@ -43,10 +51,8 @@ type SettingsScreenProps = {
   onDelete: () => Promise<void>;
   onOpenSentRecords: () => void;
   onOpenIntroduction?: () => void;
-  onOpenPaymentHistory?: () => void;
-  onPurchaseCurriculum?: () => void;
-  onExtendCurriculum?: () => void;
-  onOpenSubscription?: () => void;
+  /** 화면 이동 없이 이용권을 1개월 연장합니다. 실패하면 안내할 오류를 던집니다. */
+  onExtendCurriculum: () => Promise<void>;
   /** 알림 등록이 연결되기 전에는 전달하지 않습니다. 없으면 시트가 준비 중 안내를 표시합니다. */
   onAllowNotification?: () => void;
   /** 알림 해제가 연결되기 전에는 전달하지 않습니다. */
@@ -71,10 +77,7 @@ export function SettingsScreen({
   onDelete,
   onOpenSentRecords,
   onOpenIntroduction,
-  onOpenPaymentHistory,
-  onPurchaseCurriculum,
   onExtendCurriculum,
-  onOpenSubscription,
   onAllowNotification,
   onTurnOffNotification,
   toast,
@@ -85,8 +88,25 @@ export function SettingsScreen({
   const [withdrawing, setWithdrawing] = useState(false);
   const [legalDocument, setLegalDocument] = useState<DocumentId | null>(null);
   const closeNotificationSheet = () => setNotificationSheet(null);
-  const notReady = (title: string) =>
-    setDialog({ title, body: '아직 준비 중이에요. 이용할 수 있게 되면 안내해 드릴게요.' });
+  const extending = useRef(false);
+  async function extend() {
+    if (extending.current) return;
+    if (!data.canExtendCurriculum) {
+      setDialog({
+        title: '1개월 연장',
+        body: '연장할 수 있는 이용권이 없어요. 사용하지 않은 이용권만 한 번 연장할 수 있어요.',
+      });
+      return;
+    }
+    extending.current = true;
+    try {
+      await onExtendCurriculum();
+    } catch (error) {
+      setDialog({ title: '1개월 연장', body: apiMessage(error) });
+    } finally {
+      extending.current = false;
+    }
+  }
 
   return (
     <SafeAreaView style={s.page}>
@@ -128,7 +148,7 @@ export function SettingsScreen({
               label="내 과외 소개서"
               value={introductionAction[data.introduction]}
               valueTone="neutral"
-              onPress={onOpenIntroduction ?? (() => notReady('내 과외 소개서'))}
+              onPress={onOpenIntroduction}
             />
           </SettingsSection>
 
@@ -136,30 +156,21 @@ export function SettingsScreen({
             <SettingsRow
               label="소개서 전문"
               value={introductionLabel[data.introduction]}
-              tag={data.introduction === 'open'}
+              tag={introductionTag[data.introduction]}
             />
             <SettingsRow
               label="커리큘럼 이용권"
               value={data.curriculum.label}
               valueTone={data.curriculum.active ? 'brand' : 'weak'}
-              onPress={onPurchaseCurriculum}
             />
-            {data.canExtendCurriculum && (
-              <SettingsRow
-                label="학생 문의가 아직 없다면"
-                value={extendLabel}
-                valueTone="brand"
-                onPress={onExtendCurriculum ?? (() => notReady('이용권 1개월 연장'))}
-              />
-            )}
-            <SettingsRow label="구독" value={data.subscriptionLabel} onPress={onOpenSubscription} />
-            {(data.depositLabel || onOpenPaymentHistory) && (
-              <SettingsRow
-                label="입금 내역"
-                value={data.depositLabel ?? '보기'}
-                onPress={onOpenPaymentHistory}
-              />
-            )}
+            <SettingsRow
+              label="학생 문의가 아직 없다면"
+              value={extendLabel}
+              valueTone="brand"
+              onPress={() => void extend()}
+            />
+            <SettingsRow label="구독" value={data.subscriptionLabel} />
+            <SettingsRow label="입금 내역" value={data.depositLabel ?? '-'} />
           </SettingsSection>
 
           <SettingsSection title="알림">
@@ -181,6 +192,7 @@ export function SettingsScreen({
             <SettingsRow label="개인정보처리방침" onPress={() => setLegalDocument('policy')} />
             <SettingsRow
               label="로그아웃"
+              arrow={false}
               onPress={() =>
                 setDialog({
                   title: '로그아웃',
@@ -189,9 +201,9 @@ export function SettingsScreen({
                 })
               }
             />
-            <SettingsRow label="회원 탈퇴" onPress={() => setWithdrawing(true)} />
+            <SettingsRow label="회원 탈퇴" arrow={false} onPress={() => setWithdrawing(true)} />
           </SettingsSection>
-          <Text style={s.footnote}>탈퇴하면 학부모 · 학생 연락처는 바로 삭제돼요</Text>
+          <Text style={s.footnote}>탈퇴하면 학부모 · 학생 연락처는 바로 삭제돼요.</Text>
         </ScrollView>
         {toast && <Toast message={toast} onHide={onToastHide} />}
       </View>
