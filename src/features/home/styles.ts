@@ -95,7 +95,6 @@ export const s = StyleSheet.create({
   taskCount: { fontSize: 13, color: gray[200] },
   taskCountActive: { color: orange[300] },
   taskCountMessage: { color: blue[450] },
-  emptyTasks: { borderWidth: 1, borderColor: gray[100] },
   loadingRoot: { flex: 1 },
   skeleton: { backgroundColor: gray[100], borderRadius: 8 },
   bannerSkeleton: { height: 92, backgroundColor: gray[100] },
@@ -103,7 +102,7 @@ export const s = StyleSheet.create({
   lessonSkeleton: { height: 168, width: '100%', flexShrink: 0 },
   // 다음 카드가 오른쪽 끝에 살짝 보입니다.
   lessonSkeletonPeek: { backgroundColor: gray[0] },
-  tasksSkeleton: { height: 170 },
+  tasksSkeleton: { height: 208 },
   skeletonDot: { marginHorizontal: 2 },
   skeletonActiveDot: { width: 16 },
   emptyCard: {

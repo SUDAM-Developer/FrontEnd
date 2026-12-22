@@ -125,6 +125,8 @@ const data = {
     reportToSendCount: 0,
     unpaidInvoiceCount: 0,
     oldestUnsentShare: null,
+    makeupReplyCount: 1,
+    oldestMakeupReply: { makeupRequestId: 5, tutoringId: 9 },
   },
   invoices: { unpaidCount: 0, items: [] },
   reports: { items: [] },
@@ -151,9 +153,10 @@ test('리포트·입금 0건도 수업을 지우거나 첫 과외로 간주하�
     assert.equal('firstTutoring' in result, false);
     assert.deepEqual(
       result.tasks.map((v) => v.count),
-      [7, 3, 0, 0],
+      [7, 3, 0, 0, 1],
     );
-    assert.equal(api.knownTaskTotal(result.tasks), 10);
+    assert.equal(api.knownTaskTotal(result.tasks), 11);
+    assert.equal(result.tasks.at(-1).tutoringId, 9);
     assert.equal(calls.find((v) => v.name === 'daily').day, date);
     assert.ok(calls.every((v) => v.signal === signal));
   } finally {
@@ -172,7 +175,7 @@ test('조회 실패를 수업 없음·0건으로 바꾸지 않고 전체 합계�
     assert.equal(api.knownTaskTotal(result.tasks), null);
     assert.deepEqual(
       result.tasks.map((v) => v.count),
-      [null, null, null, null],
+      [null, null, null, null, null],
     );
     assert.deepEqual(result.taskErrors, ['할 일']);
   } finally {

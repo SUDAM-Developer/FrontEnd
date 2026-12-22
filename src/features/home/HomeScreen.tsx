@@ -281,7 +281,7 @@ export function HomeScreen({
                 <Text style={s.sectionTitle}>할 일</Text>
                 <Text style={s.sectionCount}>{todoCount ?? '-'}</Text>
               </View>
-              <View style={[s.tasks, !completion && data.lessons.length === 0 && s.emptyTasks]}>
+              <View style={s.tasks}>
                 {data.tasks.map((task, index) => (
                   <Pressable
                     key={task.id}
