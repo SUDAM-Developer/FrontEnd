@@ -13,10 +13,12 @@ export type HomeLesson = {
   totalCount: number;
 };
 export type HomeTask = {
-  id: 'records' | 'messages' | 'reports' | 'income';
+  id: 'records' | 'messages' | 'reports' | 'income' | 'makeup';
   label: string;
   /** null은 조회 API가 없거나 조회에 실패한 상태이며 0건이 아닙니다. */
   count: number | null;
+  /** 보강 답변 줄에서 열 학생 상세의 과외 ID */
+  tutoringId?: number;
 };
 export type HomeData = {
   teacherLabel: string;

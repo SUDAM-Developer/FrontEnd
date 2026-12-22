@@ -215,7 +215,11 @@ export default function Screen() {
           if (task.id === 'income') router.push('/income');
           else if (task.id === 'reports') router.push('/reports');
           else if (task.id === 'records') router.push('/schedule');
-          else router.push('/settings/sent-records?status=unsent');
+          else if (task.id === 'makeup') {
+            if (task.tutoringId)
+              router.push({ pathname: '/student/[id]', params: { id: String(task.tutoringId) } });
+            else router.push('/schedule');
+          } else router.push('/settings/sent-records?status=unsent');
         }}
       />
       {installOpen && (

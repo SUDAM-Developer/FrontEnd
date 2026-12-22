@@ -10,6 +10,8 @@ export type HomeTodos = {
     sourceId: number | null;
     participantId: number;
   } | null;
+  makeupReplyCount: number;
+  oldestMakeupReply: { makeupRequestId: number; tutoringId: number } | null;
 };
 export async function getHomeTodos(signal?: AbortSignal) {
   const v = await request<HomeTodos>('/api/v1/home/todos', { signal });
@@ -20,6 +22,7 @@ export async function getHomeTodos(signal?: AbortSignal) {
       v.unsentShareCount,
       v.reportToSendCount,
       v.unpaidInvoiceCount,
+      v.makeupReplyCount,
     ].every((n) => Number.isSafeInteger(n) && n >= 0) ||
     (v.unsentShareCount === 0 && v.oldestUnsentShare !== null)
   )

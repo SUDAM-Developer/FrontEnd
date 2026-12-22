@@ -37,5 +37,6 @@ export const homePreviewData: HomeData = {
     { id: 'messages', label: '안 보낸 카톡', count: 0 },
     { id: 'reports', label: '발송 대기 정산 리포트', count: 0 },
     { id: 'income', label: '미입금', count: 1 },
+    { id: 'makeup', label: '보강 답변 확인', count: 1 },
   ],
 };

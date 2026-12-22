@@ -66,6 +66,8 @@ test('홈 할 일은 전용 서버 합계를 검증하고 누락·음수를 0으
       reportToSendCount: 2,
       unpaidInvoiceCount: 4,
       oldestUnsentShare: null,
+      makeupReplyCount: 0,
+      oldestMakeupReply: null,
     };
     assert.equal((await api.getHomeTodos()).unrecordedSessionCount, 8);
     body = { ...body, unpaidInvoiceCount: -1 };
