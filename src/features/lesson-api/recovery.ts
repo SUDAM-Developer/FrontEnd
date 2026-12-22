@@ -22,3 +22,7 @@ export function markUncertain(id: string) {
 export function lessonKey(id: number, ref: object) {
   return `${id}:${JSON.stringify(Object.entries(ref).sort(([a], [b]) => a.localeCompare(b)))}`;
 }
+
+export function makeupResendKey(tutoringId: number, requestId: number) {
+  return `makeup-resend:${tutoringId}:${requestId}`;
+}

@@ -1,3 +1,4 @@
+import { positiveId } from '@/features/lesson-api/model';
 import { request } from './client';
 import { parseEvent } from '@/features/schedule/eventModel';
 import type { TeacherEvent } from '@/features/schedule/eventModel';
@@ -33,7 +34,11 @@ export type ScheduleLesson = {
   timeChanged: boolean;
   pendingTimeChange: boolean;
   cancelReason: string | null;
-  makeup: unknown;
+  makeup: {
+    makeupRequestId: number;
+    status: 'SENT' | 'SELECTED' | 'OTHER_DATE_REQUESTED';
+    isExpired: boolean;
+  } | null;
   cycle: {
     cycleNo: number;
     noInCycle: number | null;
@@ -44,6 +49,17 @@ export type ScheduleLesson = {
   };
   action: string;
 };
+export function makeupRequestToResend(lesson: ScheduleLesson) {
+  const { makeup } = lesson;
+  if (lesson.status !== 'CANCELED' || !positiveId(makeup?.makeupRequestId)) return null;
+  if (
+    makeup.status === 'OTHER_DATE_REQUESTED' ||
+    (makeup.status === 'SENT' && makeup.isExpired === true)
+  )
+    return makeup.makeupRequestId;
+  return null;
+}
+
 export type DailySchedule = {
   date: string;
   isToday: boolean;
