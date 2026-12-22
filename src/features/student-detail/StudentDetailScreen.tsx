@@ -1,6 +1,9 @@
 import { EndTutoringSheet } from './EndTutoringSheet';
-import { useCallback, useState } from 'react';
+import { Children, Fragment, isValidElement, useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
+import { Image } from 'expo-image';
+import arrowBackImage from '../../../assets/images/arrow_back.svg';
+import arrowRightImage from '../../../assets/images/arrow_right_16.svg';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,7 +13,9 @@ import { ApiState } from '@/components/ApiState';
 import { ActionButton } from '@/components/ActionButton';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
+import { dateLabel as lessonDay } from '@/features/schedule/dates';
 import { detailStyles as s } from './styles';
+import { gap } from '@/styles/measurement';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { Chip } from '@/components/Chip';
 import { frequencies, receiveLabels } from './model';
@@ -25,8 +30,23 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
       <Text role="heading" style={s.heading}>
         {title}
       </Text>
-      <View style={s.card}>{children}</View>
+      <View style={s.card}>
+        {rows(children).map((row, index) => (
+          <Fragment key={index}>
+            {index > 0 && <View style={s.line} />}
+            {row}
+          </Fragment>
+        ))}
+      </View>
     </View>
+  );
+}
+/** 조건부 묶음까지 펼쳐, 보이는 줄 사이에만 구분선을 넣습니다. */
+function rows(children: ReactNode): ReactNode[] {
+  return Children.toArray(children).flatMap((child) =>
+    isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
+      ? rows(child.props.children)
+      : [child],
   );
 }
 export default function StudentDetailScreen() {
@@ -122,6 +142,10 @@ function Detail({
         `${['월', '화', '수', '목', '금', '토', '일'][v.dayOfWeek - 1]} ${v.startTime.slice(0, 5)}–${v.endTime.slice(0, 5)}`,
     )
     .join(' · ');
+  // 초대하기 전인 학생에게는 알림을 보낼 수 없어 스위치 대신 상태를 보여 줍니다.
+  const studentInvited = d.receivers.some(
+    (r) => r.role === 'STUDENT' && r.receiveStatus !== 'NOT_INVITED',
+  );
   const acceptedParent = d.receivers.some(
     (r) => r.role === 'PARENT' && ['LINK', 'APP'].includes(r.receiveStatus),
   );
@@ -146,12 +170,12 @@ function Detail({
             onPress={() => router.replace('/students')}
             style={s.back}
           >
-            <Text style={s.backText}>‹</Text>
+            <Image source={arrowBackImage} style={s.backIcon} accessible={false} />
           </Pressable>
           <Text role="heading" style={s.title}>
             {d.student.name}
           </Text>
-          <View style={{ width: 32 }} />
+          <View style={s.backIcon} />
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
           <View style={s.summary}>
@@ -206,7 +230,7 @@ function Detail({
               history.map((p) => (
                 <Row
                   key={p.policyId}
-                  label={`${p.effectiveFromDate ? `${Number(p.effectiveFromDate.slice(5, 7))}월 ${Number(p.effectiveFromDate.slice(8, 10))}일` : `${p.effectiveCycleNo}번째`} 사이클부터`}
+                  label={`${p.effectiveFromDate ? `${Number(p.effectiveFromDate.slice(5, 7))}월 ${Number(p.effectiveFromDate.slice(8, 10))}일${p.effectiveCycleNo === 1 ? ' 첫' : ''}` : `${p.effectiveCycleNo}번째`} 사이클부터`}
                   value={
                     p.scheduled
                       ? `${won(p.tuitionFee)} 적용 예정`
@@ -258,53 +282,64 @@ function Detail({
             )}
           </Card>
           <Card title="공유 설정">
-            <View style={s.settingGroup}>
+            <View style={s.chipGroup}>
               <Text style={s.label}>학부모님께 근황 보내기</Text>
               <View style={s.chips}>
                 {(Object.keys(frequencies) as (keyof typeof frequencies)[]).map((f) => (
-                  <Chip
-                    key={f}
-                    role="radio"
-                    label={frequencies[f]}
-                    selected={settings.parentUpdateFrequency === f}
-                    disabled={!active || blocked}
-                    onPress={() =>
-                      updateSettings({ parentUpdateFrequency: f }, '근황 공유 설정을 저장했어요.')
-                    }
-                  />
+                  <View key={f} style={s.chipSlot}>
+                    <Chip
+                      fill
+                      muted
+                      role="radio"
+                      label={frequencies[f]}
+                      selected={settings.parentUpdateFrequency === f}
+                      disabled={!active || blocked}
+                      onPress={() =>
+                        updateSettings({ parentUpdateFrequency: f }, '근황 공유 설정을 저장했어요.')
+                      }
+                    />
+                  </View>
                 ))}
               </View>
             </View>
-            <View style={s.toggleRow}>
-              <Text style={s.label}>학생 숙제 알림</Text>
-              <ToggleSwitch
-                accessibilityLabel="학생 숙제 알림"
-                value={settings.homeworkNotifyEnabled}
-                disabled={!active || blocked}
-                onValueChange={(value) =>
-                  updateSettings(
-                    { homeworkNotifyEnabled: value },
-                    value ? '학생에게 숙제 알림을 보내요' : '학생 숙제 알림을 껐어요',
-                  )
-                }
-              />
-            </View>
+            {studentInvited ? (
+              <View style={s.row}>
+                <Text style={s.label}>학생 숙제 알림</Text>
+                <View style={s.toggle}>
+                  <ToggleSwitch
+                    accessibilityLabel="학생 숙제 알림"
+                    value={settings.homeworkNotifyEnabled}
+                    disabled={!active || blocked}
+                    onValueChange={(value) =>
+                      updateSettings(
+                        { homeworkNotifyEnabled: value },
+                        value ? '학생에게 숙제 알림을 보내요' : '학생 숙제 알림을 껐어요',
+                      )
+                    }
+                  />
+                </View>
+              </View>
+            ) : (
+              <Row label="학생 숙제 알림" value="학생 초대 전" />
+            )}
             <View style={s.settingGroup}>
-              <View style={s.togglePlain}>
+              <View style={s.row}>
                 <Text style={s.label}>미입금 알림</Text>
-                <ToggleSwitch
-                  accessibilityLabel="미입금 알림"
-                  value={settings.unpaidReminderEnabled}
-                  disabled={!active || blocked}
-                  onValueChange={(value) =>
-                    updateSettings(
-                      { unpaidReminderEnabled: value },
-                      value
-                        ? '입금이 안 되면 수업 전날 선생님께 알려드려요'
-                        : '미입금 알림을 껐어요',
-                    )
-                  }
-                />
+                <View style={s.toggle}>
+                  <ToggleSwitch
+                    accessibilityLabel="미입금 알림"
+                    value={settings.unpaidReminderEnabled}
+                    disabled={!active || blocked}
+                    onValueChange={(value) =>
+                      updateSettings(
+                        { unpaidReminderEnabled: value },
+                        value
+                          ? '입금이 안 되면 수업 전날 선생님께 알려드려요'
+                          : '미입금 알림을 껐어요',
+                      )
+                    }
+                  />
+                </View>
               </View>
               <Text style={s.helper}>전날 9시, 선생님께 알림을 보내드려요</Text>
             </View>
@@ -342,7 +377,7 @@ function Detail({
                 label="다음 수업"
                 value={
                   d.upcoming?.nextLesson
-                    ? `${dateLabel(d.upcoming.nextLesson.date)} ${d.upcoming.nextLesson.startTime.slice(0, 5)}`
+                    ? `${lessonDay(d.upcoming.nextLesson.date)} ${d.upcoming.nextLesson.startTime.slice(0, 5)}`
                     : '예정된 수업이 없어요'
                 }
               />
@@ -351,13 +386,15 @@ function Detail({
                   label="보강"
                   value={
                     d.upcoming.makeup.selectedDate
-                      ? `${dateLabel(d.upcoming.makeup.selectedDate)} ${d.upcoming.makeup.selectedStartTime?.slice(0, 5) ?? ''}`
+                      ? `${lessonDay(d.upcoming.makeup.selectedDate)} ${d.upcoming.makeup.selectedStartTime?.slice(0, 5) ?? ''}`
                       : '학부모 선택 대기'
                   }
                 />
               )}
               <LinkRow
                 label="일정 조율"
+                value="일정 탭에서"
+                tone="default"
                 accessibilityLabel="일정 화면 보기"
                 disabled={busy}
                 onPress={() => router.push('/schedule')}
@@ -425,11 +462,17 @@ function Row({ label, value, accent }: { label: string; value: string; accent?: 
 }
 function LinkRow({
   label,
+  value,
+  tone = 'brand',
   accessibilityLabel,
   disabled,
   onPress,
 }: {
   label: string;
+  /** 화살표 앞에 보여 줄 안내입니다. */
+  value?: string;
+  /** default는 다른 항목과 같은 색, brand는 파란 동작 줄입니다. */
+  tone?: 'brand' | 'default';
   accessibilityLabel?: string;
   disabled?: boolean;
   onPress: () => void;
@@ -440,10 +483,14 @@ function LinkRow({
       accessibilityLabel={accessibilityLabel ?? label}
       disabled={disabled}
       onPress={onPress}
-      style={[s.row, disabled && { opacity: 0.4 }]}
+      hitSlop={gap[12]}
+      style={[s.row, disabled && s.disabled]}
     >
-      <Text style={s.link}>{label}</Text>
-      <Text style={s.chevron}>›</Text>
+      <Text style={tone === 'brand' ? s.link : s.label}>{label}</Text>
+      <View style={s.linkEnd}>
+        {value ? <Text style={s.linkValue}>{value}</Text> : null}
+        <Image source={arrowRightImage} style={s.chevron} accessible={false} />
+      </View>
     </Pressable>
   );
 }
