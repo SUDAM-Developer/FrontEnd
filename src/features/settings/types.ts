@@ -18,3 +18,12 @@ export type SettingsView = {
 
 /** 탈퇴 전에 알려 줄 입금 확인 대기 교육비 */
 export type PendingPayment = { studentName: string; amount: number };
+export type WithdrawalCheck = {
+  /** 입금 확인 대기 중인 교육비 건수와 내역 */
+  pendingCount: number;
+  payments: PendingPayment[];
+  /** 수담에 보낸 결제가 승인 대기 중 */
+  hasPendingPayment: boolean;
+  hasActiveSubscription: boolean;
+  hasAvailablePass: boolean;
+};

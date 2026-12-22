@@ -1,9 +1,9 @@
 import { request } from '@/apis/client';
-import { getInvoices } from '@/apis/billing';
 import { getPaymentHistory } from '@/apis/payments';
 import type { ApiSettingsResponse } from '@/apis/models';
 import type { SentRecord } from './sentRecords';
-import type { IntroductionStatus, PendingPayment, SettingsView } from './types';
+import type { IntroductionStatus, SettingsView, WithdrawalCheck } from './types';
+import { parseWithdrawalCheck } from '@/features/settings/withdrawalCheck';
 
 /** 서버 LocalDateTime(2026-10-10T00:00:00)의 날짜를 시간대 변환 없이 표시합니다. */
 function expiryLabel(value: string | null) {
@@ -89,12 +89,10 @@ export async function loadDepositLabel(signal: AbortSignal): Promise<string> {
     .join('\n');
 }
 
-/** 학부모가 입금했다고 알렸지만 아직 확인하지 않은 교육비 */
-export async function loadPendingPayments(signal: AbortSignal): Promise<PendingPayment[]> {
-  const { items } = await getInvoices(signal);
-  return items
-    .filter((item) => item.status === 'CONFIRM_REQUESTED')
-    .map((item) => ({ studentName: item.studentName, amount: item.balance }));
+export async function loadWithdrawalCheck(signal: AbortSignal): Promise<WithdrawalCheck> {
+  return parseWithdrawalCheck(
+    await request<unknown>('/api/v1/users/me/withdrawal-check', { signal }),
+  );
 }
 
 /** 서버 발송 기록의 실제 탭·페이지를 끝까지 조회합니다. 예약 발송은 제공되지 않습니다. */

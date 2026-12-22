@@ -82,7 +82,16 @@ export function SettingsPreview() {
   return (
     <SettingsScreen
       data={{ ...data, ...profile, pushEnabled }}
-      pendingPayments={{ status: 'ready', data: pendingSamples[state] ?? pendingSamples.off }}
+      withdrawalCheck={{
+        status: 'ready',
+        data: {
+          pendingCount: (pendingSamples[state] ?? pendingSamples.off).length,
+          payments: pendingSamples[state] ?? pendingSamples.off,
+          hasPendingPayment: false,
+          hasActiveSubscription: false,
+          hasAvailablePass: false,
+        },
+      }}
       onBack={() => {
         if (router.canGoBack()) router.back();
       }}

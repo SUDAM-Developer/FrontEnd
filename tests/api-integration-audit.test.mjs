@@ -84,7 +84,10 @@ test('발송 기록 전체 탭을 실제 페이지 끝까지 읽고 리포트 �
   const req = url('export const request=(...args)=>globalThis.__auditRequest(...args);');
   source = source
     .replace("'@/apis/client'", JSON.stringify(req))
-    .replace("'@/apis/billing'", JSON.stringify(url('export const getInvoices=()=>{};')))
+    .replace(
+      "'@/features/settings/withdrawalCheck'",
+      JSON.stringify(new URL('../src/features/settings/withdrawalCheck.ts', import.meta.url).href),
+    )
     .replace("'@/apis/payments'", JSON.stringify(url('export const getPaymentHistory=()=>{};')));
   const api = await import(url(source));
   const calls = [];

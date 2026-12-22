@@ -11,7 +11,7 @@ import { SettingsScreen } from '@/features/settings/SettingsScreen';
 import {
   extendablePass,
   loadDepositLabel,
-  loadPendingPayments,
+  loadWithdrawalCheck,
   loadSentRecords,
   toSettingsView,
 } from '@/features/settings/apiData';
@@ -21,7 +21,7 @@ import { useApiResource } from '@/hooks/useApiResource';
 export default function Screen() {
   const router = useRouter();
   const { state, retry } = useApiResource(getSettings);
-  const { state: pendingPayments } = useApiResource(loadPendingPayments);
+  const { state: withdrawalCheck } = useApiResource(loadWithdrawalCheck);
   const { state: sentRecords } = useApiResource(loadSentRecords);
   const { state: deposits } = useApiResource(loadDepositLabel);
   // 연장 응답을 바로 반영해 화면 전체를 다시 불러오지 않습니다.
@@ -93,7 +93,7 @@ export default function Screen() {
   return (
     <SettingsScreen
       data={{ ...data, sentCount, depositLabel }}
-      pendingPayments={pendingPayments}
+      withdrawalCheck={withdrawalCheck}
       onBack={() => {
         if (router.canGoBack()) router.back();
         else router.replace('/home');

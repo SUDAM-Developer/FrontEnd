@@ -11,34 +11,43 @@ import { semantic } from '@/styles/colors';
 import { gap, lineWeight, padding, radius } from '@/styles/measurement';
 import { fontWeight, typography } from '@/styles/typography';
 import checkboxCheckedImage from '../../../assets/images/checkbox-checked.svg';
-import type { PendingPayment } from './types';
+import type { PendingPayment, WithdrawalCheck } from './types';
 
 // "링크는"이 줄 끝에서 "링크 / 는"으로 끊기지 않도록 붙여 둡니다.
 const description =
   '계정, 과외, 수업 기록이 모두 삭제되고 학부모 · 학생 링\u2060크\u2060는 바로 닫혀요. 학부모 · 학생 연락처도 즉시 삭\u2060제\u2060돼\u2060요';
 
-function pendingDetail([first, ...rest]: PendingPayment[]) {
-  const others = rest.length ? ` 외 ${rest.length}건` : '';
+function pendingDetail([first]: PendingPayment[], count: number) {
+  const others = count > 1 ? ` 외 ${count - 1}건` : '';
   return `(${first.studentName} ${won(first.amount)}${others})`;
 }
 
 type WithdrawalSheetProps = {
-  /** 입금 확인 대기 중인 교육비. 조회가 끝나야 확인 체크를 할 수 있습니다. */
-  pendingPayments: Resource<PendingPayment[]>;
+  /** 탈퇴 전에 알릴 항목. 조회가 끝나야 확인 체크를 할 수 있습니다. */
+  withdrawalCheck: Resource<WithdrawalCheck>;
   onClose: () => void;
   /** 탈퇴 요청과 이후 화면 이동. 실패하면 reject 해 시트에 오류를 표시합니다. */
   onWithdraw: () => Promise<void>;
 };
 
-export function WithdrawalSheet({ pendingPayments, onClose, onWithdraw }: WithdrawalSheetProps) {
+export function WithdrawalSheet({ withdrawalCheck, onClose, onWithdraw }: WithdrawalSheetProps) {
   const insets = useSafeAreaInsets();
   const sheet = useBottomSheet();
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const locked = useRef(false);
-  const loading = pendingPayments.status === 'loading';
-  const payments = pendingPayments.status === 'ready' ? pendingPayments.data : [];
+  const loading = withdrawalCheck.status === 'loading';
+  const check = withdrawalCheck.status === 'ready' ? withdrawalCheck.data : null;
+  const notes = check
+    ? [
+        check.hasPendingPayment && '승인을 기다리는 수담 결제가 있어요.',
+        check.hasActiveSubscription && '이용 중인 구독이 있어요. 남은 기간은 쓸 수 없게 돼요.',
+        check.hasAvailablePass && '사용하지 않은 이용권이 있어요. 탈퇴하면 사라져요.',
+      ].filter((note): note is string => Boolean(note))
+    : [];
+  const warned =
+    withdrawalCheck.status === 'error' || Boolean(check && (check.pendingCount || notes.length));
 
   function close() {
     if (!locked.current) sheet.close(onClose);
@@ -79,18 +88,27 @@ export function WithdrawalSheet({ pendingPayments, onClose, onWithdraw }: Withdr
             </Text>
             <Text style={sheetStyles.description}>{description}</Text>
           </View>
-          {payments.length > 0 && (
+          {check && warned && (
             <View style={s.warning}>
-              <Text style={s.warningText}>
-                입금 확인 대기 중인 교육비가 {payments.length}건 있어요.{' '}
-                <Text style={s.warningDetail}>{pendingDetail(payments)}</Text>
-              </Text>
+              {check.pendingCount > 0 && (
+                <Text style={s.warningText}>
+                  입금 확인 대기 중인 교육비가 {check.pendingCount}건 있어요.{' '}
+                  <Text style={s.warningDetail}>
+                    {pendingDetail(check.payments, check.pendingCount)}
+                  </Text>
+                </Text>
+              )}
+              {notes.map((note) => (
+                <Text key={note} style={s.warningText}>
+                  {note}
+                </Text>
+              ))}
             </View>
           )}
-          {pendingPayments.status === 'error' && (
+          {withdrawalCheck.status === 'error' && (
             <View style={s.warning}>
               <Text style={s.warningText}>
-                입금 확인 대기 중인 교육비가 있는지 불러오지 못했어요. 수입에서 확인해 주세요
+                탈퇴 전 확인할 항목을 불러오지 못했어요. 수입과 결제 · 이용권을 확인해 주세요
               </Text>
             </View>
           )}
@@ -102,10 +120,7 @@ export function WithdrawalSheet({ pendingPayments, onClose, onWithdraw }: Withdr
           accessibilityState={{ checked, disabled: busy || loading }}
           disabled={busy || loading}
           onPress={() => setChecked((value) => !value)}
-          style={[
-            s.checkRow,
-            (payments.length > 0 || pendingPayments.status === 'error') && s.near,
-          ]}
+          style={[s.checkRow, warned && s.near]}
         >
           <View aria-hidden style={s.checkSlot}>
             {checked ? (
@@ -153,6 +168,7 @@ const s = StyleSheet.create({
     paddingVertical: padding[16],
     borderRadius: radius.small,
     backgroundColor: semantic.surface.alert,
+    gap: gap[4],
   },
   warningText: {
     ...typography.caption[1].medium,
