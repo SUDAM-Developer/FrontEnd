@@ -166,7 +166,8 @@ export function IntroductionDiagnosisLive() {
             ? { status: 'error', message: state.message }
             : { status: 'loading' }
         }
-        onBack={back}
+        // 오류 화면에서는 홈으로 나갑니다. 입력 내용은 생성 전에 이미 서버에 저장돼 있습니다.
+        onBack={state.status === 'error' ? () => router.dismissTo('/home') : back}
         onLater={() => router.replace('/home')}
         onRetry={retry}
         onPurchase={() => {}}
