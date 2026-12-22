@@ -17,7 +17,7 @@ import { typography } from '@/styles/typography';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import { SettingsDialog } from './SettingsDialog';
 import { SettingsRow, SettingsSection } from './SettingsRow';
-import type { PendingPayment, SettingsView } from './types';
+import type { WithdrawalCheck, SettingsView } from './types';
 import { WithdrawalSheet } from './WithdrawalSheet';
 
 const introductionTag = {
@@ -44,7 +44,7 @@ const introductionLabel = {
 
 type SettingsScreenProps = {
   data: SettingsView;
-  pendingPayments: Resource<PendingPayment[]>;
+  withdrawalCheck: Resource<WithdrawalCheck>;
   onBack: () => void;
   onEditProfile: () => void;
   onLogout: () => Promise<void>;
@@ -70,7 +70,7 @@ type Dialog = { title: string; body: string; onConfirm?: () => Promise<void> };
 
 export function SettingsScreen({
   data,
-  pendingPayments,
+  withdrawalCheck,
   onBack,
   onEditProfile,
   onLogout,
@@ -215,7 +215,7 @@ export function SettingsScreen({
       )}
       {withdrawing && (
         <WithdrawalSheet
-          pendingPayments={pendingPayments}
+          withdrawalCheck={withdrawalCheck}
           onClose={() => setWithdrawing(false)}
           onWithdraw={onDelete}
         />
