@@ -150,7 +150,7 @@ export function ParentTutoringLink() {
           }}
         />
       )}
-      {toast && <Toast message={toast} onHide={hideToast} />}
+      {!!toast && <Toast message={toast} onHide={hideToast} />}
     </SafeAreaView>
   );
 }
