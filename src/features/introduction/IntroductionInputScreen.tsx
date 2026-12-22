@@ -132,7 +132,7 @@ export function IntroductionInputScreen({
             />
 
             <OptionGroup
-              label="현재 상황"
+              label="학적 상태"
               role="radiogroup"
               tight
               other={otherInput('status', [input.status])}
@@ -269,9 +269,7 @@ export function IntroductionInputScreen({
 
         <View style={s.cta}>
           {complete ? null : (
-            <Text style={s.helpText}>
-              필수 항목을 모두 채우면 진단을 받을 수 있어요 · 마지막 한 줄만 선택이에요
-            </Text>
+            <Text style={s.helpText}>필수항목을 모두 채우면 진단받을 수 있어요.</Text>
           )}
           {errorMessage ? (
             <Text role="alert" style={s.helpText}>
