@@ -8,6 +8,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getParentTutoring } from '@/apis/parentTutoring';
 import { useApiResource } from '@/hooks/useApiResource';
+import { HomeworkConsentCard } from './HomeworkConsentCard';
 import { ParentLinkState } from './ParentLinkState';
 import { publicStyles as s } from './PublicSections';
 const days = ['월', '화', '수', '목', '금', '토', '일'];
@@ -136,11 +137,7 @@ export function ParentTutoringLink() {
           <ActionButton label="내 캘린더에 추가" onPress={() => setCalendarOpen(true)} />
         )}
         {d.homeworkConsent.visible && (
-          <View style={s.card}>
-            <Text style={s.heading}>숙제 알림 수신 동의</Text>
-            <Text style={s.text}>{d.homeworkConsent.agreed ? '동의함' : '동의하지 않음'}</Text>
-            <Text style={s.text}>동의 변경은 선생님께 문의해 주세요.</Text>
-          </View>
+          <HomeworkConsentCard token={token} agreed={d.homeworkConsent.agreed} />
         )}
       </ScrollView>
       {calendarOpen && (
@@ -153,7 +150,7 @@ export function ParentTutoringLink() {
           }}
         />
       )}
-      {toast && <Toast message={toast} onHide={hideToast} />}
+      {!!toast && <Toast message={toast} onHide={hideToast} />}
     </SafeAreaView>
   );
 }
