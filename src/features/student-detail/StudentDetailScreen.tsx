@@ -68,6 +68,8 @@ export default function StudentDetailScreen() {
         <Detail
           key={`${value}:${state.data.status}`}
           data={state.data}
+          endToast={endToast}
+          onHideEndToast={hideEndToast}
           onRefresh={retry}
           onEnded={(message) => {
             setEndToast(message);
@@ -75,16 +77,23 @@ export default function StudentDetailScreen() {
           }}
         />
       )}
-      {endToast && <Toast tone="dark" message={endToast} onHide={hideEndToast} />}
+      {/* 종료 뒤 다시 불러오는 동안에도 안내가 보이게 합니다. */}
+      {state.status !== 'ready' && endToast && (
+        <Toast tone="dark" message={endToast} onHide={hideEndToast} />
+      )}
     </>
   );
 }
 function Detail({
   data: d,
+  endToast,
+  onHideEndToast,
   onRefresh,
   onEnded,
 }: {
   data: StudentDetail;
+  endToast: string;
+  onHideEndToast: () => void;
   onRefresh: () => void;
   onEnded: (message: string) => void;
 }) {
@@ -403,6 +412,25 @@ function Detail({
           )}
           <View style={{ height: 16 }} />
         </ScrollView>
+        {/* 토스트는 하단 버튼 바로 위에 쌓아 버튼이나 서로를 가리지 않게 합니다. */}
+        <View style={s.toastAnchor}>
+          <View style={[s.toasts, active && d.endPreview ? s.toastsAboveButton : null]}>
+            {endToast ? (
+              <Toast tone="dark" message={endToast} onHide={onHideEndToast} style={s.toastItem} />
+            ) : null}
+            {tuitionToast && (
+              <Toast
+                tone="dark"
+                message="다음 사이클부터 적용돼요 · 이번 정산은 그대로"
+                onHide={hideTuitionToast}
+                style={s.toastItem}
+              />
+            )}
+            {settingsToast ? (
+              <Toast message={settingsToast} onHide={hideSettingsToast} style={s.toastItem} />
+            ) : null}
+          </View>
+        </View>
         {active && d.endPreview && (
           <View style={s.footer}>
             <ActionButton
@@ -414,7 +442,6 @@ function Detail({
           </View>
         )}
       </View>
-      {settingsToast && <Toast message={settingsToast} onHide={hideSettingsToast} />}
       {endOpen && (
         <EndTutoringSheet
           detail={d}
@@ -439,13 +466,6 @@ function Detail({
             setTuitionOpen(false);
             setTuitionToast(true);
           }}
-        />
-      )}
-      {tuitionToast && (
-        <Toast
-          tone="dark"
-          message="다음 사이클부터 적용돼요 · 이번 정산은 그대로"
-          onHide={hideTuitionToast}
         />
       )}
       {sharing.dialog}

@@ -84,6 +84,19 @@ export const detailStyles = StyleSheet.create({
     paddingVertical: padding[20],
     backgroundColor: semantic.surface.input,
   },
+  // 높이가 없는 기준선입니다. 하단 버튼 영역 바로 위에 놓입니다.
+  toastAnchor: { height: 0, zIndex: 1 },
+  toasts: {
+    position: 'absolute',
+    left: padding[12],
+    right: padding[12],
+    bottom: padding[24],
+    gap: gap[8],
+    pointerEvents: 'none',
+  },
+  // 버튼 영역의 위 여백(20) 안으로 내려, 버튼과 12 떨어지게 합니다.
+  toastsAboveButton: { bottom: gap[12] - padding[20] },
+  toastItem: { position: 'relative', left: 0, right: 0, bottom: 0 },
   badge: { padding: padding[4], borderRadius: radius.small, flexShrink: 1 },
   badgeText: typography.body[5].medium,
   badgeLinked: { backgroundColor: semantic.surface.success },
