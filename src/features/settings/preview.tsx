@@ -82,6 +82,7 @@ export function SettingsPreview() {
   return (
     <SettingsScreen
       data={{ ...data, ...profile, pushEnabled }}
+      onReissueCalendar={async () => setToast('미리보기 · 구독 주소는 바뀌지 않았어요')}
       pendingPayments={{ status: 'ready', data: pendingSamples[state] ?? pendingSamples.off }}
       onBack={() => {
         if (router.canGoBack()) router.back();

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { logout } from '@/apis/auth';
+import { reissueCalendarSubscription } from '@/apis/calendarSubscription';
 import { extendCurriculumPass } from '@/apis/curriculum';
 import type { CurriculumPass } from '@/features/curriculum/model';
 import { deleteAccount, getSettings } from '@/apis/users';
@@ -102,6 +103,10 @@ export default function Screen() {
       onOpenSentRecords={() => router.push('/settings/sent-records')}
       onOpenIntroduction={() => router.push('/introduction?from=settings')}
       onExtendCurriculum={extend}
+      onReissueCalendar={async () => {
+        await reissueCalendarSubscription();
+        setToast('새 구독 주소를 만들었어요 · 캘린더에 다시 추가해 주세요');
+      }}
       toast={toast}
       onToastHide={hideToast}
       onLogout={() => leave(logout)}
