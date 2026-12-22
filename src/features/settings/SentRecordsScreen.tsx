@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image } from 'expo-image';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ActionButton } from '@/components/ActionButton';
+import { ApiState } from '@/components/ApiState';
 import { AppGraphic } from '@/components/AppGraphic';
 import type { Resource } from '@/hooks/useApiResource';
 import { semantic } from '@/styles/colors';
@@ -77,6 +77,7 @@ export function SentRecordsScreen({
             status={status}
             reportsOnly={reportsOnly}
             onRetry={onRetry}
+            onBack={onBack}
           />
         </ScrollView>
       </View>
@@ -89,11 +90,13 @@ function RecordList({
   status,
   reportsOnly,
   onRetry,
+  onBack,
 }: {
   records: Resource<SentRecord[]>;
   status: SentRecordStatus;
   reportsOnly: boolean;
   onRetry: () => void;
+  onBack: () => void;
 }) {
   if (records.status === 'loading')
     return (
@@ -104,14 +107,7 @@ function RecordList({
       </View>
     );
   if (records.status === 'error')
-    return (
-      <View style={s.error}>
-        <Text role="alert" style={s.errorText}>
-          {records.message}
-        </Text>
-        <ActionButton label="다시 시도" onPress={onRetry} />
-      </View>
-    );
+    return <ApiState message={records.message} onRetry={onRetry} onBack={onBack} />;
   const items = recordsOf(records.data, status);
   if (items.length === 0)
     return (
@@ -257,13 +253,6 @@ const s = StyleSheet.create({
     flex: 1,
     color: semantic.text.default.neutral,
   },
-  error: {
-    gap: gap[16],
-    padding: padding[20],
-    borderRadius: radius.medium,
-    backgroundColor: semantic.surface.subtle,
-  },
-  errorText: { ...typography.body[4].medium, color: semantic.text.default.weak },
 });
 
 const tagBox = StyleSheet.create({
