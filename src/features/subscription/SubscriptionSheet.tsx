@@ -12,7 +12,6 @@ export function SubscriptionSheet({
   notice,
   errorMessage,
   requestLabel,
-  onReload,
   onViewPayment,
 }: {
   offer: SubscriptionOffer;
@@ -23,7 +22,6 @@ export function SubscriptionSheet({
   notice?: string;
   errorMessage?: string;
   requestLabel?: string;
-  onReload?: () => void;
   onViewPayment?: () => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -105,14 +103,6 @@ export function SubscriptionSheet({
                 variant="secondary"
                 disabled={submit.pending}
                 onPress={onViewPayment}
-              />
-            )}
-            {onReload && (
-              <ActionButton
-                label="구독 안내 다시 불러오기"
-                variant="secondary"
-                disabled={submit.pending}
-                onPress={onReload}
               />
             )}
             <ActionButton
