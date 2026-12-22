@@ -95,7 +95,18 @@ export default function Screen() {
         >
           <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' }}>
             {adjustMode === 'choose' ? (
-              <View style={{ padding: 24, backgroundColor: '#fff', gap: 16 }}>
+              <View
+                style={{
+                  width: '100%',
+                  maxWidth: 390,
+                  alignSelf: 'center',
+                  padding: 24,
+                  backgroundColor: '#fff',
+                  borderTopLeftRadius: 16,
+                  borderTopRightRadius: 16,
+                  gap: 16,
+                }}
+              >
                 <Text role="heading">수업 조율</Text>
                 <Text>
                   {adjusting.studentName} · {adjusting.date} {adjusting.startTime}

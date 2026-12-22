@@ -7,7 +7,6 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
 import { AppGraphic } from '@/components/AppGraphic';
-import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { StartTutoringSheet } from './StartTutoringSheet';
 import { DraftCard, StudentCard } from './StudentCards';
 import { s } from './styles';
@@ -15,7 +14,6 @@ import type { StudentDraft, StudentGrouping, StudentsData, StudentsState } from 
 import addIcon from '../../../assets/images/add_24.svg';
 
 type Props = {
-  onDeleteDraft?: (id: string) => Promise<void>;
   state: StudentsState;
   onRetry?: () => void;
   grouping?: StudentGrouping;
@@ -59,10 +57,8 @@ function StudentList({
   grouping,
   onOpenStudent,
   onContinueDraft,
-  onSelectDraftToDelete,
 }: {
   data: StudentsData;
-  onSelectDraftToDelete?: (draft: StudentDraft) => void;
   grouping: StudentGrouping;
   onOpenStudent?: (id: string) => void;
   onContinueDraft?: (id: string) => void;
@@ -82,7 +78,6 @@ function StudentList({
                 <DraftCard
                   key={draft.id}
                   draft={draft}
-                  onDelete={onSelectDraftToDelete && (() => onSelectDraftToDelete(draft))}
                   onContinue={() =>
                     onContinueDraft ? onContinueDraft(draft.id) : router.push('/tutoring/invite')
                   }
@@ -116,11 +111,9 @@ export function StudentsScreen({
   onRetry,
   onOpenStudent,
   onContinueDraft,
-  onDeleteDraft,
   grouping = 'origin',
 }: Props) {
   const draft = useTutoringDraft();
-  const [deleting, setDeleting] = useState<StudentDraft | null>(null);
   const [startOpen, setStartOpen] = useState(false);
   const empty =
     state.status === 'ready' &&
@@ -190,20 +183,11 @@ export function StudentsScreen({
                 grouping={grouping}
                 onOpenStudent={onOpenStudent}
                 onContinueDraft={onContinueDraft}
-                onSelectDraftToDelete={onDeleteDraft ? setDeleting : undefined}
               />
             </>
           )}
         </ScrollView>
       </View>
-      {deleting && onDeleteDraft && (
-        <SettingsDialog
-          title="저장해 둔 과외를 지울까요?"
-          body={`${deleting.studentName} 학생의 저장된 과외 정보가 삭제돼요. 이미 요청한 구독 결제는 그대로 진행돼요.`}
-          onConfirm={() => onDeleteDraft(deleting.id)}
-          onClose={() => setDeleting(null)}
-        />
-      )}
       {startOpen && (
         <StartTutoringSheet
           onClose={() => setStartOpen(false)}

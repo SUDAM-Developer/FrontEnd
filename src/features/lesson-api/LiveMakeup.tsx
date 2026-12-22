@@ -26,6 +26,9 @@ type Props = {
   parentAllowed?: boolean;
   onClose: () => void;
 };
+/** 넓은 화면에서도 다른 시트와 같은 폭을 씁니다. */
+const sheetWidth = { width: '100%', maxWidth: 390, alignSelf: 'center' } as const;
+
 export function LiveMakeup(props: Props) {
   const insets = useSafeAreaInsets();
   const resendId = props.resendRequestId;
@@ -54,7 +57,7 @@ export function LiveMakeup(props: Props) {
     state.status !== 'ready'
   )
     return (
-      <View style={{ padding: padding[24] }}>
+      <View style={[sheetWidth, { padding: padding[24], backgroundColor: primitive.white[0] }]}>
         <ApiState
           message={state.status === 'error' ? state.message : undefined}
           onRetry={state.status === 'error' ? retry : undefined}
@@ -70,7 +73,12 @@ export function LiveMakeup(props: Props) {
           'ACCEPTED'));
   if (!requestId && !parentAllowed)
     return (
-      <View style={{ padding: padding[24], gap: gap[16] }}>
+      <View
+        style={[
+          sheetWidth,
+          { padding: padding[24], gap: gap[16], backgroundColor: primitive.white[0] },
+        ]}
+      >
         <Text>학부모 수신 동의를 확인할 수 없어 보강 후보를 등록할 수 없어요.</Text>
         <ActionButton label="닫기" onPress={props.onClose} />
       </View>
@@ -78,12 +86,15 @@ export function LiveMakeup(props: Props) {
   if (shareRequestId)
     return (
       <View
-        style={{
-          padding: padding[24],
-          paddingBottom: padding[24] + insets.bottom,
-          gap: gap[16],
-          backgroundColor: primitive.white[0],
-        }}
+        style={[
+          sheetWidth,
+          {
+            padding: padding[24],
+            paddingBottom: padding[24] + insets.bottom,
+            gap: gap[16],
+            backgroundColor: primitive.white[0],
+          },
+        ]}
       >
         <Text role="heading">보강 후보를 저장했어요</Text>
         <Text>아래 버튼으로 카카오톡 공유 창을 열고 학부모님께 보내 주세요.</Text>
