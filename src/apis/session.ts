@@ -3,6 +3,7 @@ let revision = 0;
 let identity: string | null = null;
 let initialized = false;
 const listeners = new Set<() => void>();
+export const sessionIdentity = () => identity;
 export const sessionRevision = () => revision;
 export function subscribeSession(listener: () => void) {
   listeners.add(listener);

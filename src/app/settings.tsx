@@ -17,7 +17,12 @@ import {
   toSettingsView,
 } from '@/features/settings/apiData';
 import { takeSettingsNotice } from '@/features/settings/settingsNotice';
-import { useApiResource } from '@/hooks/useApiResource';
+import {
+  disableTeacherPush,
+  enableTeacherPush,
+  isTeacherPushEnabled,
+} from '@/features/home/teacherPush';
+import { apiMessage, useApiResource } from '@/hooks/useApiResource';
 
 export default function Screen() {
   const router = useRouter();
@@ -64,6 +69,12 @@ export default function Screen() {
     if (data) setProfile({ name: data.name, subjects: data.subjects });
   }, [data, setProfile]);
 
+  function changePush(enabled: boolean) {
+    void (enabled ? enableTeacherPush() : disableTeacherPush())
+      .then(() => setToast(enabled ? '이 기기의 알림을 켰어요.' : '이 기기의 알림을 껐어요.'))
+      .catch((error: unknown) => setToast(apiMessage(error)));
+  }
+
   if (!data)
     return (
       <ApiState
@@ -93,7 +104,9 @@ export default function Screen() {
 
   return (
     <SettingsScreen
-      data={{ ...data, sentCount, depositLabel }}
+      data={{ ...data, sentCount, depositLabel, pushEnabled: isTeacherPushEnabled() }}
+      onAllowNotification={() => changePush(true)}
+      onTurnOffNotification={() => changePush(false)}
       withdrawalCheck={withdrawalCheck}
       onBack={() => {
         if (router.canGoBack()) router.back();
