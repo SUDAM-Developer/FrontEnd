@@ -11,7 +11,8 @@ export const s = StyleSheet.create({
   amount: { fontSize: 24, lineHeight: 34, fontWeight: '700', color: '#383D48', marginTop: 4 },
   totals: { flexDirection: 'row', gap: 12, marginTop: 16 },
   totalColumn: { minWidth: 100, gap: 4 },
-  totalLabel: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  totalLabel: { flexDirection: 'row', gap: 4, alignItems: 'center' },
+  totalIcon: { width: 16, height: 16 },
   subtle: { color: '#848A91', fontSize: 12, lineHeight: 18 },
   totalAmount: {
     fontSize: 16,

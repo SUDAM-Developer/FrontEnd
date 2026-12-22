@@ -1,5 +1,8 @@
 import { apiMessage } from '@/hooks/useApiResource';
 import { useEffect, useState } from 'react';
+import { Image } from 'expo-image';
+import outstandingIcon from '../../../assets/images/icons/income-outstanding.svg';
+import receivedIcon from '../../../assets/images/icons/income-received.svg';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
@@ -98,7 +101,7 @@ export function IncomeScreen({
                 <View style={s.totals}>
                   <View style={s.totalColumn}>
                     <View style={s.totalLabel}>
-                      <Text style={s.subtle}>＋</Text>
+                      <Image source={receivedIcon} style={s.totalIcon} accessible={false} />
                       <Text style={s.subtle}>입금</Text>
                     </View>
                     <Text style={s.totalAmount}>{won(data.summary.receivedAmount)}</Text>
@@ -106,7 +109,7 @@ export function IncomeScreen({
                   <View style={s.separator} />
                   <View style={s.totalColumn}>
                     <View style={s.totalLabel}>
-                      <Text style={s.orange}>☼</Text>
+                      <Image source={outstandingIcon} style={s.totalIcon} accessible={false} />
                       <Text style={[s.subtle, s.orange]}>미정산</Text>
                     </View>
                     <Text style={[s.totalAmount, s.orange]}>

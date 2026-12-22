@@ -213,22 +213,15 @@ export function ScheduleScreen({
           ) : (
             <View style={s.list}>
               {daily.data.events.map((item) => (
-                <View key={`event-${item.eventId}`}>
-                  <ScheduleListCard
-                    type="schedule"
-                    title={`${item.categoryName}${item.studentName ? ` ${item.studentName}` : ''}`}
-                    timeLabel="종일"
-                    detail={item.memo || '메모 없음'}
-                    markerColor="#219BFF"
-                  />
-                  {onUpdateEvent && (
-                    <ActionButton
-                      label={`${item.categoryName} 일정 수정`}
-                      variant="secondary"
-                      onPress={() => setEditing(item)}
-                    />
-                  )}
-                </View>
+                <ScheduleListCard
+                  key={`event-${item.eventId}`}
+                  type="schedule"
+                  title={`${item.categoryName}${item.studentName ? ` ${item.studentName}` : ''}`}
+                  timeLabel="종일"
+                  detail={item.memo || '메모 없음'}
+                  markerColor="#219BFF"
+                  onPress={onUpdateEvent ? () => setEditing(item) : undefined}
+                />
               ))}
               {daily.data.sessions.map((lesson, index) => card(lesson, false, index))}
               {daily.data.events.length === 0 && daily.data.sessions.length === 0 && (

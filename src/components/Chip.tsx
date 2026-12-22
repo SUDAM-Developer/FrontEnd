@@ -19,10 +19,18 @@ export type ChipProps = Omit<PressableProps, 'style' | 'children'> & {
   selected?: boolean;
   /** true면 선택되지 않았을 때 글자를 연한 색(text/default/weak)으로 보여 줍니다. */
   muted?: boolean;
+  /** true면 글자 길이 대신 부모 너비를 채웁니다. */
+  fill?: boolean;
 };
 
 /** 둥근 선택 칩. 너비는 글자 길이에 맞춰집니다. */
-export function Chip({ label, selected = false, muted = false, ...props }: ChipProps) {
+export function Chip({
+  label,
+  selected = false,
+  muted = false,
+  fill = false,
+  ...props
+}: ChipProps) {
   return (
     <Pressable
       {...props}
@@ -31,6 +39,7 @@ export function Chip({ label, selected = false, muted = false, ...props }: ChipP
       accessibilityLabel={label}
       style={[
         s.base,
+        fill && s.fill,
         {
           backgroundColor: selected ? colors.selectedBackground : colors.background,
           borderColor: selected ? colors.selectedBorder : colors.border,
@@ -61,6 +70,7 @@ const s = StyleSheet.create({
     borderRadius: radius.full,
     borderWidth: lineWeight.regular,
   },
+  fill: { alignSelf: 'stretch' },
   label: {
     fontSize: fontSize[14],
     lineHeight: lineHeight[13],

@@ -15,6 +15,8 @@ type Props = {
   showAction?: boolean;
   canceled?: boolean;
   actionLabel?: string;
+  /** 넘기면 카드 전체가 버튼이 됩니다. 안쪽에 동작 버튼이 없는 카드에만 씁니다. */
+  onPress?: () => void;
 };
 
 /** 일정 목록 카드. 날짜·학생·회차는 사용하는 화면에서 전달합니다. */
@@ -30,14 +32,23 @@ export function ScheduleListCard({
   showAction,
   canceled = false,
   actionLabel,
+  onPress,
 }: Props) {
   const actionable = showAction ?? type !== 'schedule';
   const buttonLabel =
     finished && !onAction
       ? '기록완료'
       : (actionLabel ?? (type === 'reschedule' ? '조율하기' : '기록하기'));
+  const Card = onPress ? Pressable : View;
   return (
-    <View style={[s.card, type === 'reschedule' && s.reschedule, finished && s.finished]}>
+    <Card
+      {...(onPress && {
+        role: 'button' as const,
+        accessibilityLabel: [title, detail, '수정'].filter(Boolean).join(' '),
+        onPress,
+      })}
+      style={[s.card, type === 'reschedule' && s.reschedule, finished && s.finished]}
+    >
       <View style={s.meta}>
         {type === 'reschedule' ? (
           <Text style={s.date}>{dateLabel}</Text>
@@ -73,7 +84,7 @@ export function ScheduleListCard({
           <Text style={[s.actionText, !onAction && s.muted]}>{buttonLabel}</Text>
         </Pressable>
       ) : null}
-    </View>
+    </Card>
   );
 }
 const s = StyleSheet.create({
