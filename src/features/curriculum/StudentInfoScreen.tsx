@@ -81,6 +81,9 @@ export function StudentInfoScreen({
     }
   }
   const canSubmit = valid && !submitting;
+  const helpText = isStudentInfoComplete(info)
+    ? voucherHelpText(voucherStatus, info.studentName)
+    : null;
   const update = (change: Partial<StudentInfo>) =>
     setInfo((current) => ({ ...current, ...change }));
 
@@ -269,10 +272,11 @@ export function StudentInfoScreen({
         <View style={s.cta}>
           {toast ? <Toast message={toast} onHide={hideToast} style={s.toast} /> : null}
           {/* 필수 항목을 모두 채우기 전에는 이용권 안내를 보여 주지 않습니다. */}
-          {isStudentInfoComplete(info) ? (
-            <Text style={s.helpText}>{voucherHelpText(voucherStatus, info.studentName)}</Text>
+          {helpText ? <Text style={s.helpText}>{helpText}</Text> : null}
+          {/* 서버 안내가 이용권 안내와 같으면 두 번 보여 주지 않습니다. */}
+          {errorMessage && errorMessage !== helpText ? (
+            <Text role="alert">{errorMessage}</Text>
           ) : null}
-          {errorMessage ? <Text role="alert">{errorMessage}</Text> : null}
           <ActionButton
             label="커리큘럼 초안 받기"
             disabled={!canSubmit}
