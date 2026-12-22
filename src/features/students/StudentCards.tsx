@@ -28,7 +28,15 @@ const draftMessages: Record<DraftStatus, string> = {
 };
 
 /** 구독 입금을 확인하는 동안 저장해 둔 과외 카드 */
-export function DraftCard({ draft, onContinue }: { draft: StudentDraft; onContinue: () => void }) {
+export function DraftCard({
+  draft,
+  onContinue,
+  onDelete,
+}: {
+  draft: StudentDraft;
+  onContinue: () => void;
+  onDelete?: () => void;
+}) {
   return (
     <View style={[s.card, s.draftCard]}>
       <View style={s.cardHeader}>
@@ -41,13 +49,21 @@ export function DraftCard({ draft, onContinue }: { draft: StudentDraft; onContin
       <View style={s.message}>
         <Text style={s.messageText}>{draftMessages[draft.status]}</Text>
       </View>
-      {/* 승인을 기다리는 동안에는 할 일이 없어 버튼을 두지 않습니다. */}
       {draft.status !== 'pending' && (
         <ActionButton
           label={draft.status === 'approved' ? '이어서 만들기' : '저장한 과외 확인'}
           size="M"
           fullWidth
           onPress={onContinue}
+        />
+      )}
+      {onDelete && (
+        <ActionButton
+          label="지우기"
+          accessibilityLabel={`${draft.studentName} 저장해 둔 과외 지우기`}
+          variant="text"
+          size="S"
+          onPress={onDelete}
         />
       )}
     </View>

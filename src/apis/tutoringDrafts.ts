@@ -13,6 +13,31 @@ import type { TutoringCreateRequest } from '@/features/tutoring/createModel';
 import { isUncertain, markUncertain } from '@/features/lesson-api/recovery';
 export type DraftSaved = { draftId: number; studentName: string; paymentRequest: PaymentRequest };
 export class UncertainDraftError extends Error {}
+export async function deleteTutoringDraft(id: string) {
+  const draftId = Number(id);
+  if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(draftId))
+    throw new Error('저장해 둔 과외를 확인할 수 없어요.');
+
+  const revision = sessionRevision();
+  try {
+    await request<void>(`/api/v1/tutoring-drafts/${draftId}`, { method: 'DELETE' });
+  } catch (error) {
+    if (revision !== sessionRevision()) throw error;
+    if (
+      error instanceof ApiError &&
+      error.status < 500 &&
+      error.status !== 408 &&
+      error.code !== 'TUTORING404_3'
+    )
+      throw error;
+    // 응답이 끊겼거나 다른 화면에서 이미 삭제한 경우 서버 상태로 확인합니다.
+    const current = await getCurrentTutoringDraft().catch(() => {
+      throw error;
+    });
+    if (revision !== sessionRevision() || current?.draftId === draftId) throw error;
+  }
+}
+
 export async function getCurrentTutoringDraft(signal?: AbortSignal) {
   return parseSavedDraft(
     await request<SavedTutoringDraft | null>('/api/v1/tutoring-drafts/current', { signal }),
