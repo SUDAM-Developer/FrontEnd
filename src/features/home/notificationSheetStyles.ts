@@ -7,7 +7,7 @@ import { typography } from '@/styles/typography';
 export const sheetStyles = StyleSheet.create({
   sheet: {
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 440,
     maxHeight: '90%',
     borderTopLeftRadius: radius.large,
     borderTopRightRadius: radius.large,

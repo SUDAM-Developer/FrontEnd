@@ -6,6 +6,7 @@ import { getCheckout, getPayment, requestPayment, getPaymentHistory } from '@/ap
 import { useApiResource, apiMessage } from '@/hooks/useApiResource';
 import { ApiState } from '@/components/ApiState';
 import { ActionButton } from '@/components/ActionButton';
+import { BackButton } from '@/components/BackButton';
 import { publicStyles as s } from '@/features/parent-links/PublicSections';
 import { PaymentGuideScreen } from './PaymentGuideScreen';
 import { DepositStatusScreen } from '@/features/deposit-status/DepositStatusScreen';
@@ -111,7 +112,10 @@ export function PaymentStatusLive() {
 }
 function Status({ id }: { id: string }) {
   const router = useRouter();
-  const { state, retry } = useApiResource(useCallback((signal) => getPayment(id, signal), [id]));
+  const { state, retry } = useApiResource(
+    useCallback((signal) => getPayment(id, signal), [id]),
+    { keepData: true },
+  );
   usePendingRefresh(state.status === 'ready' && state.data.status === 'PENDING', retry);
   const back = () => {
     if (router.canGoBack()) router.back();
@@ -147,7 +151,7 @@ function Status({ id }: { id: string }) {
 }
 export function PaymentHistoryLive() {
   const router = useRouter();
-  const { state, retry } = useApiResource(getPaymentHistory);
+  const { state, retry } = useApiResource(getPaymentHistory, { keepData: true });
   const back = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/home');
@@ -163,6 +167,7 @@ export function PaymentHistoryLive() {
   return (
     <SafeAreaView style={s.safe}>
       <ScrollView contentContainerStyle={s.content}>
+        <BackButton onPress={back} />
         <Text role="heading" style={s.title}>
           입금 내역
         </Text>
@@ -188,7 +193,6 @@ export function PaymentHistoryLive() {
             />
           </View>
         ))}
-        <ActionButton label="뒤로 가기" variant="secondary" onPress={back} />
         <ActionButton label="홈으로" variant="secondary" onPress={() => router.replace('/home')} />
       </ScrollView>
     </SafeAreaView>

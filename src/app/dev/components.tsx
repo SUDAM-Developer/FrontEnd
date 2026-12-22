@@ -159,7 +159,7 @@ const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: semantic.surface.input },
   content: {
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 440,
     alignSelf: 'center',
     padding: grid.margin,
     gap: gap[16],

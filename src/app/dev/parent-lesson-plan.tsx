@@ -7,7 +7,7 @@ export default function Screen() {
   if (!CAN_PREVIEW) return <Redirect href="/home" />;
   return (
     <View style={{ flex: 1, alignItems: 'center', backgroundColor: '#F3F4F7' }}>
-      <View style={{ flex: 1, width: '100%', maxWidth: 390 }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 440 }}>
         <Text
           style={{
             fontSize: 10,

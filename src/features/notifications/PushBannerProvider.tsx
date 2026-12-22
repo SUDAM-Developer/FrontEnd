@@ -85,5 +85,5 @@ export function usePushBanner() {
 }
 const s = StyleSheet.create({
   layer: { position: 'absolute', left: 0, right: 0, zIndex: 1000, alignItems: 'center' },
-  width: { width: '100%', maxWidth: 390, paddingHorizontal: 10 },
+  width: { width: '100%', maxWidth: 440, paddingHorizontal: 10 },
 });

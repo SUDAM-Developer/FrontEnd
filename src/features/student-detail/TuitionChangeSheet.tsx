@@ -140,7 +140,7 @@ export function TuitionChangeSheet({
 const s = StyleSheet.create({
   sheet: {
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 440,
     height: 408,
     maxHeight: '95%',
     backgroundColor: '#FBFBFF',

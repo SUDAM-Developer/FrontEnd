@@ -21,8 +21,12 @@ export default function Screen() {
   const [notice, setNotice] = useState<string | null>(null);
   const monthly = useApiResource(
     useCallback((signal) => getMonthlySchedule(month, signal), [month]),
+    { keepData: true },
   );
-  const daily = useApiResource(useCallback((signal) => getDailySchedule(date, signal), [date]));
+  const daily = useApiResource(
+    useCallback((signal) => getDailySchedule(date, signal), [date]),
+    { keepData: true },
+  );
   const resend = adjusting ? makeupResendAction(adjusting) : null;
   return (
     <>
@@ -98,7 +102,7 @@ export default function Screen() {
               <View
                 style={{
                   width: '100%',
-                  maxWidth: 390,
+                  maxWidth: 440,
                   alignSelf: 'center',
                   padding: 24,
                   backgroundColor: '#fff',

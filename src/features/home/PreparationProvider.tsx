@@ -6,7 +6,7 @@ const Context = createContext<ReturnType<
   typeof useApiResource<Awaited<ReturnType<typeof getPreparation>>>
 > | null>(null);
 export function PreparationProvider({ children }: { children: ReactNode }) {
-  const resource = useApiResource(getPreparation);
+  const resource = useApiResource(getPreparation, { keepData: true });
   return <Context.Provider value={resource}>{children}</Context.Provider>;
 }
 export function usePreparation() {

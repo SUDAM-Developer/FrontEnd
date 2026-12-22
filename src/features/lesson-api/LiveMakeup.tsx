@@ -30,7 +30,7 @@ type Props = {
   onClose: () => void;
 };
 /** 넓은 화면에서도 다른 시트와 같은 폭을 씁니다. */
-const sheetWidth = { width: '100%', maxWidth: 390, alignSelf: 'center' } as const;
+const sheetWidth = { width: '100%', maxWidth: 440, alignSelf: 'center' } as const;
 
 export function LiveMakeup(props: Props) {
   const insets = useSafeAreaInsets();

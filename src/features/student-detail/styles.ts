@@ -5,7 +5,7 @@ import { typography } from '@/styles/typography';
 
 export const detailStyles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: semantic.surface.input, alignItems: 'center' },
-  phone: { flex: 1, width: '100%', maxWidth: 390 },
+  phone: { flex: 1, width: '100%', maxWidth: 440 },
   header: {
     height: 48,
     paddingHorizontal: grid.margin,

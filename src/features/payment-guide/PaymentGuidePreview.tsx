@@ -64,7 +64,7 @@ function Content({ scenario, state }: { scenario?: string; state?: string }) {
   }
   return (
     <View style={{ flex: 1, alignItems: 'center', backgroundColor: primitive.gray[50] }}>
-      <View style={{ flex: 1, width: '100%', maxWidth: 390 }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 440 }}>
         <Text
           style={{
             fontSize: 10,

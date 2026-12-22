@@ -172,7 +172,7 @@ export function PreparationPreview() {
 }
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#F3F4F7', alignItems: 'center' },
-  phone: { flex: 1, width: '100%', maxWidth: 390, backgroundColor: '#FFF' },
+  phone: { flex: 1, width: '100%', maxWidth: 440, backgroundColor: '#FFF' },
   preview: {
     fontSize: 10,
     lineHeight: 18,

@@ -3,6 +3,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
+import { BackButton } from '@/components/BackButton';
 import { TextInput } from '@/components/TextInput';
 import { Toast } from '@/components/Toast';
 import { ApiState } from '@/components/ApiState';
@@ -177,9 +178,7 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
   return (
     <SafeAreaView style={s.safe}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <ActionButton
-          label="뒤로 가기"
-          variant="secondary"
+        <BackButton
           disabled={submit.pending}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
         />

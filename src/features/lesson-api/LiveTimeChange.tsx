@@ -229,7 +229,7 @@ export function LiveTimeChange({
 const s = StyleSheet.create({
   sheet: {
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 440,
     alignSelf: 'center',
     height: 364,
     maxHeight: '100%',

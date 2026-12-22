@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { semantic } from '@/styles/colors';
 export const s = StyleSheet.create({
   safe: { flex: 1, alignItems: 'center', backgroundColor: '#fff' },
-  phone: { flex: 1, width: '100%', maxWidth: 390 },
+  phone: { flex: 1, width: '100%', maxWidth: 440 },
   header: { height: 56, paddingHorizontal: 24, justifyContent: 'center' },
   title: { fontSize: 20, lineHeight: 28, fontWeight: '600', color: '#0F1117' },
   scroll: { flex: 1 },
@@ -132,7 +132,7 @@ export const s = StyleSheet.create({
 export const sheet = StyleSheet.create({
   sheet: {
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 440,
     maxHeight: '92%',
     backgroundColor: '#FBFBFF',
     borderTopLeftRadius: 16,

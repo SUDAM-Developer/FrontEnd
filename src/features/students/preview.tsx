@@ -64,5 +64,5 @@ export function StudentsPreview() {
 
 const s = StyleSheet.create({
   page: { flex: 1, alignItems: 'center', backgroundColor: '#f3f4f7' },
-  phone: { flex: 1, width: '100%', maxWidth: 390 },
+  phone: { flex: 1, width: '100%', maxWidth: 440 },
 });

@@ -7,10 +7,11 @@ import { useApiResource, apiMessage } from '@/hooks/useApiResource';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import { ApiState } from '@/components/ApiState';
 import { ActionButton } from '@/components/ActionButton';
+import { BackButton } from '@/components/BackButton';
 import { publicStyles as s } from '@/features/parent-links/PublicSections';
 export default function CurriculumScreen() {
   const router = useRouter();
-  const { state, retry } = useApiResource(getCurriculumPasses);
+  const { state, retry } = useApiResource(getCurriculumPasses, { keepData: true });
   const submission = useSubmission();
   const [confirm, setConfirm] = useState<number | null>(null);
   const [message, setMessage] = useState('');
@@ -27,9 +28,7 @@ export default function CurriculumScreen() {
   return (
     <SafeAreaView style={s.safe}>
       <ScrollView contentContainerStyle={s.content}>
-        <ActionButton
-          label="뒤로 가기"
-          variant="secondary"
+        <BackButton
           disabled={submission.pending}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
         />
@@ -56,7 +55,7 @@ export default function CurriculumScreen() {
             />
           </>
         )}
-        {message && (
+        {!!message && (
           <Text role={submission.error ? 'alert' : 'status'} style={s.note}>
             {message}
           </Text>

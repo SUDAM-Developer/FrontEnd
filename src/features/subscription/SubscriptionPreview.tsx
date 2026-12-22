@@ -59,7 +59,7 @@ function Content({
   }
   return (
     <View style={{ flex: 1, backgroundColor: '#F3F4F7', alignItems: 'center' }}>
-      <View style={{ flex: 1, width: '100%', maxWidth: 390, backgroundColor: '#FFF' }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 440, backgroundColor: '#FFF' }}>
         <Text
           style={{
             fontSize: 10,

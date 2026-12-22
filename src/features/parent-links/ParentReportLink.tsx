@@ -340,7 +340,7 @@ function NextLesson({ token }: { token: string }) {
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#fff' },
   loading: { flex: 1, padding: 24 },
-  page: { maxWidth: 390, width: '100%', alignSelf: 'center', paddingBottom: 40 },
+  page: { maxWidth: 440, width: '100%', alignSelf: 'center', paddingBottom: 40 },
   header: {
     paddingHorizontal: 24,
     paddingVertical: 24,

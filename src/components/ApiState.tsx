@@ -7,11 +7,13 @@ type Props = { message?: string; onRetry?: () => void; onBack?: () => void };
 export function ApiState({ message, onRetry, onBack }: Props) {
   const pathname = usePathname();
   // 따로 정한 이동이 없어도, 오류 화면에서는 돌아갈 곳이 있으면 뒤로 가기를 둡니다.
-  const back = onBack ?? (message && router.canGoBack() ? () => router.back() : undefined);
+  // 홈은 첫 화면이라, 돌아가면 로그인 같은 지난 화면이 나올 수 있습니다.
+  const canReturn = message && pathname !== '/home' && router.canGoBack();
+  const back = onBack ?? (canReturn ? () => router.back() : undefined);
   return (
     <View style={s.container}>
       {message ? <Text role="alert">{message}</Text> : <DelayedSpinner />}
-      {onRetry && <ActionButton label="다시 시도" onPress={onRetry} />}
+      {message && onRetry && <ActionButton label="다시 시도" onPress={onRetry} />}
       {back && <ActionButton label="뒤로 가기" variant="secondary" onPress={back} />}
       {/* 로그인이 만료되면 AuthenticationRedirector가 로그인 화면으로 보냅니다. */}
       {message && pathname !== '/home' && (

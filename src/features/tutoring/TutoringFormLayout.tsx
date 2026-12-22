@@ -135,8 +135,8 @@ export function TutoringFormLayout({
 
 const s = StyleSheet.create({
   safe: { flex: 1, alignItems: 'center', backgroundColor: semantic.surface.input },
-  // 웹에서는 휴대폰 너비(390)로 가운데 정렬하고, 상태바 높이만큼 위를 띄웁니다.
-  phone: { flex: 1, width: '100%', maxWidth: 390 },
+  // 웹에서는 휴대폰 너비(최대 440)로 가운데 정렬하고, 상태바 높이만큼 위를 띄웁니다.
+  phone: { flex: 1, width: '100%', maxWidth: 440 },
   navBar: {
     flexDirection: 'row',
     alignItems: 'center',

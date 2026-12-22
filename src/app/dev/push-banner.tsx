@@ -106,7 +106,7 @@ const s = StyleSheet.create({
   safe: { flex: 1, alignItems: 'center', backgroundColor: c.surface.input },
   content: {
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 440,
     paddingHorizontal: 24,
     paddingTop: 180,
     paddingBottom: 40,

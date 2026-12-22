@@ -26,10 +26,10 @@ import { apiMessage, useApiResource } from '@/hooks/useApiResource';
 
 export default function Screen() {
   const router = useRouter();
-  const { state, retry } = useApiResource(getSettings);
-  const { state: withdrawalCheck } = useApiResource(loadWithdrawalCheck);
-  const { state: sentRecords } = useApiResource(loadSentRecords);
-  const { state: deposits } = useApiResource(loadDepositLabel);
+  const { state, retry } = useApiResource(getSettings, { keepData: true });
+  const { state: withdrawalCheck } = useApiResource(loadWithdrawalCheck, { keepData: true });
+  const { state: sentRecords } = useApiResource(loadSentRecords, { keepData: true });
+  const { state: deposits } = useApiResource(loadDepositLabel, { keepData: true });
   // 연장 응답을 바로 반영해 화면 전체를 다시 불러오지 않습니다.
   const [extended, setExtended] = useState<CurriculumPass | null>(null);
   const { setAgreed, setName, setSelected, setProfile } = useOnboarding();
