@@ -52,7 +52,15 @@ type ChipSelectFieldProps<T extends string> = FieldLabelProps & {
   single?: boolean;
   disabled?: boolean;
   /** '기타'를 골랐을 때 칩 아래에 보여 줄 입력칸 */
-  other?: { visible: boolean; value: string; onChangeText: (text: string) => void };
+  other?: {
+    visible: boolean;
+    value: string;
+    onChangeText: (text: string) => void;
+    /** 값이 있으면 입력칸을 오류 상태로 표시합니다. */
+    errorMessage?: string;
+    /** 글자와 오류 문구의 좌우 여백을 최신 시안(16·8)에 맞춥니다. */
+    inset?: boolean;
+  };
 };
 
 /** 라벨 + 칩 묶음. '기타'를 고르면 아래에 직접 입력칸이 나타납니다. */
@@ -95,6 +103,8 @@ export function ChipSelectField<T extends string>({
             placeholder="텍스트를 입력해주세요"
             accessibilityLabel={`기타 ${label}`}
             returnKeyType="done"
+            errorMessage={other.errorMessage}
+            inset={other.inset}
           />
         </View>
       ) : null}

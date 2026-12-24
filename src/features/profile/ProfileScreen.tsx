@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ActionButton } from '@/components/ActionButton';
-import { ChipSelectField } from '@/components/FormFields';
+import { ChipSelectField, FieldLabel, isTooLong, TOO_LONG_MESSAGE } from '@/components/FormFields';
 import { Loading } from '@/components/Loading';
 import { TextInput } from '@/components/TextInput';
 import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
@@ -55,7 +55,8 @@ export default function ProfileScreen({
   const mounted = useRef(true);
   const controller = useRef<AbortController | null>(null);
   const validName = isValidProfileName(draftName);
-  const nameTooLong = draftName.trim().length > 10;
+  const nameTooLong = isTooLong(draftName, 10);
+  const otherTooLong = isTooLong(otherSubject, 20);
   // 과목은 선택 사항이라 고르지 않아도 되지만, '기타'를 골랐다면 내용을 적어야 합니다.
   const canSubmit =
     validName && (!draftSubjects.includes('기타') || isValidOtherSubject(otherSubject));
@@ -144,10 +145,11 @@ export default function ProfileScreen({
           <Text role="heading" style={s.title}>
             학부모님께 보일 이름을 알려 주세요
           </Text>
-          <Text style={s.nameLabel}>
-            이름<Text style={s.required}>*</Text>
-          </Text>
+          <View style={s.nameLabel}>
+            <FieldLabel label="이름" />
+          </View>
           <TextInput
+            inset
             accessibilityLabel="이름 (필수)"
             value={draftName}
             placeholder="2~10자 이내"
@@ -165,35 +167,38 @@ export default function ProfileScreen({
             }}
             errorMessage={
               nameTooLong
-                ? '글자 수가 초과되었어요'
+                ? TOO_LONG_MESSAGE
                 : touched && draftName.length > 0 && !validName
                   ? '이름은 2~10자로 입력해 주세요.'
                   : undefined
             }
           />
-          <View style={{ marginTop: 16 }}>
-            <ChipSelectField
-              label="과목"
-              hint="(복수 선택 가능)"
-              required={false}
-              options={profileSubjects}
-              disabled={saving}
-              isSelected={(subject) => draftSubjects.includes(subject)}
-              onPress={(subject) => {
+          <ChipSelectField
+            label="과목"
+            hint="(복수 선택 가능)"
+            required={false}
+            options={profileSubjects}
+            disabled={saving}
+            isSelected={(subject) => draftSubjects.includes(subject)}
+            onPress={(subject) => {
+              setFailed(false);
+              setDraftSubjects((current) =>
+                current.includes(subject)
+                  ? current.filter((item) => item !== subject)
+                  : [...current, subject],
+              );
+            }}
+            other={{
+              visible: draftSubjects.includes('기타'),
+              value: otherSubject,
+              onChangeText: (value) => {
+                setOtherSubject(value);
                 setFailed(false);
-                setDraftSubjects((current) =>
-                  current.includes(subject)
-                    ? current.filter((item) => item !== subject)
-                    : [...current, subject],
-                );
-              }}
-              other={{
-                visible: draftSubjects.includes('기타'),
-                value: otherSubject,
-                onChangeText: setOtherSubject,
-              }}
-            />
-          </View>
+              },
+              errorMessage: otherTooLong ? TOO_LONG_MESSAGE : undefined,
+              inset: true,
+            }}
+          />
         </ScrollView>
         <View style={s.footer}>
           {failed && (
@@ -241,17 +246,11 @@ const s = StyleSheet.create({
   scroll: { flex: 1 },
   content: { paddingHorizontal: grid.margin, paddingTop: padding[20], paddingBottom: padding[24] },
   title: {
-    ...typography.heading[1].semiBold,
+    ...typography.heading[1].bold,
     color: semantic.text.default.strong,
     marginBottom: gap[20],
   },
-  required: { color: semantic.text.brand.assistive },
-  nameLabel: {
-    ...typography.body[5].medium,
-    color: semantic.text.default.normal,
-    marginLeft: padding[8],
-    marginBottom: gap[8],
-  },
+  nameLabel: { paddingHorizontal: padding[8], marginBottom: gap[8] },
   subjectLabel: {
     ...typography.body[5].medium,
     color: semantic.text.default.normal,
