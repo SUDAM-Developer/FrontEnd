@@ -62,12 +62,17 @@ const frequency = {
   SETTLEMENT_ONLY: 'AT_SETTLEMENT',
   NONE: 'NONE',
 } as const;
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** 서버는 10분 단위가 아닌 수업 시간을 거절합니다. 다 입력한 시각만 검사합니다. */
+export const offTimeUnit = (time: string) => CLOCK.test(time) && !time.endsWith('0');
 export const validSchedule = (s: ScheduleDraft) =>
   Number.isInteger(s.dayOfWeek) &&
   s.dayOfWeek >= 1 &&
   s.dayOfWeek <= 7 &&
-  /^([01]\d|2[0-3]):[0-5]\d$/.test(s.startTime) &&
-  /^([01]\d|2[0-3]):[0-5]\d$/.test(s.endTime) &&
+  CLOCK.test(s.startTime) &&
+  CLOCK.test(s.endTime) &&
+  !offTimeUnit(s.startTime) &&
+  !offTimeUnit(s.endTime) &&
   s.startTime < s.endTime;
 export function buildTutoringRequest(
   draft: CreationDraft,
