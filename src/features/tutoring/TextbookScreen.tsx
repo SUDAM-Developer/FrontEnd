@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import { TUTORING_TEXTBOOK_DRAFT, useTutoringDraft } from './TutoringDraftProvider';
-import { validSchedule } from './createModel';
+import { offTimeUnit, validSchedule } from './createModel';
 import type { ScheduleDraft, TextbookDraft } from './createModel';
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
@@ -14,6 +14,7 @@ type ProgressUnit = (typeof PROGRESS_UNITS)[number];
 
 // 학생 이름과 같은 기준입니다.
 const TITLE_MAX_LENGTH = 20;
+const TIME_UNIT_MESSAGE = '수업 시간을 확인해 주세요. 수업은 10분 단위어야 해요.';
 
 export type TextbookScreenProps = {
   /** 없으면 안내 메시지를 보여 주지 않습니다. */
@@ -126,6 +127,7 @@ export function TextbookScreen({ prefillSource }: TextbookScreenProps) {
             label={`${['월', '화', '수', '목', '금', '토', '일'][item.dayOfWeek - 1]}요일 시작 시간`}
             placeholder="HH:mm (예: 18:00)"
             value={item.startTime}
+            errorMessage={offTimeUnit(item.startTime) ? TIME_UNIT_MESSAGE : undefined}
             onChangeText={(value) =>
               setSchedules((prev) =>
                 prev.map((v) => (v.dayOfWeek === item.dayOfWeek ? { ...v, startTime: value } : v)),
@@ -136,6 +138,7 @@ export function TextbookScreen({ prefillSource }: TextbookScreenProps) {
             label={`${['월', '화', '수', '목', '금', '토', '일'][item.dayOfWeek - 1]}요일 종료 시간`}
             placeholder="HH:mm (예: 19:30)"
             value={item.endTime}
+            errorMessage={offTimeUnit(item.endTime) ? TIME_UNIT_MESSAGE : undefined}
             onChangeText={(value) =>
               setSchedules((prev) =>
                 prev.map((v) => (v.dayOfWeek === item.dayOfWeek ? { ...v, endTime: value } : v)),
