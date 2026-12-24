@@ -16,6 +16,9 @@ type Draft = {
   settlement: SettlementDraft | null;
   setSettlement: Dispatch<SetStateAction<SettlementDraft | null>>;
   reset: () => void;
+  /** 과외 생성 요청 동안 새로고침용 저장본을 지우고, 생성되지 않은 것이 확실하면 되살립니다. */
+  forgetStored: () => void;
+  keepStored: () => void;
   /** 아직 넘기지 않은 화면 입력. 뒤로 갔다 와도 남도록 메모리에만 둡니다. */
   formDrafts: Map<string, unknown>;
   operation: OperationPreferences | null;
@@ -31,29 +34,63 @@ const TUTORING_FORM_DRAFTS = [
   TUTORING_TEXTBOOK_DRAFT,
   TUTORING_SETTLEMENT_DRAFT,
 ];
-// 1단계에서 확정한 운영 방식. 새로고침해도 남깁니다.
-const SAVED_OPERATION = 'tutoring-operation-confirmed';
+// [다음]으로 확정한 단계별 값. 새로고침해도 남깁니다.
+const CONFIRMED = {
+  handoff: 'tutoring-handoff',
+  operation: 'tutoring-operation-confirmed',
+  student: 'tutoring-student-confirmed',
+  textbook: 'tutoring-textbook-confirmed',
+  settlement: 'tutoring-settlement-confirmed',
+};
+function useKeptState<T>(key: string) {
+  const [value, setValue] = useState<T | null>(() => loadDraft<T>(key) ?? null);
+  useEffect(() => {
+    if (value === null) removeDraft(key);
+    else saveDraft(key, value);
+  }, [key, value]);
+  return [value, setValue] as const;
+}
+/** 입력 중인 단계 값은 저장소에도 함께 씁니다. 커리큘럼 상담 등 다른 키는 메모리에만 둡니다. */
+class KeptFormDrafts extends Map<string, unknown> {
+  constructor() {
+    super();
+    TUTORING_FORM_DRAFTS.forEach((key) => {
+      const value = loadDraft(key);
+      if (value !== undefined) super.set(key, value);
+    });
+  }
+  set(key: string, value: unknown) {
+    if (TUTORING_FORM_DRAFTS.includes(key)) saveDraft(key, value);
+    return super.set(key, value);
+  }
+  delete(key: string) {
+    if (TUTORING_FORM_DRAFTS.includes(key)) removeDraft(key);
+    return super.delete(key);
+  }
+}
 const Context = createContext<Draft | null>(null);
 export function TutoringDraftProvider({ children }: { children: ReactNode }) {
   const revision = useSyncExternalStore(subscribeSession, sessionRevision, sessionRevision);
   return <DraftSession key={revision}>{children}</DraftSession>;
 }
 function DraftSession({ children }: { children: ReactNode }) {
-  const [curriculumHandoff, setCurriculumHandoff] = useState<CurriculumHandoff | null>(null);
-  const [operation, setOperation] = useState<OperationPreferences | null>(
-    () => loadDraft<OperationPreferences>(SAVED_OPERATION) ?? null,
+  const [curriculumHandoff, setCurriculumHandoff] = useKeptState<CurriculumHandoff>(
+    CONFIRMED.handoff,
   );
-  useEffect(() => {
-    if (operation) saveDraft(SAVED_OPERATION, operation);
-    else removeDraft(SAVED_OPERATION);
-  }, [operation]);
-  const [student, setStudent] = useState<StudentDraft | null>(null);
-  const [textbook, setTextbook] = useState<TextbookDraft | null>(null);
-  const [settlement, setSettlement] = useState<SettlementDraft | null>(null);
-  const [formDrafts] = useState(() => new Map<string, unknown>());
-  const clearFormDrafts = () => {
-    TUTORING_FORM_DRAFTS.forEach((key) => formDrafts.delete(key));
-    removeDraft(TUTORING_OPERATION_DRAFT);
+  const [operation, setOperation] = useKeptState<OperationPreferences>(CONFIRMED.operation);
+  const [student, setStudent] = useKeptState<StudentDraft>(CONFIRMED.student);
+  const [textbook, setTextbook] = useKeptState<TextbookDraft>(CONFIRMED.textbook);
+  const [settlement, setSettlement] = useKeptState<SettlementDraft>(CONFIRMED.settlement);
+  const [formDrafts] = useState<Map<string, unknown>>(() => new KeptFormDrafts());
+  const clearFormDrafts = () => TUTORING_FORM_DRAFTS.forEach((key) => formDrafts.delete(key));
+  // 저장 요청을 보낸 뒤 새로고침하면 중복 방지 키가 사라지므로, 결과를 알 때까지 저장본을 비웁니다.
+  const forgetStored = () =>
+    [...TUTORING_FORM_DRAFTS, ...Object.values(CONFIRMED)].forEach(removeDraft);
+  const keepStored = () => {
+    formDrafts.forEach((value, key) => formDrafts.set(key, value));
+    const values = { handoff: curriculumHandoff, operation, student, textbook, settlement };
+    for (const [name, value] of Object.entries(values))
+      if (value) saveDraft(CONFIRMED[name as keyof typeof CONFIRMED], value);
   };
   const loadCurriculum = (value: CurriculumHandoff) => {
     const fields = handoffFields(value);
@@ -86,6 +123,8 @@ function DraftSession({ children }: { children: ReactNode }) {
         settlement,
         setSettlement,
         reset,
+        forgetStored,
+        keepStored,
         formDrafts,
       }}
     >

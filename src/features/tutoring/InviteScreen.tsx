@@ -200,6 +200,8 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
       controller.current = request;
       if (!uncertain && saved)
         body = await buildSavedRequest(saved, parents, studentPhone, request.signal);
+      // 저장본으로 만드는 경우에는 작성 중인 입력을 건드리지 않습니다.
+      if (!saved) draft.forgetStored();
       const result = uncertain
         ? await retryTutoringCreation(request.signal)
         : await createTutoring(body!, request.signal);
@@ -220,10 +222,12 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
       if (error instanceof ApiError && error.code === 'TUTORING402_1' && body) {
         setUncertain(false);
         setSubscriptionBody(body);
+        if (!saved) draft.keepStored();
         return;
       }
       const knownFailure = creationFailureIsFinal(error) || !hasPendingCreation();
       setUncertain(!knownFailure);
+      if (knownFailure && !saved) draft.keepStored();
       setMessage(
         knownFailure
           ? error instanceof Error

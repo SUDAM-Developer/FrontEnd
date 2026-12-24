@@ -9,7 +9,6 @@ import { gap, padding, radius } from '@/styles/measurement';
 import { typography } from '@/styles/typography';
 import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
 import { TutoringFormLayout } from './TutoringFormLayout';
-import { loadDraft, saveDraft } from '@/utils/draftStorage';
 import { OperationTypeModal } from './OperationTypeModal';
 import { TUTORING_OPERATION_DRAFT, useTutoringDraft } from './TutoringDraftProvider';
 import {
@@ -29,11 +28,9 @@ const presets = [
 type OperationForm = { draft: OperationAnswers; custom: boolean; count: string };
 export function OperationScreen() {
   const { operation, setOperation, formDrafts } = useTutoringDraft();
-  // [다음] 전에 뒤로 갔다 오거나 새로고침해도 고른 답이 남습니다.
+  // [다음] 전에 뒤로 갔다 와도 고른 답이 남습니다.
   const [saved] = useState(
-    () =>
-      (formDrafts.get(TUTORING_OPERATION_DRAFT) as OperationForm | undefined) ??
-      loadDraft<OperationForm>(TUTORING_OPERATION_DRAFT),
+    () => formDrafts.get(TUTORING_OPERATION_DRAFT) as OperationForm | undefined,
   );
   const { profile } = useOnboarding();
   const [draft, setDraft] = useState<OperationAnswers>(
@@ -53,7 +50,6 @@ export function OperationScreen() {
   );
   useEffect(() => {
     formDrafts.set(TUTORING_OPERATION_DRAFT, { draft, custom, count });
-    saveDraft(TUTORING_OPERATION_DRAFT, { draft, custom, count });
   }, [formDrafts, draft, custom, count]);
   const [modal, setModal] = useState(false);
   const countInvalid = custom && count !== '' && !validSettlementCount(count);
