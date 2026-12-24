@@ -14,6 +14,8 @@ type Subject = (typeof SUBJECTS)[number];
 
 // 프로필 이름과 같은 기준입니다.
 const NAME_MAX_LENGTH = 10;
+// '기타'에 직접 적는 학년·과목의 최대 글자 수
+const OTHER_MAX_LENGTH = 10;
 
 export type StudentInfoScreenProps = {
   /** 없으면 안내 메시지를 보여 주지 않습니다. */
@@ -42,13 +44,15 @@ export function StudentInfoScreen({ prefillSource }: StudentInfoScreenProps) {
 
   const otherSubjectSelected = subjects.includes('기타');
   const nameTooLong = isTooLong(name, NAME_MAX_LENGTH);
+  const otherGradeTooLong = isTooLong(otherGrade, OTHER_MAX_LENGTH);
+  const otherSubjectTooLong = isTooLong(otherSubject, OTHER_MAX_LENGTH);
   const canProceed =
     name.trim().length > 0 &&
     !nameTooLong &&
     grade !== null &&
-    (grade !== '기타' || (otherGrade.trim().length > 0 && otherGrade.trim().length <= 10)) &&
+    (grade !== '기타' || (otherGrade.trim().length > 0 && !otherGradeTooLong)) &&
     subjects.length > 0 &&
-    (!otherSubjectSelected || (otherSubject.trim().length > 0 && otherSubject.trim().length <= 10));
+    (!otherSubjectSelected || (otherSubject.trim().length > 0 && !otherSubjectTooLong));
 
   // 최종 생성 전까지 입력값은 메모리에만 보관합니다.
   const handleNext = () => {
@@ -81,7 +85,12 @@ export function StudentInfoScreen({ prefillSource }: StudentInfoScreenProps) {
         options={GRADES}
         isSelected={(g) => grade === g}
         onPress={setGrade}
-        other={{ visible: grade === '기타', value: otherGrade, onChangeText: setOtherGrade }}
+        other={{
+          visible: grade === '기타',
+          value: otherGrade,
+          onChangeText: setOtherGrade,
+          errorMessage: otherGradeTooLong ? TOO_LONG_MESSAGE : undefined,
+        }}
       />
       <ChipSelectField
         label="과목"
@@ -93,6 +102,7 @@ export function StudentInfoScreen({ prefillSource }: StudentInfoScreenProps) {
           visible: otherSubjectSelected,
           value: otherSubject,
           onChangeText: setOtherSubject,
+          errorMessage: otherSubjectTooLong ? TOO_LONG_MESSAGE : undefined,
         }}
       />
     </TutoringFormLayout>
