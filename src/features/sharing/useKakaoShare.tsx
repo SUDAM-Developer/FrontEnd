@@ -1,32 +1,12 @@
-import { semantic } from '@/styles/colors';
-import { padding, gap, radius } from '@/styles/measurement';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { ActionButton } from '@/components/ActionButton';
 import { createShare, confirmShareDelivery } from '@/apis/shares';
-import type { ShareKind } from '@/apis/shares';
-import type { ApiShareResponse } from '@/apis/models';
 import { prepareKakaoShare, openKakaoShare } from '@/utils/kakaoShare';
-import { loadShareRecipients, recipientLabel } from './recipients';
-import type { ShareRecipient } from './recipients';
+import { loadShareRecipients } from './recipients';
 import { shareMessage } from './message';
-type Options = {
-  kind: ShareKind;
-  sourceId?: number;
-  tutoringId?: number;
-  recipients?: ShareRecipient[];
-};
-type Dialog = {
-  options: Options;
-  recipients: ShareRecipient[];
-  selected: number | null;
-  payload?: ApiShareResponse;
-  busy: boolean;
-  error?: string;
-  opened?: boolean;
-  confirmed?: boolean;
-  confirmationBlocked?: boolean;
-};
+import { ShareSheet } from './ShareSheet';
+import { ShareConfirmModal } from './ShareConfirmModal';
+import { showShareToast } from './ShareToast';
+import type { ShareDialog as Dialog, ShareOptions as Options } from './ShareSheet';
 export function useKakaoShare() {
   const [dialog, setDialog] = useState<Dialog | null>(null);
 
@@ -176,7 +156,10 @@ export function useKakaoShare() {
       );
       if (pending.current !== current) return;
       pending.current = null;
-      setDialog({ ...snapshot, busy: false, confirmed: true, error: undefined });
+      setDialog(null);
+      // 수업 시간 변경은 화면에서 반영 결과를 따로 알려 줍니다.
+      if (snapshot.options.kind !== 'TIME_CHANGE')
+        showShareToast('카카오톡 공유 ‘보냈어요’ 확인을 처리했어요');
       current.resolve();
     } catch (error) {
       if (pending.current === current)
@@ -195,110 +178,21 @@ export function useKakaoShare() {
       current.confirming = false;
     }
   }
-  const sheet = dialog && (
-    <Modal transparent visible animationType="fade" onRequestClose={close}>
-      <View
-        style={{
-          flex: 1,
-          justifyContent: 'center',
-          alignItems: 'center',
-          backgroundColor: semantic.surface.scrim,
-          padding: padding[24],
-        }}
-      >
-        <ScrollView
-          style={{
-            width: '100%',
-            maxWidth: 440,
-            maxHeight: '80%',
-            backgroundColor: semantic.surface.input,
-            borderRadius: radius.large,
-          }}
-          contentContainerStyle={{ padding: padding[24], gap: gap[16] }}
-        >
-          <Text role="heading" style={{ fontSize: 20, fontWeight: '700' }}>
-            카카오톡 공유
-          </Text>
-          {dialog.opened ? (
-            <>
-              <Text>
-                {dialog.confirmed
-                  ? dialog.options.kind === 'TIME_CHANGE'
-                    ? '수업 시간 변경을 반영했어요.'
-                    : '보냈어요 확인을 처리했어요.'
-                  : '카카오톡에서 실제로 보냈다면 아래 버튼을 눌러 주세요. 공유 창을 여는 것만으로는 보냄 처리하지 않습니다.'}
-              </Text>
-              {dialog.error && <Text role="alert">{dialog.error}</Text>}
-              {!dialog.confirmed && !dialog.confirmationBlocked && (
-                <ActionButton
-                  label="보냈어요"
-                  loading={dialog.busy}
-                  onPress={() => void confirmSent()}
-                />
-              )}
-            </>
-          ) : (
-            <>
-              <Text>
-                받는 분마다 연결되는 링크가 달라요. 아래에서 대상 링크를 고른 뒤 카카오톡에서 같은
-                받는 사람을 선택해 주세요.
-              </Text>
-              {dialog.recipients.map((v, i) => (
-                <Pressable
-                  key={v.participantId}
-                  role="radio"
-                  aria-checked={dialog.selected === v.participantId}
-                  accessibilityLabel={recipientLabel(v, i)}
-                  disabled={dialog.busy}
-                  onPress={() =>
-                    setDialog({
-                      ...dialog,
-                      selected: v.participantId,
-                      payload: undefined,
-                      error: undefined,
-                    })
-                  }
-                  style={{
-                    padding: padding[12],
-                    borderWidth: 1,
-                    borderColor:
-                      dialog.selected === v.participantId
-                        ? semantic.border.focused
-                        : semantic.border.default,
-                    borderRadius: radius.medium,
-                  }}
-                >
-                  <Text>{recipientLabel(v, i)}</Text>
-                </Pressable>
-              ))}
-              {dialog.payload && (
-                <>
-                  <Text style={{ fontWeight: '700' }}>{dialog.payload.title}</Text>
-                  <Text>{dialog.payload.description}</Text>
-                </>
-              )}
-              {dialog.error && <Text role="alert">{dialog.error}</Text>}
-              {dialog.payload ? (
-                <ActionButton label="카카오톡 공유 창 열기" onPress={open} />
-              ) : (
-                <ActionButton
-                  label="공유 내용 준비하기"
-                  disabled={!dialog.selected}
-                  loading={dialog.busy}
-                  onPress={prepare}
-                />
-              )}
-            </>
-          )}
-          <ActionButton
-            label={dialog.opened ? '닫기' : '공유 취소'}
-            disabled={dialog.opened && dialog.busy}
-            variant="secondary"
-            onPress={close}
-          />
-        </ScrollView>
-      </View>
-    </Modal>
-  );
+  const sheet =
+    dialog &&
+    (dialog.opened ? (
+      <ShareConfirmModal dialog={dialog} onConfirm={() => void confirmSent()} onClose={close} />
+    ) : (
+      <ShareSheet
+        dialog={dialog}
+        onSelect={(selected) =>
+          setDialog({ ...dialog, selected, payload: undefined, error: undefined })
+        }
+        onPrepare={() => void prepare()}
+        onOpen={open}
+        canClose={() => !pending.current?.confirming}
+        onClose={close}
+      />
+    ));
   return { share, dialog: sheet };
 }
