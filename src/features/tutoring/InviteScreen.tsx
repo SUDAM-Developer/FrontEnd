@@ -136,6 +136,7 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
   const [savedId, setSavedId] = useState<number | null>(null);
   // 저장하면 입력 초안을 비우므로, 보이는 요약은 저장한 순간의 값으로 남깁니다.
   const [savedFrequency, setSavedFrequency] = useState<string | null>(null);
+  const [savedHomework, setSavedHomework] = useState<boolean | null>(null);
   const locked = useRef(false);
   const active = useRef(true);
   const controller = useRef<AbortController | null>(null);
@@ -158,13 +159,15 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
         )[draft.operation.reportFrequency]
       : '보내지 않음';
   // 학생 번호가 없으면 서버가 숙제 알림을 끈 채로 저장합니다.
-  const homeworkNotify = saved
-    ? saved.payload.settings.homeworkNotifyEnabled
-    : draft.operation?.homeworkReminder;
+  const homeworkNotify =
+    savedHomework ??
+    (saved
+      ? saved.payload.settings.homeworkNotifyEnabled
+      : (draft.operation?.homeworkReminder ?? false));
   const inviteSummary = [
     { label: '학부모', value: `초대 링크 / 근황 ${savedFrequency ?? reportFrequency}` },
-    // 번호가 없는 학생은 서버가 참여자를 만들지 않아 초대할 수 없습니다.
-    { label: '학생', value: studentPhone ? '초대 링크' : '초대 안 함' },
+    // 학생은 숙제 알림을 켜고 번호를 넣었을 때만 초대합니다.
+    { label: '학생', value: homeworkNotify && studentPhone ? '초대 링크' : '초대 안 함' },
     { label: '함께 보내요', value: '수업 계획서' },
   ];
 
@@ -218,6 +221,7 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
       );
       setSavedId(result.tutoringId);
       setSavedFrequency(reportFrequency);
+      setSavedHomework(homeworkNotify);
       void sharing.share({ kind: 'INVITE', tutoringId: result.tutoringId }).catch(() => {});
       // 과외 저장 성공은 카카오 초대 발송 완료가 아닙니다.
       // 저장본으로 만든 경우에는 따로 작성 중인 입력을 지우지 않습니다.

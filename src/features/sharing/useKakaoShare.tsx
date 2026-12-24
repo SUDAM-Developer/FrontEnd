@@ -54,8 +54,9 @@ export function useKakaoShare() {
             ? await loadShareRecipients(
                 options.tutoringId,
                 controller.signal,
-                // 서버는 초대와 숙제만 학생에게도 보낼 수 있습니다.
-                ['INVITE', 'INVITE_RESEND', 'HOMEWORK'].includes(options.kind),
+                // 초대는 숙제 알림을 켠 과외만 학생에게도 보냅니다.
+                options.kind === 'HOMEWORK' ||
+                  (['INVITE', 'INVITE_RESEND'].includes(options.kind) ? 'IF_HOMEWORK' : false),
               )
             : []);
         if (

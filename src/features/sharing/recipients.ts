@@ -7,7 +7,7 @@ export type ShareRecipient = {
 export async function loadShareRecipients(
   id: number,
   signal: AbortSignal,
-  includeStudent = false,
+  includeStudent: boolean | 'IF_HOMEWORK' = false,
 ): Promise<ShareRecipient[]> {
   const recipients = await getTutoringRecipients(id, signal, includeStudent);
   if (!recipients.length) throw new Error('공유할 대상이 연결되어 있지 않아요.');

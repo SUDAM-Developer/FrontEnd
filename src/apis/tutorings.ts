@@ -110,14 +110,16 @@ export function createTutoring(body: CreateBody, signal: AbortSignal): Promise<C
 export async function getTutoringRecipients(
   id: number,
   signal?: AbortSignal,
-  includeStudent = false,
+  /** 'IF_HOMEWORK'는 숙제 알림을 켠 과외에서만 학생을 넣습니다. */
+  includeStudent: boolean | 'IF_HOMEWORK' = false,
 ) {
   if (!Number.isSafeInteger(id) || id <= 0) throw new Error('과외를 다시 선택해 주세요.');
   type Receiver = { participantId: number; role: string; label?: 'MOTHER' | 'FATHER' | 'GUARDIAN' };
-  const data = await request<{ tutoringId: number; receivers: Receiver[] }>(
-    `/api/v1/tutorings/${id}`,
-    { signal },
-  );
+  const data = await request<{
+    tutoringId: number;
+    receivers: Receiver[];
+    settings?: { homeworkNotifyEnabled?: boolean };
+  }>(`/api/v1/tutorings/${id}`, { signal });
   if (
     !data ||
     data.tutoringId !== id ||
@@ -131,10 +133,14 @@ export async function getTutoringRecipients(
     )
   )
     throw new Error('과외의 학부모 정보를 확인할 수 없어요.');
+  const withStudent =
+    includeStudent === 'IF_HOMEWORK'
+      ? data.settings?.homeworkNotifyEnabled === true
+      : includeStudent;
   return Array.from(
     new Map(
       data.receivers
-        .filter((v) => v.role === 'PARENT' || (includeStudent && v.role === 'STUDENT'))
+        .filter((v) => v.role === 'PARENT' || (withStudent && v.role === 'STUDENT'))
         .map((v) => [
           v.participantId,
           {
