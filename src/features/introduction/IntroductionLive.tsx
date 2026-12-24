@@ -24,6 +24,9 @@ import type { IntroResponse, IntroKey } from './apiModel';
 import type { IntroductionDraft, DraftSectionKey } from './draft';
 import type { IntroductionInput } from './input';
 import { usePendingRefresh } from './usePendingRefresh';
+import { loadDraft, removeDraft, saveDraft } from '@/utils/draftStorage';
+const INPUT_DRAFT = 'introduction-input';
+const keepInput = (input: IntroductionInput) => saveDraft(INPUT_DRAFT, input);
 const errorCode = (error: unknown) => (error instanceof ApiError ? error.code : '');
 
 function generationMessage(error: unknown) {
@@ -94,6 +97,8 @@ export function IntroductionInputLive() {
         try {
           const body = introInputBody(input);
           await saveIntroduction(body, signal);
+          // 서버에 저장됐으므로 임시 값은 지웁니다.
+          removeDraft(INPUT_DRAFT);
           setGenerating(true);
           return await generateIntroduction(signal);
         } catch (e) {
@@ -115,7 +120,8 @@ export function IntroductionInputLive() {
     <>
       <IntroductionInputScreen
         apiMode
-        initialInput={restoreIntroInput(data.inputs)}
+        initialInput={loadDraft<IntroductionInput>(INPUT_DRAFT) ?? restoreIntroInput(data.inputs)}
+        onChange={keepInput}
         referenceCount={data.referenceCount === null ? null : String(data.referenceCount)}
         submitting={submit.pending}
         errorMessage={error}

@@ -12,8 +12,11 @@ import { typography } from '@/styles/typography';
 import { TermsCheckbox } from './TermsCheckbox';
 import { TermsDocumentSheet } from './TermsDocumentSheet';
 import { termsDocuments } from './documents';
+import { loadDraft, saveDraft } from '@/utils/draftStorage';
 import { documentTitle, termsItems } from './terms';
 import type { DocumentId, SaveTerms, TermsDocuments } from './terms';
+
+const DRAFT_KEY = 'terms';
 
 type Props = {
   /** API 확정 전에는 생략합니다. 이 경우 동의를 메모리에 반영하고 이동할 뿐 서버에 저장하지 않습니다. */
@@ -25,9 +28,10 @@ type Props = {
 export default function TermsScreen({ onSave, documents, initialChecked = false }: Props) {
   const router = useRouter();
   const { agreed, setAgreed } = useOnboarding();
-  const [draft, setDraft] = useState(() =>
-    termsItems.map((_, i) => initialChecked || agreed[i] || false),
-  );
+  const [draft, setDraft] = useState(() => {
+    const saved = loadDraft<boolean[]>(DRAFT_KEY) ?? agreed;
+    return termsItems.map((_, i) => initialChecked || saved[i] || false);
+  });
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const [documentId, setDocumentId] = useState<DocumentId | null>(null);
@@ -35,6 +39,9 @@ export default function TermsScreen({ onSave, documents, initialChecked = false 
   const mounted = useRef(true);
   const controller = useRef<AbortController | null>(null);
   const allChecked = draft.every(Boolean);
+
+  // 새로고침해도 체크한 항목이 남습니다.
+  useEffect(() => saveDraft(DRAFT_KEY, draft), [draft]);
 
   useEffect(() => {
     mounted.current = true;

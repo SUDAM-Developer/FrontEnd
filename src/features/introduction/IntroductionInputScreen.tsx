@@ -1,6 +1,6 @@
 import { introInputError } from './apiModel';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   Keyboard,
@@ -50,6 +50,8 @@ type Props = {
   errorMessage?: string;
   savedMessage?: string;
   onBack: () => void;
+  /** 사용자가 값을 바꿀 때마다 불립니다. */
+  onChange?: (input: IntroductionInput) => void;
   /** 필수 항목을 모두 채웠을 때만 불립니다. 입력 글자의 앞뒤 공백은 지워서 넘깁니다. */
   onSubmit: (input: IntroductionInput) => void;
 };
@@ -63,9 +65,15 @@ export function IntroductionInputScreen({
   errorMessage,
   savedMessage,
   onBack,
+  onChange,
   onSubmit,
 }: Props) {
   const [input, setInput] = useState(initialInput);
+  const [firstInput] = useState(input);
+  // 처음 값 그대로면 알리지 않아, 손대지 않은 값이 서버 값을 가리지 않습니다.
+  useEffect(() => {
+    if (input !== firstInput) onChange?.(input);
+  }, [input, firstInput, onChange]);
   const complete = apiMode ? !introInputError(input) : isIntroductionInputComplete(input);
   const update = (change: Partial<IntroductionInput>) =>
     setInput((current) => ({ ...current, ...change }));
