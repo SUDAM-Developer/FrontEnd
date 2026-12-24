@@ -54,6 +54,12 @@ export default function TermsScreen({ onSave, documents, initialChecked = false 
     );
   }
 
+  /** 전문의 '동의하고 닫기'는 해당 항목을 체크합니다. 이미 체크한 항목은 그대로 둡니다. */
+  function agree(id: DocumentId) {
+    setFailed(false);
+    setDraft((current) => current.map((value, i) => value || termsItems[i].id === id));
+  }
+
   async function submit() {
     if (!allChecked || inFlight.current) return;
     inFlight.current = true;
@@ -170,6 +176,8 @@ export default function TermsScreen({ onSave, documents, initialChecked = false 
         <TermsDocumentSheet
           title={documentTitle(documentId)}
           body={documents?.[documentId] ?? termsDocuments[documentId]}
+          confirmLabel={documentId === 'policy' ? '닫기' : undefined}
+          onConfirm={() => agree(documentId)}
           onClose={() => setDocumentId(null)}
         />
       )}

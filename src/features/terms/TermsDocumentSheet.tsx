@@ -21,6 +21,8 @@ type Props = {
   body?: string;
   /** 가입 화면에서는 '동의하고 닫기', 설정에서는 '닫기'를 씁니다. */
   confirmLabel?: string;
+  /** 하단 버튼으로 닫을 때만 부릅니다. 바깥을 눌러 닫으면 부르지 않습니다. */
+  onConfirm?: () => void;
   onClose: () => void;
 };
 
@@ -53,11 +55,17 @@ export function TermsDocumentSheet({
   title,
   body,
   confirmLabel = '동의하고 닫기',
+  onConfirm,
   onClose,
 }: Props) {
   const insets = useSafeAreaInsets();
   const sheet = useBottomSheet();
   const close = () => sheet.close(onClose);
+  const confirm = () =>
+    sheet.close(() => {
+      onConfirm?.();
+      onClose();
+    });
   const { height: windowHeight } = useWindowDimensions();
   const minHeight = windowHeight * MIN_RATIO;
   const maxHeight = windowHeight * MAX_RATIO;
@@ -118,7 +126,7 @@ export function TermsDocumentSheet({
           </View>
         </View>
         <View style={[sheetStyles.footer, { paddingBottom: Math.max(insets.bottom, 36) }]}>
-          <ActionButton label={confirmLabel} onPress={close} />
+          <ActionButton label={confirmLabel} onPress={confirm} />
         </View>
       </View>
     </BottomSheet>
