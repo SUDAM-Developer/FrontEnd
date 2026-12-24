@@ -1,6 +1,7 @@
 import '@/styles/webInputStyles';
 import { ScreenFade } from '@/components/ScreenFade';
 import { AuthenticationRedirector } from '@/features/auth/AuthenticationRedirector';
+import { ShareToast } from '@/features/sharing/ShareToast';
 import { TutoringDraftProvider } from '@/features/tutoring/TutoringDraftProvider';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -26,6 +27,7 @@ export default function RootLayout() {
               )}
             />
           </PushBannerProvider>
+          <ShareToast />
         </TutoringDraftProvider>
       </OnboardingProvider>
     </SafeAreaProvider>

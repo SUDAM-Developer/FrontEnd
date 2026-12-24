@@ -1,0 +1,16 @@
+<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="graphic">
+<circle id="Ellipse 4536" cx="50" cy="50" r="48" fill="url(#paint0_radial_0_41)"/>
+<path id="Subtract" d="M76 18C82.6274 18 88 23.3726 88 30V62.3604C87.9999 68.9877 82.6274 74.3604 76 74.3604H34.0283L17.8662 89.2871C17.1708 89.9289 16.055 89.3348 16.1992 88.3994L18.5 73.4854C14.1029 71.7049 11.0001 67.3959 11 62.3604V30C11 23.3726 16.3726 18 23 18H76ZM32.4326 42.6084C30.2407 42.6086 28.4639 44.3852 28.4639 46.5771C28.4639 48.7691 30.2407 50.5457 32.4326 50.5459C34.6247 50.5459 36.4023 48.7692 36.4023 46.5771C36.4023 44.3851 34.6247 42.6084 32.4326 42.6084ZM49.1035 42.6084C46.9115 42.6084 45.1338 44.3851 45.1338 46.5771C45.1338 48.7692 46.9115 50.5459 49.1035 50.5459C51.2954 50.5457 53.0723 48.7691 53.0723 46.5771C53.0723 44.3852 51.2954 42.6086 49.1035 42.6084ZM65.7734 42.6084C63.5814 42.6084 61.8037 44.3851 61.8037 46.5771C61.8037 48.7692 63.5814 50.5459 65.7734 50.5459C67.9654 50.5458 69.7422 48.7691 69.7422 46.5771C69.7422 44.3852 67.9654 42.6085 65.7734 42.6084Z" fill="url(#paint1_linear_0_41)" fill-opacity="0.8"/>
+</g>
+<defs>
+<radialGradient id="paint0_radial_0_41" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(50 50) rotate(90) scale(48)">
+<stop stop-color="#0083EF"/>
+<stop offset="1" stop-color="#EBF6FF" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="paint1_linear_0_41" x1="49.5" y1="18" x2="49.5" y2="89.5555" gradientUnits="userSpaceOnUse">
+<stop stop-color="#BAE0FF"/>
+<stop offset="1" stop-color="white"/>
+</linearGradient>
+</defs>
+</svg>
