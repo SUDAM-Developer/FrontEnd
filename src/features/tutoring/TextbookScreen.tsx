@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import { TUTORING_TEXTBOOK_DRAFT, useTutoringDraft } from './TutoringDraftProvider';
-import { offTimeUnit, validSchedule } from './createModel';
+import { endsTooEarly, offTimeUnit, validSchedule } from './createModel';
 import type { ScheduleDraft, TextbookDraft } from './createModel';
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
@@ -14,6 +14,7 @@ type ProgressUnit = (typeof PROGRESS_UNITS)[number];
 
 // 학생 이름과 같은 기준입니다.
 const TITLE_MAX_LENGTH = 20;
+const END_TIME_MESSAGE = '같은 날의 시작 시간보다 늦은 시간을 입력해 주세요.';
 const TIME_UNIT_MESSAGE = '수업 시간을 확인해 주세요. 수업은 10분 단위어야 해요.';
 
 export type TextbookScreenProps = {
@@ -138,13 +139,19 @@ export function TextbookScreen({ prefillSource }: TextbookScreenProps) {
             label={`${['월', '화', '수', '목', '금', '토', '일'][item.dayOfWeek - 1]}요일 종료 시간`}
             placeholder="HH:mm (예: 19:30)"
             value={item.endTime}
-            errorMessage={offTimeUnit(item.endTime) ? TIME_UNIT_MESSAGE : undefined}
+            errorMessage={
+              offTimeUnit(item.endTime)
+                ? TIME_UNIT_MESSAGE
+                : endsTooEarly(item)
+                  ? END_TIME_MESSAGE
+                  : undefined
+            }
             onChangeText={(value) =>
               setSchedules((prev) =>
                 prev.map((v) => (v.dayOfWeek === item.dayOfWeek ? { ...v, endTime: value } : v)),
               )
             }
-            helperText="같은 날의 시작 시간보다 늦은 시간을 입력해 주세요."
+            helperText={END_TIME_MESSAGE}
           />
         </View>
       ))}
