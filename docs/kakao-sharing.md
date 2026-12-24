@@ -12,9 +12,9 @@
 | PAYMENT_RESEND         | invoiceId                        | 청구 parents        | 수입 카드·일부 입금 안내 → 공개 교육비 카드      |
 | FIRST_INVOICE          | 생성 응답 firstInvoice.invoiceId | 과외 상세 receivers | 과외 생성 완료 → 첫 교육비 안내                  |
 
-HOMEWORK를 포함한 현재 백엔드 공유 전략은 PARENT만 허용합니다. 학생에게 보낸다고 표시하지 않고 숙제 공유 수신자를 학부모로 표시합니다.
+백엔드는 INVITE·INVITE_RESEND·HOMEWORK만 학생에게도 보낼 수 있고, 나머지는 PARENT만 허용합니다. 학생은 번호를 입력한 과외에만 참여자로 존재합니다.
 
-기존 과외의 학부모는 GET /api/v1/tutorings/{id}의 receivers에서 조회합니다. PARENT만 고르고 중복 ID를 제거하며, 조회 실패 시 다른 과외나 오래된 캐시의 수신자로 대체하지 않습니다. 리포트·청구 화면은 해당 응답의 parents를 사용합니다. 최종 소유권·수신 거부는 공유 API가 다시 검증합니다.
+기존 과외의 학부모는 GET /api/v1/tutorings/{id}의 receivers에서 조회합니다. PARENT(초대·숙제는 STUDENT 포함)만 고르고 중복 ID를 제거하며, 조회 실패 시 다른 과외나 오래된 캐시의 수신자로 대체하지 않습니다. 리포트·청구 화면은 해당 응답의 parents를 사용합니다. 최종 소유권·수신 거부는 공유 API가 다시 검증합니다.
 
 ## 사용자 동작과 상태
 

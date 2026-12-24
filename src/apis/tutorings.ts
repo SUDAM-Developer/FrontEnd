@@ -147,12 +147,21 @@ export async function getTutoringRecipients(
   );
 }
 
-/** 학부모나 학생에게 초대를 보낸 과외인지 확인합니다. */
+/**
+ * 학부모나 학생에게 초대를 보낸 과외인지 확인합니다.
+ * INVITE_PENDING은 과외를 만들면 바로 붙는 상태라, 보냈는지는 발송 기록으로 봅니다.
+ */
 export async function getTutoringInvited(id: number, signal?: AbortSignal) {
   const data = await request<{ receivers?: { receiveStatus?: string }[] }>(
     `/api/v1/tutorings/${id}`,
     { signal },
   );
-  const invited = ['INVITE_PENDING', 'GUARDIAN_CONSENT_PENDING', 'APP', 'LINK'];
-  return !!data?.receivers?.some((v) => invited.includes(v?.receiveStatus ?? ''));
+  if (data?.receivers?.some((v) => ['APP', 'LINK'].includes(v?.receiveStatus ?? ''))) return true;
+  const sent = await request<{ items?: { tutoringId?: number; kind?: string }[] }>(
+    '/api/v1/shares?tab=SENT&page=0&size=50',
+    { signal },
+  );
+  return !!sent?.items?.some(
+    (v) => v?.tutoringId === id && ['INVITE', 'INVITE_RESEND'].includes(v.kind ?? ''),
+  );
 }

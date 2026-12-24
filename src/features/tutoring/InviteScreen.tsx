@@ -157,9 +157,14 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
           } as const
         )[draft.operation.reportFrequency]
       : '보내지 않음';
+  // 학생 번호가 없으면 서버가 숙제 알림을 끈 채로 저장합니다.
+  const homeworkNotify = saved
+    ? saved.payload.settings.homeworkNotifyEnabled
+    : draft.operation?.homeworkReminder;
   const inviteSummary = [
     { label: '학부모', value: `초대 링크 / 근황 ${savedFrequency ?? reportFrequency}` },
-    ...(studentPhone.trim() ? [{ label: '학생', value: '초대 링크' }] : []),
+    // 번호가 없는 학생은 서버가 참여자를 만들지 않아 초대할 수 없습니다.
+    { label: '학생', value: studentPhone ? '초대 링크' : '초대 안 함' },
     { label: '함께 보내요', value: '수업 계획서' },
   ];
 
@@ -332,6 +337,11 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
             editable={!submitting && !uncertain}
             onChangeText={setStudentPhone}
           />
+          {homeworkNotify && !studentPhone ? (
+            <View style={s.notice}>
+              <Text style={s.noticeText}>학생 번호가 없으면 숙제 알림을 보낼 수 없어요</Text>
+            </View>
+          ) : null}
         </View>
 
         <View style={s.inviteSection}>
@@ -384,7 +394,7 @@ const s = StyleSheet.create({
     textAlign: 'center',
     color: semantic.text.default.weak,
   },
-  studentPhoneSection: { marginTop: gap[16] },
+  studentPhoneSection: { marginTop: gap[16], gap: gap[8] },
   inviteSection: { paddingVertical: padding[12], gap: gap[12] },
   sectionLabel: {
     ...typography.body[5].semiBold,
