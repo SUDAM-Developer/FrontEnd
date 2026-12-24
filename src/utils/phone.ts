@@ -11,4 +11,4 @@ export function isValidPhone(input: string): boolean {
   return /^01\d{9}$/.test(input.replace(/\D/g, ''));
 }
 
-export const INVALID_PHONE_MESSAGE = '휴대폰 번호는 8자리로 입력해주세요';
+export const INVALID_PHONE_MESSAGE = '휴대폰 번호는 11자리로 입력해주세요';
