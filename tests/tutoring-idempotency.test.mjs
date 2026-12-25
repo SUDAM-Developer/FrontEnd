@@ -136,3 +136,23 @@ test('보관 기한에 가까운 요청과 UUID를 만들 수 없는 환경에�
   }, {});
   await assert.rejects(api.createTutoring(body(), signal()), /안전한 저장 요청/);
 });
+
+test('초대 재발송의 학생 대상은 서버가 보호자 동의가 불필요하다고 명시할 때만 포함한다', async () => {
+  let needsGuardianConsent = false;
+  const { api } = setup(async () => ({
+    tutoringId: 77,
+    student: { needsGuardianConsent },
+    receivers: [
+      { participantId: 1, role: 'PARENT' },
+      { participantId: 2, role: 'STUDENT' },
+    ],
+  }));
+  const ids = (values) => Array.from(values, (v) => v.participantId);
+  assert.deepEqual(ids(await api.getTutoringRecipients(77, signal(), true, true)), [1, 2]);
+  needsGuardianConsent = true;
+  assert.deepEqual(ids(await api.getTutoringRecipients(77, signal(), true, true)), [1]);
+  needsGuardianConsent = undefined;
+  assert.deepEqual(ids(await api.getTutoringRecipients(77, signal(), true, true)), [1]);
+  // 숙제 공유 등 기존 호출의 대상 선택은 유지합니다.
+  assert.deepEqual(ids(await api.getTutoringRecipients(77, signal(), true)), [1, 2]);
+});
