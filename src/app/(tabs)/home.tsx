@@ -16,7 +16,7 @@ import { InstallSheet } from '@/features/home/InstallSheet';
 import { MakeupReselect } from '@/features/home/MakeupReselect';
 import { loadHomeSummary } from '@/features/home/apiData';
 import { usePreparation } from '@/features/home/PreparationProvider';
-import { preparationView, stepIds } from '@/features/home/preparationModel';
+import { homeIntroductionCard, preparationView, stepIds } from '@/features/home/preparationModel';
 import { lessonRef } from '@/features/lesson-api/model';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import { semantic } from '@/styles/colors';
@@ -141,6 +141,7 @@ export default function Screen() {
         }}
         firstTutoring={onboarding.tabsLocked}
         preparation={preparationView(onboarding)}
+        introductionCard={homeIntroductionCard(onboarding)}
         preparationVisible={onboarding.card !== null}
         completion={
           completed

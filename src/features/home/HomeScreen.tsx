@@ -1,3 +1,5 @@
+import { IntroductionDiagnosisCard } from '@/components/IntroductionDiagnosisCard';
+import type { homeIntroductionCard } from './preparationModel';
 import { useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import { Image } from 'expo-image';
@@ -21,6 +23,7 @@ type Props = {
   loading?: boolean;
   firstTutoring?: boolean;
   preparation?: PreparationState;
+  introductionCard?: ReturnType<typeof homeIntroductionCard>;
   /** 네 단계를 마친 뒤의 안내. 넘기면 준비 카드 대신 보여 줍니다. */
   completion?: { firstLesson: FirstLesson | null };
   preparationVisible?: boolean;
@@ -44,6 +47,7 @@ export function HomeScreen({
   loading = false,
   firstTutoring = false,
   preparation,
+  introductionCard,
   completion,
   preparationVisible = firstTutoring,
   onHidePreparation,
@@ -110,6 +114,15 @@ export function HomeScreen({
               >
                 <Text style={s.closeText}>×</Text>
               </Pressable>
+            </View>
+          )}
+          {introductionCard && !(preparationVisible && !completion && firstTutoring) && (
+            <View style={s.section}>
+              <IntroductionDiagnosisCard
+                status={introductionCard.status}
+                description={introductionCard.description}
+                onPress={onIntroductionCard}
+              />
             </View>
           )}
           {completion && onHidePreparation && (
