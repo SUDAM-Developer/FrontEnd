@@ -12,7 +12,7 @@ import reportsActiveIcon from '../../../assets/images/navigation/reports-active.
 import incomeIcon from '../../../assets/images/navigation/income.svg';
 import incomeActiveIcon from '../../../assets/images/navigation/income-active.svg';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { primitive, semantic } from '@/styles/colors';
 import { gap, padding } from '@/styles/measurement';
 import { fontSize, fontWeight, letterSpacing, lineHeight } from '@/styles/typography';
@@ -52,7 +52,11 @@ export function MainNavigation({
   onLockedPress?: () => void;
 }) {
   return (
-    <View role="tablist" style={[s.bar, { paddingBottom: Math.max(padding[8], bottomInset) }]}>
+    <View
+      nativeID="sudam-main-navigation"
+      role="tablist"
+      style={[s.bar, Platform.OS !== 'web' && { paddingBottom: Math.max(padding[8], bottomInset) }]}
+    >
       {items.map((item) => {
         const focused = item.id === active;
         const locked = preparationLocked && item.id !== 'home';
@@ -157,6 +161,7 @@ const s = StyleSheet.create({
     textAlign: 'center',
   },
   bar: {
+    flexShrink: 0,
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingTop: padding[12],

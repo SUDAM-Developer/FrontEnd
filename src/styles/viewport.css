@@ -56,3 +56,8 @@ body > div:not(#root) [aria-modal='true'] {
     transform: translate(-50%, -50%);
   }
 }
+
+/* 홈 화면 앱의 홈 표시줄을 피하고, 안전 영역이 0인 브라우저에도 아래 여백을 둡니다. */
+#sudam-main-navigation {
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+}
