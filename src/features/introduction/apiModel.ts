@@ -22,6 +22,16 @@ export type IntroInputs = {
   style: Choice;
   achievementLine?: string | null;
 };
+export type IntroDraftInputs = {
+  schoolMajor: string;
+  currentStatus: Choice | null;
+  targetLevel: Choice | null;
+  fitStudent: Choice | null;
+  experience: Choice | null;
+  strengths: Choice[];
+  style: Choice | null;
+  achievementLine: string | null;
+};
 export type IntroResponse = {
   status: 'NONE' | 'DIAGNOSED' | 'PENDING' | 'UNLOCKED';
   referenceCount: number | null;
@@ -29,6 +39,7 @@ export type IntroResponse = {
   subjects: string[];
   subjectOther: string | null;
   inputs: IntroInputs | null;
+  draft?: Partial<IntroDraftInputs> | null;
   aiStatus: 'PENDING' | 'DONE' | 'FAILED' | null;
   lengthMode: 'SHORT' | 'NORMAL' | null;
   copiedAt: string | null;
@@ -134,23 +145,57 @@ export function introInputBody(v: IntroductionInput): IntroInputs {
     achievementLine: v.achievement.trim() || null,
   };
 }
-export function restoreIntroInput(v: IntroInputs | null): IntroductionInput | undefined {
+/** 모든 칸을 보내야 지운 선택도 서버 임시 저장에서 제거됩니다. */
+export function introDraftBody(v: IntroductionInput): IntroDraftInputs {
+  function choice(key: keyof typeof choices, label?: string | null): Choice | null {
+    if (!label) return null;
+    const code = (choices[key] as Record<string, string>)[label];
+    if (!code) throw new Error('선택 항목을 확인해 주세요.');
+    const other = v.other?.[key] ?? '';
+    if (code === 'OTHER' && other.length > 20)
+      throw new Error('기타 내용은 20자까지 입력해 주세요.');
+    return { code, ...(code === 'OTHER' ? { other } : {}) };
+  }
+  if (v.school.length > 24 || v.achievement.length > 80 || v.strengths.length > 2)
+    throw new Error('입력 글자 수와 강점 개수를 확인해 주세요.');
+  return {
+    schoolMajor: v.school,
+    currentStatus: choice('status', v.status),
+    experience: choice('experience', v.experiences[0]),
+    strengths: v.strengths.map((s) => choice('strength', s)!),
+    style: choice('style', v.lessonStyles[0]),
+    targetLevel: choice('target', v.targets[0]),
+    fitStudent: choice('fit', v.fits[0]),
+    achievementLine: v.achievement || null,
+  };
+}
+
+export function restoreIntroInput(
+  v: Partial<IntroDraftInputs> | null,
+): IntroductionInput | undefined {
   if (!v) return undefined;
   const other: NonNullable<IntroductionInput['other']> = {};
-  function label(key: keyof typeof choices, c: Choice) {
+  function label(key: keyof typeof choices, c: Choice | null | undefined) {
+    if (c == null) return null;
     const found = Object.entries(choices[key]).find(([, code]) => code === c.code)?.[0];
     if (!found) throw new Error('저장된 소개서 선택값을 확인할 수 없어요.');
     if (c.code === 'OTHER') other[key] = c.other ?? '';
     return found;
   }
   return {
-    school: v.schoolMajor,
+    school: v.schoolMajor ?? '',
     status: label('status', v.currentStatus) as IntroductionInput['status'],
-    experiences: [label('experience', v.experience)] as IntroductionInput['experiences'],
-    strengths: v.strengths.map((s) => label('strength', s)) as IntroductionInput['strengths'],
-    lessonStyles: [label('style', v.style)] as IntroductionInput['lessonStyles'],
-    targets: [label('target', v.targetLevel)] as IntroductionInput['targets'],
-    fits: [label('fit', v.fitStudent)] as IntroductionInput['fits'],
+    experiences: (v.experience
+      ? [label('experience', v.experience)]
+      : []) as IntroductionInput['experiences'],
+    strengths: (v.strengths ?? []).map((s) =>
+      label('strength', s),
+    ) as IntroductionInput['strengths'],
+    lessonStyles: (v.style ? [label('style', v.style)] : []) as IntroductionInput['lessonStyles'],
+    targets: (v.targetLevel
+      ? [label('target', v.targetLevel)]
+      : []) as IntroductionInput['targets'],
+    fits: (v.fitStudent ? [label('fit', v.fitStudent)] : []) as IntroductionInput['fits'],
     achievement: v.achievementLine ?? '',
     other,
   };
@@ -192,6 +237,7 @@ export function parseIntro(v: IntroResponse): IntroResponse {
   )
     throw new Error('소개서 정보를 확인할 수 없어요. 다시 불러와 주세요.');
   restoreIntroInput(v.inputs);
+  restoreIntroInput(v.draft ?? null);
   return {
     ...v,
     sections: v.sections

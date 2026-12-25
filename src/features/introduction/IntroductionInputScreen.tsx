@@ -49,6 +49,7 @@ type Props = {
   submitting?: boolean;
   errorMessage?: string;
   savedMessage?: string;
+  onRetryDraft?: () => void;
   onBack: () => void;
   /** 사용자가 값을 바꿀 때마다 불립니다. */
   onChange?: (input: IntroductionInput) => void;
@@ -64,6 +65,7 @@ export function IntroductionInputScreen({
   submitting = false,
   errorMessage,
   savedMessage,
+  onRetryDraft,
   onBack,
   onChange,
   onSubmit,
@@ -289,6 +291,9 @@ export function IntroductionInputScreen({
               {savedMessage}
             </Text>
           ) : null}
+          {onRetryDraft && (
+            <ActionButton label="임시 저장 다시 시도" variant="text" onPress={onRetryDraft} />
+          )}
           <ActionButton
             label="무료 진단 받기"
             loading={submitting}
