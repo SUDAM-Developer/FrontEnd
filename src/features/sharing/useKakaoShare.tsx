@@ -54,7 +54,7 @@ export function useKakaoShare() {
             ? await loadShareRecipients(
                 options.tutoringId,
                 controller.signal,
-                options.kind === 'HOMEWORK',
+                ['HOMEWORK', 'INVITE', 'INVITE_RESEND'].includes(options.kind),
               )
             : []);
         if (
