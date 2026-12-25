@@ -79,7 +79,14 @@ export function parseDraftPayload(v: TutoringCreateRequest): TutoringCreateReque
     (v.invite.studentPhone != null && !/^010-?\d{4}-?\d{4}$/.test(v.invite.studentPhone))
   )
     throw new Error('저장한 과외 입력을 확인할 수 없어요. 다시 불러와 주세요.');
-  return v;
+  return {
+    ...v,
+    schedules: v.schedules.map((s) => ({
+      ...s,
+      startTime: s.startTime.slice(0, 5),
+      endTime: s.endTime.slice(0, 5),
+    })),
+  };
 }
 export function parseSavedDraft(v: SavedTutoringDraft | null) {
   if (v === null) return null;
@@ -93,10 +100,10 @@ export function parseSavedDraft(v: SavedTutoringDraft | null) {
     !Number.isFinite(new Date(v.savedAt).getTime())
   )
     throw new Error('저장한 과외를 확인할 수 없어요.');
-  parseDraftPayload(v.payload);
+  const payload = parseDraftPayload(v.payload);
   if (v.studentName !== v.payload.student.name)
     throw new Error('저장한 과외의 학생 정보가 일치하지 않아요.');
-  return v;
+  return { ...v, payload };
 }
 export function comparablePayload(v: TutoringCreateRequest) {
   const clean = (item: unknown): unknown =>
@@ -110,5 +117,14 @@ export function comparablePayload(v: TutoringCreateRequest) {
               .map(([k, x]) => [k, clean(x)]),
           )
         : item;
-  return JSON.stringify(clean(v));
+  return JSON.stringify(
+    clean({
+      ...v,
+      schedules: v.schedules.map((s) => ({
+        ...s,
+        startTime: s.startTime.replace(/^(\d{2}:\d{2}):00$/, '$1'),
+        endTime: s.endTime.replace(/^(\d{2}:\d{2}):00$/, '$1'),
+      })),
+    }),
+  );
 }

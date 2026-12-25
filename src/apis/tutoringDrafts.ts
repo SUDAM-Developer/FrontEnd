@@ -119,7 +119,7 @@ export async function saveTutoringDraft(
       error instanceof ApiError &&
       error.status >= 400 &&
       error.status < 500 &&
-      ![408, 409, 429].includes(error.status);
+      (![408, 409, 429].includes(error.status) || error.code === 'TUTORING409_4');
     if (!known) {
       markUncertain(key);
       throw new UncertainDraftError(
