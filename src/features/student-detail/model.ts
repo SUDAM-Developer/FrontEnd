@@ -63,10 +63,12 @@ export type StudentDetail = {
   }[];
   curriculum: {
     curriculumId: number;
+    linked?: boolean;
     goalLine: string;
     periodLabel: string;
     frequencyLabel: string;
   } | null;
+  curriculumDraft?: { consultStudentId: number } | null;
   settings: SharingSettings;
   receivers: {
     participantId: number;
@@ -173,6 +175,13 @@ export function parseDetail(v: StudentDetail, id: string): StudentDetail {
     v.textbooks.some((t) => !t.name || !nonnegative(t.lastPosition))
   )
     throw new Error('학생 상세 정보를 확인할 수 없어요. 다시 불러와 주세요.');
+  if (
+    (v.curriculumDraft != null &&
+      (!Number.isSafeInteger(v.curriculumDraft.consultStudentId) ||
+        v.curriculumDraft.consultStudentId < 1)) ||
+    (v.curriculum?.linked != null && typeof v.curriculum.linked !== 'boolean')
+  )
+    throw new Error('준비 중인 커리큘럼을 확인할 수 없어요.');
   parseSettings(v.settings);
   if (
     v.endPreview &&

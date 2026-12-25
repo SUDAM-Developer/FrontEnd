@@ -72,7 +72,7 @@ export async function saveConsult(body: ConsultInput, id: number | undefined, si
       e instanceof ApiError &&
       e.status >= 400 &&
       e.status < 500 &&
-      ![408, 409, 429].includes(e.status) &&
+      (![408, 409, 429].includes(e.status) || ['CONSULT409_2', 'CONSULT409_3'].includes(e.code)) &&
       e.code !== 'IDEMPOTENCY422_1'
     )
       attempt = null;
@@ -143,4 +143,36 @@ export async function extractConsultMemo(image: File, signal: AbortSignal) {
   if (typeof result?.text !== 'string' || !result.text.trim())
     throw new Error('캡처에서 상담 내용을 찾지 못했어요.');
   return result.text.trim();
+}
+
+/** 응답이 유실됐으면 조회로 연결 여부를 확인하고, 같은 과외에 이미 연결됐으면 완료로 봅니다. */
+export async function linkCurriculumToTutoring(
+  id: number,
+  tutoringId: number,
+  signal: AbortSignal,
+) {
+  positiveId(String(tutoringId));
+  const current = await getCurriculum(id, signal);
+  if (current.readOnly && current.tutoringId === tutoringId) return current;
+  if (current.targetTutoringId !== tutoringId || current.aiStatus !== 'DONE' || current.readOnly)
+    throw new Error('연결할 커리큘럼과 과외를 다시 확인해 주세요.');
+  try {
+    const result = parseCurriculum(
+      await request<Curriculum>(`/api/v1/curricula/${positiveId(String(id))}/tutoring-link`, {
+        method: 'POST',
+        signal,
+      }),
+      id,
+    );
+    if (result.tutoringId !== tutoringId || !result.readOnly)
+      throw new Error('연결 결과를 확인할 수 없어요.');
+    return result;
+  } catch (error) {
+    if (signal.aborted) throw error;
+    const latest = await getCurriculum(id, signal).catch(() => {
+      throw error;
+    });
+    if (latest.readOnly && latest.tutoringId === tutoringId) return latest;
+    throw error;
+  }
 }

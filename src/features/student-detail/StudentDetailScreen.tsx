@@ -274,9 +274,24 @@ function Detail({
                   value={`${d.curriculum.periodLabel} · ${d.curriculum.frequencyLabel}`}
                 />
                 <LinkRow
-                  label="커리큘럼 보기"
+                  label={
+                    d.curriculum.linked === false ? '커리큘럼 확인하고 연결하기' : '커리큘럼 보기'
+                  }
                   disabled={busy}
                   onPress={() => router.push(`/curriculum/${d.curriculum!.curriculumId}`)}
+                />
+              </>
+            ) : d.curriculumDraft ? (
+              <>
+                <Text style={s.empty}>준비 중인 커리큘럼이 있어요.</Text>
+                <LinkRow
+                  label="커리큘럼 준비 이어가기"
+                  disabled={busy || d.status !== 'ACTIVE'}
+                  onPress={() =>
+                    router.push(
+                      `/curriculum/consult/${d.curriculumDraft!.consultStudentId}?showCurriculum=true`,
+                    )
+                  }
                 />
               </>
             ) : (
@@ -284,8 +299,8 @@ function Detail({
                 <Text style={s.empty}>현재 조회되는 커리큘럼이 없어요.</Text>
                 <LinkRow
                   label="학생 정보로 커리큘럼 받기"
-                  disabled={busy}
-                  onPress={() => router.push('/curriculum/input')}
+                  disabled={busy || d.status !== 'ACTIVE'}
+                  onPress={() => router.push(`/curriculum/input?tutoringId=${d.tutoringId}`)}
                 />
               </>
             )}
