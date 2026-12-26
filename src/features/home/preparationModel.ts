@@ -85,6 +85,19 @@ export function parsePreparation(v: PreparationResponse): PreparationResponse {
     throw new Error('첫 과외 준비 상태를 확인할 수 없어요. 다시 시도해 주세요.');
   return v;
 }
+/** 진단 결과는 첫 과외 준비 카드의 표시 여부와 독립적으로 유지합니다. */
+export function homeIntroductionCard(v: PreparationResponse) {
+  const intro = v.introCard;
+  if (!intro || !['DIAGNOSED', 'PENDING'].includes(intro.state)) return undefined;
+  return {
+    status: intro.state === 'PENDING' ? ('pending' as const) : ('saved' as const),
+    description:
+      intro.state === 'PENDING'
+        ? '소개서 전문 입금을 확인하고 있어요.'
+        : `${intro.sectionCount}칸 중 ${intro.filledCount}칸 완성 · 소개서 전문 받기 ${intro.price.toLocaleString('ko-KR')}원`,
+  };
+}
+
 export function preparationView(v: PreparationResponse): PreparationState | undefined {
   if (!v.card) return undefined;
   const intro = v.introCard;
