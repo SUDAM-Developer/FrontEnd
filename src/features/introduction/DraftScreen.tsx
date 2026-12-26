@@ -44,7 +44,6 @@ type Props = {
   onRegenerate?: RegenerateDraft;
   /** true면 다시 만들기 전에 고친 내용이 사라진다고 확인받습니다. */
   confirmRegenerate?: boolean;
-  onEditInput?: () => void;
   onSaveSection?: (
     key: DraftSectionKey,
     body: string,
@@ -67,7 +66,6 @@ export function DraftScreen({
   onBack,
   onRegenerate,
   confirmRegenerate = false,
-  onEditInput,
   onSaveSection,
   onModeChange,
   sectionDefinitions,
@@ -311,17 +309,6 @@ export function DraftScreen({
                 />
               </View>
             )}
-            {onEditInput && (
-              <View style={s.action}>
-                <ActionButton
-                  variant="secondary"
-                  fullWidth
-                  label="입력 정보 수정"
-                  disabled={submission.pending || regenerating || Boolean(editingKey)}
-                  onPress={onEditInput}
-                />
-              </View>
-            )}
             <View style={s.action}>
               <ActionButton
                 fullWidth
@@ -434,7 +421,7 @@ const s = StyleSheet.create({
   heroText: { flex: 1, gap: gap[4], justifyContent: 'center' },
   heroTitle: { ...typography.body[2].semiBold, color: semantic.text.default.neutral },
   heroSummary: { ...typography.body[5].medium, color: semantic.text.default.normal },
-  divider: { height: 16, backgroundColor: semantic.surface.default },
+  divider: { height: 12, backgroundColor: semantic.surface.default },
   controls: {
     gap: gap[12],
     paddingHorizontal: padding[24],

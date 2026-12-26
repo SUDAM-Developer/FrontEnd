@@ -153,10 +153,9 @@ const s = StyleSheet.create({
   toastText: {
     color: '#FFF',
     backgroundColor: '#575A67',
-    paddingHorizontal: padding[12],
-    paddingVertical: 10,
-    borderRadius: 24,
-    fontSize: 11,
+    padding: padding[8],
+    borderRadius: 999,
+    fontSize: 12,
     lineHeight: 16,
     textAlign: 'center',
   },

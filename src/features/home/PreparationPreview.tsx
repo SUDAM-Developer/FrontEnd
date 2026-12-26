@@ -115,7 +115,12 @@ export function PreparationPreview() {
           onHidePreparation={() => router.replace('/dev/preparation-home?state=initial')}
           preparation={value}
           onPreparationStep={(step) => {
-            if (step === 'introduction') router.push('/dev/introduction-input');
+            if (step === 'introduction')
+              router.push(
+                value.introduction === 'approved'
+                  ? '/dev/introduction-draft'
+                  : '/dev/introduction-input',
+              );
             else setDialog(step);
           }}
           onIntroductionCard={() => {

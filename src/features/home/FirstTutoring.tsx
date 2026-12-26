@@ -87,7 +87,14 @@ export function FirstTutoring({
               number={index + 1}
               title={step.title}
               description={description}
-              state={active === step.id ? 'active' : done ? 'completed' : 'default'}
+              state={
+                // 승인 후 홈 시안은 다음 단계를 파랗게 강조하지 않습니다.
+                active === step.id && value.introduction !== 'approved'
+                  ? 'active'
+                  : done || (step.id === 'introduction' && value.introduction === 'approved')
+                    ? 'completed'
+                    : 'default'
+              }
               onPress={() => onStep(step.id)}
             />
           );
@@ -106,13 +113,13 @@ export function FirstTutoring({
 }
 const s = StyleSheet.create({
   intro: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 20 },
-  title: { fontSize: 18, lineHeight: 26, fontWeight: '700', color: '#0F1117' },
-  description: { fontSize: 12, lineHeight: 18, color: '#848A91', marginTop: 8 },
+  title: { fontSize: 20, lineHeight: 26, fontWeight: '700', color: '#0F1117' },
+  description: { fontSize: 13, lineHeight: 18, color: '#848A91', marginTop: 8 },
   diagnosis: { marginTop: 12 },
-  divider: { height: 16, backgroundColor: '#F7F8FB' },
+  divider: { height: 12, backgroundColor: '#F7F8FB' },
   steps: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 24 },
   progress: {
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 22,
     fontWeight: '700',
     color: '#383B46',

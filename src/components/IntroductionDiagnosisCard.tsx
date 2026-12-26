@@ -56,8 +56,8 @@ const s = StyleSheet.create({
     gap: 4,
   },
   copy: { flex: 1 },
-  title: { fontSize: 14, lineHeight: 20, color: '#383B46', fontWeight: '700' },
-  approved: { color: '#05BEA7' },
+  title: { fontSize: 16, lineHeight: 22, color: '#383B46', fontWeight: '700' },
+  approved: { color: '#05B09B' },
   description: { fontSize: 12, lineHeight: 18, color: '#2D303D', marginTop: 4 },
   art: { width: 64, height: 60 },
 });
