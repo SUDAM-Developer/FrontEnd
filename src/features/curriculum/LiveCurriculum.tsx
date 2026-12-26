@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,12 +17,15 @@ import {
   getCurriculum,
   editCurriculum,
   handoffCurriculum,
+  linkCurriculumToTutoring,
 } from '@/apis/consultCurriculum';
+import { SettingsDialog } from '@/features/settings/SettingsDialog';
+import { getStudentDetail } from '@/apis/studentDetail';
 import { getCurriculumPasses } from '@/apis/curriculum';
 import { useTutoringDraft } from '@/features/tutoring/TutoringDraftProvider';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { publicStyles as s } from '@/features/parent-links/PublicSections';
-import { consultBody, restoreConsult } from './apiModel';
+import { consultBody, restoreConsult, gradeCodes, subjectCodes } from './apiModel';
 import type { Curriculum } from './apiModel';
 import { StudentInfoScreen } from './StudentInfoScreen';
 import { emptyStudentInfo, voucherStatusFor } from './input';
@@ -34,12 +37,16 @@ const idValue = (v: unknown) => {
   return Number(v);
 };
 export function CurriculumInputLive() {
-  const params = useLocalSearchParams<{ consultId?: string; showCurriculum?: string }>(),
+  const params = useLocalSearchParams<{
+      consultId?: string;
+      showCurriculum?: string;
+      tutoringId?: string;
+    }>(),
     router = useRouter(),
     submission = useSubmission();
   const [message, setMessage] = useState('');
   const { formDrafts } = useTutoringDraft();
-  const draftKey = `consult:${params.consultId ?? 'new'}`;
+  const draftKey = `consult:${params.consultId ?? 'new'}:${params.tutoringId ?? ''}`;
   // 뒤로 갔다 다시 들어와도 입력하던 값을 보여 줍니다. 초안을 받으면 지웁니다.
   const [restored] = useState(() => formDrafts.get(draftKey) as ConsultDraft | undefined);
   const savedId = useRef<number | undefined>(restored?.savedId);
@@ -58,16 +65,36 @@ export function CurriculumInputLive() {
           params.consultId ? getConsult(idValue(params.consultId), signal) : Promise.resolve(null),
           getCurriculumPasses(signal),
         ]);
-        return { student, passes };
+        const tutoringId = params.tutoringId
+          ? idValue(params.tutoringId)
+          : student?.targetTutoringId;
+        if (
+          params.tutoringId &&
+          student?.targetTutoringId != null &&
+          student.targetTutoringId !== tutoringId
+        )
+          throw new Error('상담 학생과 연결할 과외를 다시 확인해 주세요.');
+        const tutoring = tutoringId ? await getStudentDetail(String(tutoringId), signal) : null;
+        if (tutoring && tutoring.status !== 'ACTIVE')
+          throw new Error('수업 중인 과외에 커리큘럼을 연결할 수 있어요.');
+        return { student, passes, tutoringId, tutoring };
       },
-      [params.consultId],
+      [params.consultId, params.tutoringId],
     ),
   );
   if (state.status !== 'ready')
     return (
       <ApiState message={state.status === 'error' ? state.message : undefined} onRetry={retry} />
     );
-  const { student, passes } = state.data;
+  const { student, passes, tutoringId, tutoring } = state.data;
+  if (!student && tutoring?.curriculum)
+    return <Redirect href={`/curriculum/${tutoring.curriculum.curriculumId}`} />;
+  if (!student && tutoring?.curriculumDraft)
+    return (
+      <Redirect
+        href={`/curriculum/consult/${tutoring.curriculumDraft.consultStudentId}?showCurriculum=true`}
+      />
+    );
   if (params.showCurriculum === 'true' && student?.curriculumId)
     return <Redirect href={`/curriculum/${student.curriculumId}`} />;
   if (student?.readOnly)
@@ -91,7 +118,21 @@ export function CurriculumInputLive() {
       // 결제 화면에서 돌아오면 다시 조회하므로, 처음 값이 아니라 마지막 입력값을 읽습니다.
       initialInfo={
         (formDrafts.get(draftKey) as ConsultDraft | undefined)?.info ??
-        (student ? restoreConsult(student) : emptyStudentInfo)
+        (student
+          ? restoreConsult(student)
+          : tutoring
+            ? {
+                ...emptyStudentInfo,
+                studentName: tutoring.student.name,
+                grade: (Object.keys(gradeCodes).find(
+                  (label) => gradeCodes[label] === tutoring.student.gradeLevel,
+                ) ?? '기타') as StudentInfo['grade'],
+                subject: Object.hasOwn(subjectCodes, tutoring.student.subjectName)
+                  ? (tutoring.student.subjectName as StudentInfo['subject'])
+                  : null,
+                other: { grade: tutoring.student.gradeOther ?? tutoring.student.gradeLabel },
+              }
+            : emptyStudentInfo)
       }
       onChange={keep}
       voucherStatus={voucherStatusFor(Boolean(student?.curriculumId), passes)}
@@ -103,9 +144,13 @@ export function CurriculumInputLive() {
           async (signal) => {
             setMessage('');
             try {
+              const existingId = student?.consultStudentId ?? savedId.current;
               const saved = await saveConsult(
-                consultBody(info),
-                student?.consultStudentId ?? savedId.current,
+                {
+                  ...consultBody(info),
+                  ...(tutoringId && existingId === undefined ? { tutoringId } : {}),
+                },
+                existingId,
                 signal,
               );
               savedId.current = saved.consultStudentId;
@@ -153,7 +198,13 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
   const [data, setData] = useState(initial),
     [message, setMessage] = useState(''),
     [regenerateConfirm, setRegenerateConfirm] = useState(false);
+  const [linkConfirm, setLinkConfirm] = useState(false);
   const [edits, setEdits] = useState<Record<number, string>>({});
+  const hasUnsavedEdits = data.stages.some(
+    (stage) => edits[stage.sortOrder] !== undefined && edits[stage.sortOrder] !== stage.content,
+  );
+  const linkController = useRef<AbortController | null>(null);
+  useEffect(() => () => linkController.current?.abort(), []);
   const hideNotice = useCallback(() => router.setParams({ notice: undefined }), [router]);
   function run(task: (signal: AbortSignal) => Promise<Curriculum>) {
     void submit.run(
@@ -215,7 +266,7 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
                   key={t.textbookId}
                   label={`${t.name}${t.role === 'SUB' ? ' · 부교재' : t.isSelected ? ' · 주교재 선택됨' : ' · 주교재 후보'}`}
                   variant={t.isSelected ? 'primary' : 'secondary'}
-                  disabled={submit.pending || t.role === 'SUB'}
+                  disabled={data.readOnly || submit.pending || t.role === 'SUB'}
                   onPress={() =>
                     run((signal) =>
                       editCurriculum(data.curriculumId, { mainTextbookId: t.textbookId }, signal),
@@ -238,7 +289,7 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
                     accessibilityLabel={`${stage.sortOrder}단계 내용`}
                     multiline
                     value={edits[stage.sortOrder] ?? stage.content}
-                    editable={!submit.pending}
+                    editable={!data.readOnly && !submit.pending}
                     maxLength={200}
                     onChangeText={(value) => setEdits((v) => ({ ...v, [stage.sortOrder]: value }))}
                   />
@@ -246,6 +297,7 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
                     label={`${stage.sortOrder}단계 수정 완료`}
                     variant="secondary"
                     disabled={
+                      data.readOnly ||
                       submit.pending ||
                       !edits[stage.sortOrder]?.trim() ||
                       edits[stage.sortOrder] === stage.content
@@ -341,11 +393,24 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
                 />
               </View>
             )}
+            {data.targetTutoringId && hasUnsavedEdits && (
+              <Text style={s.note}>수정한 단계의 내용을 저장한 뒤 연결해 주세요.</Text>
+            )}
             <ActionButton
-              label="이 커리큘럼으로 과외 만들기"
-              disabled={submit.pending || data.aiStatus !== 'DONE'}
+              label={
+                data.targetTutoringId ? '이 과외에 커리큘럼 연결' : '이 커리큘럼으로 과외 만들기'
+              }
+              disabled={
+                submit.pending ||
+                data.aiStatus !== 'DONE' ||
+                (!!data.targetTutoringId && hasUnsavedEdits)
+              }
               loading={submit.pending}
-              onPress={() =>
+              onPress={() => {
+                if (data.targetTutoringId) {
+                  setLinkConfirm(true);
+                  return;
+                }
                 void submit.run(
                   async (signal) => {
                     setMessage('');
@@ -360,8 +425,8 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
                     draft.loadCurriculum(handoff);
                     router.push('/tutoring/operation');
                   },
-                )
-              }
+                );
+              }}
             />
           </>
         )}
@@ -380,6 +445,26 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
           />
         )}
       </ScrollView>
+      {linkConfirm && data.targetTutoringId && (
+        <SettingsDialog
+          title="이 과외에 커리큘럼을 연결할까요?"
+          body="연결하면 학부모 링크에 수업 계획서가 표시돼요. 연결 후에는 커리큘럼을 다시 만들 수 없어요."
+          onClose={() => setLinkConfirm(false)}
+          onConfirm={async () => {
+            const controller = new AbortController();
+            linkController.current = controller;
+            const next = await linkCurriculumToTutoring(
+              data.curriculumId,
+              data.targetTutoringId!,
+              controller.signal,
+            );
+            if (!controller.signal.aborted) {
+              setData(next);
+              setEdits({});
+            }
+          }}
+        />
+      )}
       {notice === 'pass-used' && (
         <Toast message="커리큘럼 이용권을 썼어요 · 커리큘럼 초안이 나왔어요" onHide={hideNotice} />
       )}

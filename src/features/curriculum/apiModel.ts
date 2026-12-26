@@ -1,6 +1,7 @@
 import type { StudentInfo } from './input';
 export type Choice = { code: string; other: string | null; label: string };
 export type ConsultInput = {
+  tutoringId?: number;
   studentName: string;
   gradeLevel: number;
   gradeOther?: string;
@@ -17,6 +18,7 @@ export type ConsultStudent = ConsultInput & {
   consultStudentId: number;
   curriculumId: number | null;
   tutoringId: number | null;
+  targetTutoringId?: number | null;
   readOnly: boolean;
   currentLevel: Choice;
   goal: Choice;
@@ -29,6 +31,7 @@ export type Curriculum = {
   curriculumId: number;
   consultStudentId: number;
   tutoringId: number | null;
+  targetTutoringId?: number | null;
   studentName: string;
   gradeLabel: string;
   subjectName: string;
@@ -183,6 +186,8 @@ export function parseConsult(v: ConsultStudent, id?: number) {
     v.consultStudentId < 1 ||
     (id !== undefined && v.consultStudentId !== id) ||
     typeof v.studentName !== 'string' ||
+    (v.targetTutoringId != null &&
+      (!Number.isSafeInteger(v.targetTutoringId) || v.targetTutoringId < 1)) ||
     typeof v.readOnly !== 'boolean' ||
     ![v.currentLevel, v.goal, v.period, v.frequency].every(
       (c) => c && typeof c.code === 'string',
@@ -200,6 +205,8 @@ export function parseCurriculum(v: Curriculum, id?: number) {
     (id !== undefined && v.curriculumId !== id) ||
     !Number.isSafeInteger(v.consultStudentId) ||
     v.consultStudentId < 1 ||
+    (v.targetTutoringId != null &&
+      (!Number.isSafeInteger(v.targetTutoringId) || v.targetTutoringId < 1)) ||
     typeof v.readOnly !== 'boolean' ||
     !['PENDING', 'DONE', 'FAILED'].includes(v.aiStatus) ||
     typeof v.studentName !== 'string' ||
