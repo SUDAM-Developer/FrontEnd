@@ -30,6 +30,9 @@ export function FirstTutoring({
 }) {
   const value = preparation ?? { introduction: 'not-started', completed };
   const active = activePreparationStep(value);
+  const approved = value.introduction === 'approved';
+  // 승인 카드는 ①만 마친 동안 보여 줍니다. 다음 단계를 마치면 카드 없이 남은 단계를 강조합니다.
+  const justApproved = approved && !value.completed.some((id) => id !== 'introduction');
   return (
     <View>
       {showIntro && (
@@ -39,9 +42,9 @@ export function FirstTutoring({
               첫 과외 준비를 함께 시작해요
             </Text>
             <Text style={s.description}>
-              네 단계를 마치고 과외를 만들면 기록 · 일정 · 정산이 열려요
+              네 단계를 마치고 과외를 만들면 기록 · 일정 · 정산이 열려요.
             </Text>
-            {value.introduction !== 'not-started' && (
+            {value.introduction !== 'not-started' && (!approved || justApproved) && (
               <View style={s.diagnosis}>
                 <IntroductionDiagnosisCard
                   status={value.introduction}
@@ -88,10 +91,9 @@ export function FirstTutoring({
               title={step.title}
               description={description}
               state={
-                // 승인 후 홈 시안은 다음 단계를 파랗게 강조하지 않습니다.
-                active === step.id && value.introduction !== 'approved'
+                active === step.id
                   ? 'active'
-                  : done || (step.id === 'introduction' && value.introduction === 'approved')
+                  : done || (step.id === 'introduction' && approved)
                     ? 'completed'
                     : 'default'
               }
