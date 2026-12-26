@@ -22,7 +22,9 @@ import { Fragment, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { ChipSelectField, TextField } from './FormFields';
+import { FieldLabel } from './FormFields';
+import { Chip } from '@/components/Chip';
+import { TextInput } from '@/components/TextInput';
 import type { TextFieldProps } from './FormFields';
 import { TutoringFormLayout } from './TutoringFormLayout';
 import { semantic } from '@/styles/colors';
@@ -41,27 +43,47 @@ const emptyParent = (): Parent => ({ phone: '', title: null });
 type PhoneFieldProps = Omit<TextFieldProps, 'value' | 'onChangeText'> & {
   value: string;
   onChangeText: (value: string) => void;
+  secondaryLabel?: boolean;
 };
 
 /** 하이픈을 자동으로 넣고, 입력칸을 벗어났을 때 번호가 틀리면 오류 문구를 보여 주는 입력칸 */
-function PhoneField({ value, onChangeText, onBlur, ...props }: PhoneFieldProps) {
+function PhoneField({
+  value,
+  onChangeText,
+  onBlur,
+  label,
+  required,
+  secondaryLabel = false,
+  ...props
+}: PhoneFieldProps) {
   const [touched, setTouched] = useState(false);
   const invalid = touched && value.length > 0 && !isValidPhone(value);
 
   return (
-    <TextField
-      {...props}
-      value={value}
-      onChangeText={(text) => onChangeText(formatPhone(text))}
-      onBlur={(e) => {
-        setTouched(true);
-        onBlur?.(e);
-      }}
-      errorMessage={invalid ? INVALID_PHONE_MESSAGE : undefined}
-      keyboardType="phone-pad"
-      placeholder="전화번호를 입력해주세요"
-      inset
-    />
+    <View style={s.phoneField}>
+      <View style={s.phoneLabel}>
+        {secondaryLabel ? (
+          <Text style={s.secondaryPhoneLabel}>{label}</Text>
+        ) : (
+          <FieldLabel label={label} required={required} />
+        )}
+      </View>
+      <TextInput
+        {...props}
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={(text) => onChangeText(formatPhone(text))}
+        onBlur={(e) => {
+          setTouched(true);
+          onBlur?.(e);
+        }}
+        errorMessage={invalid ? INVALID_PHONE_MESSAGE : undefined}
+        keyboardType="phone-pad"
+        placeholder="전화번호를 입력해주세요"
+        returnKeyType="done"
+        large
+      />
+    </View>
   );
 }
 
@@ -277,47 +299,65 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
       <View
         pointerEvents={submitting || uncertain ? 'none' : 'auto'}
         accessibilityElementsHidden={submitting}
+        style={s.fields}
       >
         {parents.map((parent, index) => (
           <Fragment key={index}>
             {index > 0 && <View style={s.sectionDivider} />}
             <View style={s.parentSection}>
-              {parents.length > 1 && (
-                <View style={s.parentHeadingRow}>
-                  <Text role="heading" style={s.parentHeading}>
-                    학부모 {index + 1}
-                  </Text>
-                  {index > 0 && (
-                    <Pressable
-                      role="button"
-                      accessibilityLabel={`학부모 ${index + 1} 입력칸 삭제`}
-                      disabled={submitting || uncertain}
-                      hitSlop={8}
-                      onPress={() => setParents((prev) => prev.filter((_, i) => i !== index))}
-                      style={({ pressed }) => [s.deleteButton, pressed && s.deleteButtonPressed]}
-                    >
-                      <Text style={s.deleteLabel}>삭제</Text>
-                    </Pressable>
-                  )}
+              <View style={s.parentHeadingRow}>
+                <Text role="heading" style={s.parentHeading}>
+                  학부모 {index + 1}
+                </Text>
+                {index > 0 && (
+                  <Pressable
+                    role="button"
+                    accessibilityLabel={`학부모 ${index + 1} 입력칸 삭제`}
+                    disabled={submitting || uncertain}
+                    hitSlop={8}
+                    onPress={() => setParents((prev) => prev.filter((_, i) => i !== index))}
+                    style={({ pressed }) => [s.deleteButton, pressed && s.deleteButtonPressed]}
+                  >
+                    <Text style={s.deleteLabel}>삭제</Text>
+                  </Pressable>
+                )}
+              </View>
+              <View style={s.parentFields}>
+                <PhoneField
+                  label={index === 0 ? '학부모 휴대폰 번호' : `학부모 휴대폰 번호 ${index + 1}`}
+                  required={index === 0}
+                  secondaryLabel={index > 0}
+                  value={parent.phone}
+                  editable={!submitting && !uncertain}
+                  onChangeText={(phone) => updateParent(index, { phone })}
+                />
+                <View style={s.titleField}>
+                  <View style={s.titleLabel}>
+                    <FieldLabel
+                      label={index === 0 ? '호칭' : `호칭 ${index + 1}`}
+                      required={false}
+                      strong
+                    />
+                  </View>
+                  <View
+                    role="radiogroup"
+                    accessibilityLabel={index === 0 ? '호칭' : `호칭 ${index + 1}`}
+                    style={s.titleChips}
+                  >
+                    {TITLES.map((title) => (
+                      <Chip
+                        key={title}
+                        label={title}
+                        muted
+                        role="radio"
+                        disabled={submitting || uncertain}
+                        selected={parent.title === title}
+                        onPress={() => updateParent(index, { title })}
+                      />
+                    ))}
+                  </View>
                 </View>
-              )}
-              <PhoneField
-                label={index === 0 ? '학부모 휴대폰 번호' : `학부모 휴대폰 번호 ${index + 1}`}
-                required={index === 0}
-                value={parent.phone}
-                editable={!submitting && !uncertain}
-                onChangeText={(phone) => updateParent(index, { phone })}
-              />
-              <ChipSelectField
-                disabled={submitting || uncertain}
-                label={index === 0 ? '호칭' : `호칭 ${index + 1}`}
-                required={false}
-                strong
-                single
-                options={TITLES}
-                isSelected={(title) => parent.title === title}
-                onPress={(title) => updateParent(index, { title })}
-              />
+              </View>
             </View>
           </Fragment>
         ))}
@@ -359,7 +399,7 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
           {message ? null : (
             <View style={s.notice}>
               <Text style={s.noticeText}>
-                {'초대를 수락해야 알림이 시작돼요. 링크로 볼지, 앱으로 볼지는 받는 분이 골라요'}
+                {'초대를 수락해야 알림이 시작돼요. 링크로 볼지, 앱으로 볼지는 받는 분이 골라요.'}
               </Text>
             </View>
           )}
@@ -370,13 +410,14 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
 }
 
 const s = StyleSheet.create({
+  fields: { marginTop: -gap[20] },
   addButton: {
     height: 54,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: gap[8],
-    marginTop: gap[12],
+    marginTop: gap[20],
     paddingHorizontal: padding[12],
     paddingVertical: padding[8],
     borderRadius: radius.medium,
@@ -391,27 +432,35 @@ const s = StyleSheet.create({
     textAlign: 'center',
     color: semantic.text.default.weak,
   },
-  parentSection: { gap: gap[16] },
+  phoneField: { gap: gap[8] },
+  phoneLabel: { paddingHorizontal: padding[8] },
+  secondaryPhoneLabel: { ...typography.body[4].semiBold, color: semantic.text.default.neutral },
+  parentSection: { gap: gap[12] },
+  parentFields: { gap: gap[20] },
+  titleField: { gap: gap[8] },
+  titleLabel: { height: 20, paddingHorizontal: padding[4] },
+  titleChips: { flexDirection: 'row', flexWrap: 'wrap', gap: gap[8] },
   parentHeadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: padding[8],
   },
-  parentHeading: { ...typography.body[1].bold, color: semantic.text.default.neutral },
-  deleteButton: { minHeight: 32, justifyContent: 'center', paddingHorizontal: padding[12] },
+  parentHeading: { ...typography.body[2].bold, color: semantic.text.default.normal },
+  deleteButton: { minHeight: 24, justifyContent: 'center', paddingHorizontal: padding[12] },
   deleteButtonPressed: { opacity: 0.6 },
-  deleteLabel: { ...typography.body[5].semiBold, color: semantic.text.feedback.warning },
+  deleteLabel: { ...typography.body[4].semiBold, color: semantic.text.feedback.warning },
   sectionDivider: {
     height: 12,
     marginHorizontal: -padding[24],
-    marginTop: gap[12],
-    marginBottom: gap[24],
+    marginTop: gap[20],
+    marginBottom: gap[20],
     backgroundColor: semantic.surface.default,
   },
-  inviteSection: { paddingVertical: padding[12], gap: gap[12] },
+  inviteSection: { marginTop: gap[20], gap: gap[12] },
   sectionLabel: {
     ...typography.body[5].semiBold,
+    minHeight: 20,
     paddingHorizontal: padding[4],
     color: semantic.text.default.neutral,
   },
