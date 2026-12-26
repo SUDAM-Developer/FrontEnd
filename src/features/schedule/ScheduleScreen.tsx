@@ -56,13 +56,11 @@ export function ScheduleScreen({
   const [editing, setEditing] = useState<TeacherEvent | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const entries = students ?? (monthly.status === 'ready' ? monthly.data.students : []);
-  const colorFor = (id: number) =>
-    studentColors[
-      Math.max(
-        0,
-        entries.findIndex((item) => item.tutoringId === id),
-      ) % studentColors.length
-    ];
+  const colorFor = (id: number) => {
+    const index = entries.findIndex((item) => item.tutoringId === id);
+    // 종료된 과외처럼 범례에 없는 ID를 첫 번째 학생의 색으로 표시하지 않습니다.
+    return index < 0 ? '#8B95A5' : studentColors[index % studentColors.length];
+  };
   function card(lesson: ScheduleLesson, upcoming = false, index = 0) {
     const finished = lesson.hasRecord || lesson.status === 'COMPLETED';
     const editable = lesson.hasRecord && lesson.sessionId != null && lesson.status !== 'CANCELED';

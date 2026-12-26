@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import { TUTORING_TEXTBOOK_DRAFT, useTutoringDraft } from './TutoringDraftProvider';
-import { endsTooEarly, offTimeUnit, validSchedule } from './createModel';
+import { endsTooEarly, minuteSchedules, offTimeUnit, validSchedule } from './createModel';
 import type { ScheduleDraft, TextbookDraft } from './createModel';
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
@@ -30,7 +30,9 @@ export function TextbookScreen({ prefillSource }: TextbookScreenProps) {
   const [initial] = useState(
     () => (formDrafts.get(TUTORING_TEXTBOOK_DRAFT) as TextbookDraft | undefined) ?? textbook,
   );
-  const [schedules, setSchedules] = useState<ScheduleDraft[]>(initial?.schedules ?? []);
+  const [schedules, setSchedules] = useState<ScheduleDraft[]>(() =>
+    minuteSchedules(initial?.schedules ?? []),
+  );
   const [title, setTitle] = useState(initial?.title ?? '');
   const [unit, setUnit] = useState<ProgressUnit | null>((initial?.unit as ProgressUnit) ?? null);
   const [otherUnit, setOtherUnit] = useState(initial?.otherUnit ?? '');

@@ -136,3 +136,22 @@ test('보관 기한에 가까운 요청과 UUID를 만들 수 없는 환경에�
   }, {});
   await assert.rejects(api.createTutoring(body(), signal()), /안전한 저장 요청/);
 });
+
+test('수업 시간 겹침은 확정 실패로 안내하고 수정한 입력을 새 요청으로 제출한다', async () => {
+  const calls = [];
+  const { api } = setup(async (p, o) => {
+    calls.push(o);
+    if (calls.length === 1) throw new ApiError(409, 'TUTORING409_4');
+    return { tutoringId: 78 };
+  });
+  await assert.rejects(
+    api.createTutoring(body(), signal()),
+    (error) => error.code === 'TUTORING409_4',
+  );
+  assert.equal(api.hasPendingCreation(), false);
+  await api.createTutoring(
+    { ...body(), schedules: [{ dayOfWeek: 1, startTime: '20:00', endTime: '21:00' }] },
+    signal(),
+  );
+  assert.notEqual(calls[0].idempotencyKey, calls[1].idempotencyKey);
+});

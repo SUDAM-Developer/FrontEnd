@@ -65,6 +65,14 @@ const frequency = {
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** 서버는 10분 단위가 아닌 수업 시간을 거절합니다. 다 입력한 시각만 검사합니다. */
 export const offTimeUnit = (time: string) => CLOCK.test(time) && !time.endsWith('0');
+/** 예전 저장값의 0초만 제거하며, 실제 초 단위 값은 그대로 두어 검증에서 거절합니다. */
+export const minuteTime = (value: string) => value.replace(/^(\d{2}:\d{2}):00$/, '$1');
+export const minuteSchedules = (schedules: ScheduleDraft[]) =>
+  schedules.map((s) => ({
+    ...s,
+    startTime: minuteTime(s.startTime),
+    endTime: minuteTime(s.endTime),
+  }));
 /** 두 시각을 다 입력했는데 종료가 시작과 같거나 이른 경우입니다. */
 export const endsTooEarly = (s: ScheduleDraft) =>
   CLOCK.test(s.startTime) && CLOCK.test(s.endTime) && s.endTime <= s.startTime;
@@ -105,10 +113,11 @@ export function buildTutoringRequest(
     !Number.isSafeInteger(Number(t.currentProgress))
   )
     throw new Error('교재와 숫자 진도를 확인해 주세요.');
+  const schedules = minuteSchedules(t.schedules);
   if (
-    !t.schedules.length ||
-    !t.schedules.every(validSchedule) ||
-    new Set(t.schedules.map((v) => v.dayOfWeek)).size !== t.schedules.length
+    !schedules.length ||
+    !schedules.every(validSchedule) ||
+    new Set(schedules.map((v) => v.dayOfWeek)).size !== schedules.length
   )
     throw new Error('수업 요일과 시작·종료 시간을 확인해 주세요.');
   if (
@@ -159,7 +168,7 @@ export function buildTutoringRequest(
       },
       ...(draft.curriculumHandoff?.textbooks.slice(1) ?? []),
     ],
-    schedules: t.schedules,
+    schedules,
     policy: { settlementSessionCount: a.count, paymentTiming: a.timing, tuitionFee: Number(a.fee) },
     account: {
       ...(a.bank.code ? { bankCode: a.bank.code } : {}),

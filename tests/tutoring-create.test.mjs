@@ -89,3 +89,13 @@ test('필수 단계 누락·잘못된 시간·문자 진도·중복 요일을 �
   assert.equal(validSchedule({ dayOfWeek: 1, startTime: '25:00', endTime: '26:00' }), false);
   assert.equal(validSchedule({ dayOfWeek: 0, startTime: '10:00', endTime: '11:00' }), false);
 });
+
+test('이전 저장값의 0초는 분 단위로 보내고 실제 초 단위 값은 거절한다', () => {
+  const d = draft();
+  d.textbook.schedules = [{ dayOfWeek: 1, startTime: '18:00:00', endTime: '19:30:00' }];
+  const result = buildTutoringRequest(d, parents, '');
+  assert.deepEqual(result.schedules, [{ dayOfWeek: 1, startTime: '18:00', endTime: '19:30' }]);
+  assert.equal(d.textbook.schedules[0].startTime, '18:00:00');
+  d.textbook.schedules[0].startTime = '18:00:30';
+  assert.throws(() => buildTutoringRequest(d, parents, ''));
+});
