@@ -65,6 +65,9 @@ const frequency = {
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** 서버는 10분 단위가 아닌 수업 시간을 거절합니다. 다 입력한 시각만 검사합니다. */
 export const offTimeUnit = (time: string) => CLOCK.test(time) && !time.endsWith('0');
+/** 두 시각을 다 입력했는데 종료가 시작과 같거나 이른 경우입니다. */
+export const endsTooEarly = (s: ScheduleDraft) =>
+  CLOCK.test(s.startTime) && CLOCK.test(s.endTime) && s.endTime <= s.startTime;
 export const validSchedule = (s: ScheduleDraft) =>
   Number.isInteger(s.dayOfWeek) &&
   s.dayOfWeek >= 1 &&
