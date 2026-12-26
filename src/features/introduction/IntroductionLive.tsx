@@ -327,6 +327,7 @@ export function IntroductionFullLive() {
         aiDraft: s.isAiDraft,
       }))}
       onBack={back}
+      initialCopied={Boolean(intro.copiedAt)}
       onSaveSection={async (key, body, signal) => {
         const code = (Object.keys(keys) as IntroKey[]).find((k) => keys[k] === key)!;
         const next = await editIntroduction(code, body, signal);

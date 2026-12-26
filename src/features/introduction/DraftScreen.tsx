@@ -54,6 +54,8 @@ type Props = {
   typicalLength?: { min: number; max: number } | null;
   totalLength?: number;
   onCopy: (text: string, signal?: AbortSignal) => void | Promise<void>;
+  /** 이미 복사한 적이 있으면 true입니다. */
+  initialCopied?: boolean;
   /** 아래 값은 화면 비교용 미리보기에서 시작 상태를 정할 때만 사용합니다. */
   initialMode?: DraftMode;
   initialEditingKey?: DraftSectionKey;
@@ -72,6 +74,7 @@ export function DraftScreen({
   typicalLength,
   totalLength,
   onCopy,
+  initialCopied = false,
   initialMode = 'normal',
   initialEditingKey,
   initialToast = false,
@@ -90,6 +93,7 @@ export function DraftScreen({
   const [regenerated, setRegenerated] = useState(initialToast);
   const [toast, setToast] = useState<string | null>(initialToast ? TOAST_DONE : null);
   const controller = useRef<AbortController | null>(null);
+  const [copied, setCopied] = useState(initialCopied);
   // 편집을 시작할 때의 내용입니다. 실제로 고친 칸만 저장하고 'AI 초안' 표시를 지웁니다.
   const beforeEdit = useRef(initialEditingKey ? initialDraft[initialEditingKey] : '');
 
@@ -192,7 +196,10 @@ export function DraftScreen({
           throw error;
         }
       },
-      () => setToast('소개서를 복사했어요'),
+      () => {
+        setCopied(true);
+        setToast('복사했어요 · 올릴 곳에 붙여 넣으세요');
+      },
     );
   }
   return (
@@ -261,7 +268,9 @@ export function DraftScreen({
                   >
                     <Text style={[s.segmentText, selected && s.segmentTextSelected]}>
                       {sectionDefinitions
-                        ? `${item.mode === 'short' ? '짧게 -' : '보통 -'} ${definitions.filter((s) => item.mode === 'normal' || s.short).length}칸`
+                        ? item.mode === 'short'
+                          ? `짧게 · 핵심 ${definitions.filter((s) => s.short).length}칸`
+                          : `보통 · ${definitions.length}칸 모두`
                         : item.label}
                     </Text>
                   </Pressable>
@@ -318,7 +327,7 @@ export function DraftScreen({
             <View style={s.action}>
               <ActionButton
                 fullWidth
-                label="복사하기"
+                label={copied ? '다시 복사하기' : '복사하기'}
                 loading={submission.pending}
                 disabled={regenerating || Boolean(editingKey && onSaveSection)}
                 onPress={copy}
