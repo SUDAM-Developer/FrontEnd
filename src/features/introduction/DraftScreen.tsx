@@ -90,6 +90,8 @@ export function DraftScreen({
   const [regenerated, setRegenerated] = useState(initialToast);
   const [toast, setToast] = useState<string | null>(initialToast ? TOAST_DONE : null);
   const controller = useRef<AbortController | null>(null);
+  // 편집을 시작할 때의 내용입니다. 실제로 고친 칸만 저장하고 'AI 초안' 표시를 지웁니다.
+  const beforeEdit = useRef(initialEditingKey ? initialDraft[initialEditingKey] : '');
 
   useEffect(() => {
     if (!toast) return;
@@ -110,6 +112,7 @@ export function DraftScreen({
       const next = await onRegenerate(request.signal);
       if (request.signal.aborted) return;
       setDraft(next);
+      setAiTags(Object.fromEntries(definitions.map((s) => [s.key, s.aiDraft])));
       setRegenerated(true);
       setToast(TOAST_DONE);
     } catch {
@@ -128,10 +131,13 @@ export function DraftScreen({
     if (submission.pending || regenerating) return;
     if (editingKey !== key) {
       if (editingKey && onSaveSection) return;
+      beforeEdit.current = draft[key];
       setEditingKey(key);
       return;
     }
-    if (!onSaveSection) {
+    const changed = draft[key] !== beforeEdit.current;
+    if (!changed || !onSaveSection) {
+      if (changed) setAiTags((prev) => ({ ...prev, [key]: false }));
       setEditingKey(null);
       return;
     }
