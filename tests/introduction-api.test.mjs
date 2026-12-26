@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 import {
   introInputBody,
+  introDraftBody,
   restoreIntroInput,
   parseIntro,
   diagnosisView,
@@ -127,5 +128,44 @@ test('입력 저장·칸 수정·길이·복사 기록만 실제 명세 경로�
   } finally {
     delete globalThis.__introRequest;
     calls.length = 0;
+  }
+});
+
+test('미완성 소개서의 모든 칸을 보내고 빈 기타·해제한 선택을 복원한다', async () => {
+  const partial = {
+    ...input(),
+    school: '',
+    status: '기타',
+    other: { status: '' },
+    experiences: [],
+    lessonStyles: [],
+    targets: [],
+    fits: [],
+    strengths: [],
+  };
+  const body = introDraftBody(partial);
+  assert.deepEqual(body, {
+    schoolMajor: '',
+    currentStatus: { code: 'OTHER', other: '' },
+    experience: null,
+    strengths: [],
+    style: null,
+    targetLevel: null,
+    fitStudent: null,
+    achievementLine: null,
+  });
+  assert.deepEqual(restoreIntroInput(body), partial);
+  const r = parseIntro({ ...response(), draft: body });
+  assert.equal(r.draft.currentStatus.other, '');
+  globalThis.__introRequest = async (path, options) => {
+    assert.equal(path, '/api/v1/intros/me/draft');
+    assert.equal(options.method, 'PUT');
+    assert.deepEqual(options.body, body);
+    return r;
+  };
+  try {
+    await api.saveIntroductionDraft(body, new AbortController().signal);
+  } finally {
+    delete globalThis.__introRequest;
   }
 });

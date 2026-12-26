@@ -1,12 +1,20 @@
 import { request } from './client';
 import { parseIntro } from '@/features/introduction/apiModel';
-import type { IntroResponse, IntroInputs, IntroKey } from '@/features/introduction/apiModel';
+import type {
+  IntroResponse,
+  IntroInputs,
+  IntroDraftInputs,
+  IntroKey,
+} from '@/features/introduction/apiModel';
 const path = '/api/v1/intros/me';
 export async function getIntroduction(signal?: AbortSignal) {
   return parseIntro(await request<IntroResponse>(path, { signal }));
 }
 export async function saveIntroduction(body: IntroInputs, signal?: AbortSignal) {
   return parseIntro(await request<IntroResponse>(path, { method: 'PUT', body, signal }));
+}
+export async function saveIntroductionDraft(body: IntroDraftInputs, signal?: AbortSignal) {
+  return parseIntro(await request<IntroResponse>(`${path}/draft`, { method: 'PUT', body, signal }));
 }
 /** 저장한 입력으로 8칸을 새로 만듭니다. 직접 고친 내용은 사라지고, 최대 약 25초 걸립니다. */
 export async function generateIntroduction(signal?: AbortSignal) {

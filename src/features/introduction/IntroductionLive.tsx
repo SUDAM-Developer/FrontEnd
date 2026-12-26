@@ -24,9 +24,7 @@ import type { IntroResponse, IntroKey } from './apiModel';
 import type { IntroductionDraft, DraftSectionKey } from './draft';
 import type { IntroductionInput } from './input';
 import { usePendingRefresh } from './usePendingRefresh';
-import { loadDraft, removeDraft, saveDraft } from '@/utils/draftStorage';
-const INPUT_DRAFT = 'introduction-input';
-const keepInput = (input: IntroductionInput) => saveDraft(INPUT_DRAFT, input);
+import { useIntroductionDraft } from './useIntroductionDraft';
 const errorCode = (error: unknown) => (error instanceof ApiError ? error.code : '');
 
 function generationMessage(error: unknown) {
@@ -68,6 +66,7 @@ export function IntroductionEntry() {
   );
 }
 export function IntroductionInputLive() {
+  const draft = useIntroductionDraft();
   const router = useRouter();
   const { state, retry } = useApiResource(getIntroduction, { keepData: true });
   const submit = useSubmission();
@@ -96,12 +95,13 @@ export function IntroductionInputLive() {
         setError('');
         try {
           const body = introInputBody(input);
+          await draft.cancel();
+          if (signal.aborted) throw new Error('진단 요청을 취소했어요.');
           await saveIntroduction(body, signal);
-          // 서버에 저장됐으므로 임시 값은 지웁니다.
-          removeDraft(INPUT_DRAFT);
           setGenerating(true);
           return await generateIntroduction(signal);
         } catch (e) {
+          draft.resume();
           if (!signal.aborted) {
             // 이미 만드는 중이면 새로 요청하지 않고 진행 상태를 보여 줍니다.
             if (errorCode(e) === 'INTRO409_1') router.push('/introduction/diagnosis');
@@ -120,12 +120,29 @@ export function IntroductionInputLive() {
     <>
       <IntroductionInputScreen
         apiMode
-        initialInput={loadDraft<IntroductionInput>(INPUT_DRAFT) ?? restoreIntroInput(data.inputs)}
-        onChange={keepInput}
+        initialInput={restoreIntroInput(data.draft ?? data.inputs)}
+        onChange={draft.onChange}
+        onRetryDraft={draft.status === 'error' ? () => void draft.flush() : undefined}
+        savedMessage={
+          draft.status === 'saving'
+            ? '입력 내용을 저장하고 있어요.'
+            : draft.status === 'saved'
+              ? '입력 내용을 임시 저장했어요.'
+              : draft.status === 'error'
+                ? '임시 저장하지 못했어요. 입력을 수정하거나 다시 저장해 주세요.'
+                : undefined
+        }
         referenceCount={data.referenceCount === null ? null : String(data.referenceCount)}
         submitting={submit.pending}
         errorMessage={error}
-        onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+        onBack={() => {
+          void draft.flush().then((saved) => {
+            if (saved) {
+              if (router.canGoBack()) router.back();
+              else router.replace('/home');
+            }
+          });
+        }}
         onSubmit={create}
       />
       <GeneratingOverlay
