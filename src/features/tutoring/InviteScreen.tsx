@@ -26,7 +26,7 @@ import { ChipSelectField, TextField } from './FormFields';
 import type { TextFieldProps } from './FormFields';
 import { TutoringFormLayout } from './TutoringFormLayout';
 import { semantic } from '@/styles/colors';
-import { gap, lineWeight, padding, radius, unit } from '@/styles/measurement';
+import { gap, lineWeight, padding, radius } from '@/styles/measurement';
 import { typography } from '@/styles/typography';
 import { INVALID_PHONE_MESSAGE, formatPhone, isValidPhone } from '@/utils/phone';
 
@@ -59,7 +59,8 @@ function PhoneField({ value, onChangeText, onBlur, ...props }: PhoneFieldProps) 
       }}
       errorMessage={invalid ? INVALID_PHONE_MESSAGE : undefined}
       keyboardType="phone-pad"
-      placeholder="전화번호"
+      placeholder="전화번호를 입력해주세요"
+      inset
     />
   );
 }
@@ -279,25 +280,34 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
       >
         {parents.map((parent, index) => (
           <Fragment key={index}>
-            <PhoneField
-              label={index === 0 ? '학부모 휴대폰 번호' : `학부모 휴대폰 번호 ${index + 1}`}
-              required={index === 0}
-              value={parent.phone}
-              editable={!submitting && !uncertain}
-              onChangeText={(phone) => updateParent(index, { phone })}
-            />
-            <View>
-              {index > 0 && (
-                <ActionButton
-                  label="추가 학부모 삭제"
-                  accessibilityLabel={`학부모 ${index + 1} 입력칸 삭제`}
-                  variant="text"
-                  size="M"
-                  fullWidth
-                  disabled={submitting || uncertain}
-                  onPress={() => setParents((prev) => prev.filter((_, i) => i !== index))}
-                />
+            {index > 0 && <View style={s.sectionDivider} />}
+            <View style={s.parentSection}>
+              {parents.length > 1 && (
+                <View style={s.parentHeadingRow}>
+                  <Text role="heading" style={s.parentHeading}>
+                    학부모 {index + 1}
+                  </Text>
+                  {index > 0 && (
+                    <Pressable
+                      role="button"
+                      accessibilityLabel={`학부모 ${index + 1} 입력칸 삭제`}
+                      disabled={submitting || uncertain}
+                      hitSlop={8}
+                      onPress={() => setParents((prev) => prev.filter((_, i) => i !== index))}
+                      style={({ pressed }) => [s.deleteButton, pressed && s.deleteButtonPressed]}
+                    >
+                      <Text style={s.deleteLabel}>삭제</Text>
+                    </Pressable>
+                  )}
+                </View>
               )}
+              <PhoneField
+                label={index === 0 ? '학부모 휴대폰 번호' : `학부모 휴대폰 번호 ${index + 1}`}
+                required={index === 0}
+                value={parent.phone}
+                editable={!submitting && !uncertain}
+                onChangeText={(phone) => updateParent(index, { phone })}
+              />
               <ChipSelectField
                 disabled={submitting || uncertain}
                 label={index === 0 ? '호칭' : `호칭 ${index + 1}`}
@@ -308,31 +318,29 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
                 isSelected={(title) => parent.title === title}
                 onPress={(title) => updateParent(index, { title })}
               />
-              {index === parents.length - 1 && parents.length < MAX_PARENTS ? (
-                <Pressable
-                  role="button"
-                  accessibilityLabel="학부모 추가"
-                  disabled={submitting || uncertain}
-                  onPress={() => setParents((prev) => [...prev, emptyParent()])}
-                  style={({ pressed }) => [s.addButton, pressed && s.addButtonPressed]}
-                >
-                  <Image source={addImage} style={s.addIcon} />
-                  <Text style={s.addLabel}>학부모 추가 (최대 2명)</Text>
-                </Pressable>
-              ) : null}
             </View>
           </Fragment>
         ))}
-
-        <View style={s.studentPhoneSection}>
-          <PhoneField
-            label="학생 휴대폰"
-            required={false}
-            value={studentPhone}
-            editable={!submitting && !uncertain}
-            onChangeText={setStudentPhone}
-          />
-        </View>
+        {parents.length < MAX_PARENTS && (
+          <Pressable
+            role="button"
+            accessibilityLabel="학부모 추가"
+            disabled={submitting || uncertain}
+            onPress={() => setParents((prev) => [...prev, emptyParent()])}
+            style={({ pressed }) => [s.addButton, pressed && s.addButtonPressed]}
+          >
+            <Image source={addImage} style={s.addIcon} />
+            <Text style={s.addLabel}>학부모 추가 (최대 2명)</Text>
+          </Pressable>
+        )}
+        <View style={s.sectionDivider} />
+        <PhoneField
+          label="학생 휴대폰"
+          required={false}
+          value={studentPhone}
+          editable={!submitting && !uncertain}
+          onChangeText={setStudentPhone}
+        />
 
         <View style={s.inviteSection}>
           <Text style={s.sectionLabel}>이렇게 초대해요</Text>
@@ -368,8 +376,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: gap[8],
-    // 칩 묶음과 버튼 사이가 12px입니다 (칩 영역 아래 여백 8 + 4).
-    marginTop: unit[4],
+    marginTop: gap[12],
     paddingHorizontal: padding[12],
     paddingVertical: padding[8],
     borderRadius: radius.medium,
@@ -384,7 +391,24 @@ const s = StyleSheet.create({
     textAlign: 'center',
     color: semantic.text.default.weak,
   },
-  studentPhoneSection: { marginTop: gap[16] },
+  parentSection: { gap: gap[16] },
+  parentHeadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: padding[8],
+  },
+  parentHeading: { ...typography.body[1].bold, color: semantic.text.default.neutral },
+  deleteButton: { minHeight: 32, justifyContent: 'center', paddingHorizontal: padding[12] },
+  deleteButtonPressed: { opacity: 0.6 },
+  deleteLabel: { ...typography.body[5].semiBold, color: semantic.text.feedback.warning },
+  sectionDivider: {
+    height: 12,
+    marginHorizontal: -padding[24],
+    marginTop: gap[12],
+    marginBottom: gap[24],
+    backgroundColor: semantic.surface.default,
+  },
   inviteSection: { paddingVertical: padding[12], gap: gap[12] },
   sectionLabel: {
     ...typography.body[5].semiBold,
