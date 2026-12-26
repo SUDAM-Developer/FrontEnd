@@ -79,14 +79,13 @@ function Checkout({ value, upgraded, notice, onSwitch }: CheckoutProps) {
       totalLabel="총 결제 금액"
       requestError={error}
       onReload={retry}
-      requestSuccessMessage="입금 확인을 요청했어요. 승인 전에는 유료 내용이 열리지 않습니다."
       onBack={back}
       onLater={() => router.replace('/home')}
       onRequestDeposit={async (signal) => {
         setError('');
         try {
-          const result = await requestPayment(data, signal);
-          if (!signal.aborted) router.replace(`/payment/status/${result.paymentRequestId}`);
+          // 요청한 뒤에도 입금 안내 화면에 머물고 토스트로만 알립니다.
+          await requestPayment(data, signal);
         } catch (e) {
           if (!signal.aborted) setError(apiMessage(e));
           throw e;

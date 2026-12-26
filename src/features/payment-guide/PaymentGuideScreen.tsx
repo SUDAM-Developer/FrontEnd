@@ -1,7 +1,8 @@
+import checkImage from '../../../assets/images/check_24.svg';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import { Image } from 'expo-image';
 import { padding } from '@/styles/measurement';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
@@ -65,7 +66,9 @@ export function PaymentGuideScreen({
     );
   }
   function requestDeposit() {
-    if (!onRequestDeposit || requested || submission.pending) return;
+    if (!onRequestDeposit || submission.pending) return;
+    // 이미 요청했으면 다시 보내지 않고 안내만 보여 줍니다.
+    if (requested) return notify(requestSuccessMessage);
     void submission.run(onRequestDeposit, () => {
       setRequested(true);
       notify(requestSuccessMessage);
@@ -79,7 +82,7 @@ export function PaymentGuideScreen({
           accessibilityLabel="뒤로 가기"
           disabled={submission.pending}
           onPress={onBack}
-          style={s.back}
+          hitSlop={10}
         >
           <Image source={arrowBackImage} style={s.backIcon} accessible={false} />
         </Pressable>
@@ -90,27 +93,30 @@ export function PaymentGuideScreen({
       </View>
       <ScrollView contentContainerStyle={s.content} style={{ flex: 1 }}>
         <View style={s.section}>
-          <Text role="heading" style={s.title}>
-            {data.title}
-          </Text>
+          <View style={s.titleRow}>
+            <Text role="heading" style={s.title}>
+              {data.title}
+            </Text>
+          </View>
           <View style={s.card}>
-            {data.products.map((product, index) => (
-              <View key={product.id} style={[s.product, index > 0 && s.border]}>
-                <Text accessible={false} style={s.check}>
-                  ✓
-                </Text>
-                <View style={s.productCopy}>
-                  <Text style={s.productTitle}>{product.title}</Text>
+            {data.products.map((product) => (
+              <Fragment key={product.id}>
+                <View style={s.product}>
+                  <View style={s.productHeader}>
+                    <Image source={checkImage} style={s.check} accessible={false} />
+                    <Text style={s.productTitle}>{product.title}</Text>
+                  </View>
                   <Text style={s.productDescription}>{product.description}</Text>
                 </View>
-              </View>
+                <View style={s.cardLine} />
+              </Fragment>
             ))}
-            <View style={[s.priceRow, s.border]}>
+            <View style={s.priceRow}>
               <Text style={s.label}>결제 금액</Text>
               <Text style={s.price}>{data.productPrice.toLocaleString('ko-KR')}원</Text>
             </View>
           </View>
-          {offer && (
+          {offer && !requested && (
             <Pressable
               role="button"
               disabled={submission.pending}
@@ -131,6 +137,7 @@ export function PaymentGuideScreen({
               accessibilityLabel="계좌 복사"
               disabled={!data.account.clipboardText || copying.pending}
               onPress={copyAccount}
+              hitSlop={10}
               style={s.copy}
             >
               <Text
@@ -148,23 +155,27 @@ export function PaymentGuideScreen({
               <Text style={s.totalLabel}>{totalLabel}</Text>
               <Text style={s.total}>{data.transferAmount.toLocaleString('ko-KR')}원</Text>
             </View>
-            <View style={[s.accountRow, s.border]}>
+            <View style={[s.line, s.totalLine]} />
+            <View style={s.accountRow}>
               <Text style={s.accountLabel}>입금자명</Text>
               <Text selectable style={s.accountValue}>
                 {data.payerName}
               </Text>
             </View>
-            <View style={[s.accountRow, s.border]}>
+            <View style={s.line} />
+            <View style={s.accountRow}>
               <Text style={s.accountLabel}>입금 계좌</Text>
               <Text selectable style={s.accountValue}>
                 {data.account.bankName} {data.account.displayNumber} {data.account.holderName}
               </Text>
             </View>
           </View>
+        </View>
+        <View style={s.instructionsBox}>
           <Text style={s.instructions}>{data.instructions}</Text>
         </View>
       </ScrollView>
-      <View style={[s.footer, { paddingBottom: Math.max(padding[16], insets.bottom) }]}>
+      <View style={[s.footer, { paddingBottom: Math.max(padding[20], insets.bottom) }]}>
         {toast && (
           <View pointerEvents="none" style={s.toastSlot}>
             <View style={s.toast}>
@@ -192,15 +203,13 @@ export function PaymentGuideScreen({
           label="입금했어요"
           fullWidth
           loading={submission.pending}
-          disabled={!onRequestDeposit || requested}
-          tone={requested ? 'strong' : 'default'}
-          disabledAppearance={requested ? 'brand' : 'muted'}
+          disabled={!onRequestDeposit}
           onPress={requestDeposit}
         />
         <ActionButton
           label="나중에 할게요"
           fullWidth
-          variant="secondary"
+          variant="subtle"
           disabled={submission.pending}
           onPress={onLater}
         />
