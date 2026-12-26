@@ -90,7 +90,6 @@ export function DraftScreen({
   const [editingKey, setEditingKey] = useState<DraftSectionKey | null>(initialEditingKey ?? null);
   const [regenerating, setRegenerating] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [regenerated, setRegenerated] = useState(initialToast);
   const [toast, setToast] = useState<string | null>(initialToast ? TOAST_DONE : null);
   const controller = useRef<AbortController | null>(null);
   const [copied, setCopied] = useState(initialCopied);
@@ -117,7 +116,6 @@ export function DraftScreen({
       if (request.signal.aborted) return;
       setDraft(next);
       setAiTags(Object.fromEntries(definitions.map((s) => [s.key, s.aiDraft])));
-      setRegenerated(true);
       setToast(TOAST_DONE);
     } catch {
       if (!request.signal.aborted) setToast(TOAST_FAILED);
@@ -229,9 +227,7 @@ export function DraftScreen({
           <View style={s.heroWrap}>
             <View style={s.hero}>
               <View style={s.heroText}>
-                <Text style={s.heroTitle}>
-                  {regenerated ? '소개서를 작성할까요?' : '작성해 둔 소개서를 다시 확인해요'}
-                </Text>
+                <Text style={s.heroTitle}>작성해 둔 소개서를 다시 확인해요</Text>
                 <Text style={s.heroSummary}>{summary}</Text>
               </View>
               <NotificationThumbnail type="homework" size={78} />
