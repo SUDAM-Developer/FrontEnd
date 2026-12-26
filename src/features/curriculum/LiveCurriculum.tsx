@@ -206,11 +206,12 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
   const [data, setData] = useState(initial),
     [message, setMessage] = useState('');
   const [linkConfirm, setLinkConfirm] = useState(false);
+  const [regenerateConfirm, setRegenerateConfirm] = useState(false);
   const [edits, setEdits] = useState<Record<number, string> | null>(null);
   const [saved, setSaved] = useState(false);
   const hideSaved = useCallback(() => setSaved(false), []);
-  const linkController = useRef<AbortController | null>(null);
-  useEffect(() => () => linkController.current?.abort(), []);
+  const dialogController = useRef<AbortController | null>(null);
+  useEffect(() => () => dialogController.current?.abort(), []);
   const hideNotice = useCallback(() => router.setParams({ notice: undefined }), [router]);
   function run(
     task: (signal: AbortSignal) => Promise<Curriculum>,
@@ -348,6 +349,14 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
                 onPress={create}
               />
             )}
+            {done && !data.readOnly && (
+              <ActionButton
+                label="다시 만들기"
+                variant="secondary"
+                disabled={submit.pending || edits !== null}
+                onPress={() => setRegenerateConfirm(true)}
+              />
+            )}
             {done && data.readOnly && data.tutoringId && (
               <ActionButton
                 label="학부모님께 수업 계획서 다시 보내기"
@@ -370,7 +379,7 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
           onClose={() => setLinkConfirm(false)}
           onConfirm={async () => {
             const controller = new AbortController();
-            linkController.current = controller;
+            dialogController.current = controller;
             const next = await linkCurriculumToTutoring(
               data.curriculumId,
               data.targetTutoringId!,
@@ -379,6 +388,24 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
             if (!controller.signal.aborted) {
               setData(next);
               setEdits(null);
+            }
+          }}
+        />
+      )}
+      {regenerateConfirm && (
+        <SettingsDialog
+          title="커리큘럼을 다시 만들까요?"
+          body="고친 계획과 교재 선택은 사라지고 새 결과로 바뀌어요. 이용권은 더 쓰지 않아요."
+          onClose={() => setRegenerateConfirm(false)}
+          onConfirm={async () => {
+            const controller = new AbortController();
+            dialogController.current = controller;
+            const next = await generateCurriculum(data.consultStudentId, controller.signal);
+            if (!controller.signal.aborted) {
+              setData(next);
+              setEdits(null);
+              setMessage('');
+              setSaved(false);
             }
           }}
         />

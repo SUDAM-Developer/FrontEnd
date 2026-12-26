@@ -115,6 +115,15 @@ export function DraftPreview() {
             disabled={edits !== null}
             onPress={() => setCreated(true)}
           />
+          <ActionButton
+            label="다시 만들기"
+            variant="secondary"
+            disabled={edits !== null}
+            onPress={() => {
+              setData(curriculumDraftPreview);
+              setSaved(false);
+            }}
+          />
         </>
       }
     >
