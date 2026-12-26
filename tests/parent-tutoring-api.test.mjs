@@ -165,3 +165,29 @@ test('실제 수업 계획서만 허용하고 공유 일정의 비어 있는 수
   assert.equal('accountNumber' in result.plan, false);
   assert.equal(result.upcoming[0].startTime, null);
 });
+
+test('숙제 알림 동의 철회는 공개 DELETE 뒤 서버 상태가 해제됐는지 확인한다', async () => {
+  const sent = [];
+  let agreed = false;
+  globalThis.__publicRequest = async (path, options) => {
+    sent.push({ path, options });
+    if (options.method === 'DELETE') return null;
+    return { ...tutoring(), homeworkConsent: { visible: true, agreed } };
+  };
+  try {
+    const signal = new AbortController().signal;
+    await api.revokeGuardianConsent('token/value', signal);
+    assert.equal(sent[0].path, '/api/v1/links/token%2Fvalue/guardian-consent');
+    assert.deepEqual(sent[0].options, {
+      method: 'DELETE',
+      auth: false,
+      credentials: 'omit',
+      signal,
+    });
+    assert.equal(sent[1].path, '/api/v1/links/token%2Fvalue');
+    agreed = true;
+    await assert.rejects(api.revokeGuardianConsent('token/value', signal), /철회 결과/);
+  } finally {
+    delete globalThis.__publicRequest;
+  }
+});

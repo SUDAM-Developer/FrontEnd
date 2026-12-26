@@ -111,13 +111,15 @@ export async function getTutoringRecipients(
   id: number,
   signal?: AbortSignal,
   includeStudent = false,
+  requireAdultStudent = false,
 ) {
   if (!Number.isSafeInteger(id) || id <= 0) throw new Error('과외를 다시 선택해 주세요.');
   type Receiver = { participantId: number; role: string; label?: 'MOTHER' | 'FATHER' | 'GUARDIAN' };
-  const data = await request<{ tutoringId: number; receivers: Receiver[] }>(
-    `/api/v1/tutorings/${id}`,
-    { signal },
-  );
+  const data = await request<{
+    tutoringId: number;
+    student?: { needsGuardianConsent?: boolean };
+    receivers: Receiver[];
+  }>(`/api/v1/tutorings/${id}`, { signal });
   if (
     !data ||
     data.tutoringId !== id ||
@@ -134,7 +136,13 @@ export async function getTutoringRecipients(
   return Array.from(
     new Map(
       data.receivers
-        .filter((v) => v.role === 'PARENT' || (includeStudent && v.role === 'STUDENT'))
+        .filter(
+          (v) =>
+            v.role === 'PARENT' ||
+            (includeStudent &&
+              v.role === 'STUDENT' &&
+              (!requireAdultStudent || data.student?.needsGuardianConsent === false)),
+        )
         .map((v) => [
           v.participantId,
           {

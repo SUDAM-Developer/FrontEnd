@@ -112,7 +112,7 @@ export function ParentTutoringLink() {
           <ActionButton label="내 캘린더에 추가" onPress={() => setCalendarOpen(true)} />
         )}
         {d.homeworkConsent.visible && (
-          <HomeworkConsentCard token={token} agreed={d.homeworkConsent.agreed} />
+          <HomeworkConsentCard key={token} token={token} agreed={d.homeworkConsent.agreed} />
         )}
       </ScrollView>
       {calendarOpen && (

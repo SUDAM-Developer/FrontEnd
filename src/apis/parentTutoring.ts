@@ -48,7 +48,7 @@ export async function requestParentConfirmation(token: string, id: string, signa
     id,
   );
 }
-/** 동의는 취소할 수 없고, 이미 동의했으면 서버가 처음 동의 시각을 돌려줍니다. */
+/** 이미 동의했으면 서버가 처음 동의 시각을 돌려줍니다. */
 export async function agreeGuardianConsent(token: string, signal: AbortSignal) {
   const result = await request<{ agreed: boolean }>(`${root(token)}/guardian-consent`, {
     method: 'POST',
@@ -58,4 +58,17 @@ export async function agreeGuardianConsent(token: string, signal: AbortSignal) {
   }).catch(linkError);
   if (result?.agreed !== true)
     throw new Error('동의 결과를 확인할 수 없어요. 화면을 다시 열어 주세요.');
+}
+
+/** 철회 응답 뒤 공개 조회로 실제 동의 상태를 확인합니다. */
+export async function revokeGuardianConsent(token: string, signal: AbortSignal) {
+  await request<void>(`${root(token)}/guardian-consent`, {
+    method: 'DELETE',
+    auth: false,
+    credentials: 'omit',
+    signal,
+  }).catch(linkError);
+  const current = await getParentTutoring(token, signal);
+  if (current.homeworkConsent.agreed)
+    throw new Error('동의 철회 결과를 확인할 수 없어요. 다시 시도해 주세요.');
 }

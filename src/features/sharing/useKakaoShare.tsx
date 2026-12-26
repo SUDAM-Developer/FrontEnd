@@ -49,12 +49,13 @@ export function useKakaoShare() {
       setDialog({ options, recipients: [], selected: null, busy: true });
       (async () => {
         const recipients =
-          options.recipients ??
+          (options.kind === 'INVITE_RESEND' ? undefined : options.recipients) ??
           (options.tutoringId
             ? await loadShareRecipients(
                 options.tutoringId,
                 controller.signal,
                 ['HOMEWORK', 'INVITE', 'INVITE_RESEND'].includes(options.kind),
+                options.kind === 'INVITE_RESEND',
               )
             : []);
         if (
