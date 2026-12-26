@@ -154,6 +154,19 @@ export function consultBody(info: StudentInfo): ConsultInput {
 }
 const reverse = (map: Record<string, string>, code: string) =>
   Object.keys(map).find((k) => map[k] === code) ?? null;
+/** 과외의 과목 이름을 상담 입력 칩으로 바꿉니다. 여러 과목이면 칩에 있는 첫 과목, 직접 입력한 과목은 기타입니다. */
+export function prefillSubject(subjectName: string): {
+  subject: StudentInfo['subject'];
+  other?: string;
+} {
+  const names = subjectName
+    .split(/[·,/]/)
+    .map((v) => v.trim())
+    .filter(Boolean);
+  const known = names.find((v) => v !== '기타' && Object.hasOwn(subjectCodes, v));
+  if (known) return { subject: known as StudentInfo['subject'] };
+  return names[0] ? { subject: '기타', other: names[0].slice(0, 20) } : { subject: null };
+}
 export function restoreConsult(v: ConsultStudent): StudentInfo {
   return {
     studentName: v.studentName,

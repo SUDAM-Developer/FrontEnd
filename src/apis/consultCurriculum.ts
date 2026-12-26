@@ -84,6 +84,32 @@ export const getConsult = async (id: number, signal?: AbortSignal) =>
     await request<ConsultStudent>(`/api/v1/consult-students/${positiveId(String(id))}`, { signal }),
     id,
   );
+/** 과외 만들기에서 이름을 바꾸면 상담 학생 이름도 맞춥니다. 수정은 전체 덮어쓰기라 조회한 값을 그대로 보냅니다. */
+export async function renameConsultStudent(id: number, studentName: string, signal: AbortSignal) {
+  const current = await getConsult(id, signal);
+  if (current.readOnly || current.studentName === studentName) return;
+  const choice = ({ code, other }: ConsultStudent['goal']) => ({
+    code,
+    ...(code === 'OTHER' && other ? { other } : {}),
+  });
+  await request(`/api/v1/consult-students/${id}`, {
+    method: 'PATCH',
+    body: {
+      studentName,
+      gradeLevel: current.gradeLevel,
+      ...(current.gradeOther ? { gradeOther: current.gradeOther } : {}),
+      subject: current.subject,
+      ...(current.subjectOther ? { subjectOther: current.subjectOther } : {}),
+      currentLevel: choice(current.currentLevel),
+      goal: choice(current.goal),
+      period: choice(current.period),
+      frequency: choice(current.frequency),
+      upcomingExam: current.upcomingExam ?? '',
+      consultMemo: current.consultMemo ?? '',
+    },
+    signal,
+  });
+}
 export const getCurriculum = async (id: number, signal?: AbortSignal) =>
   parseCurriculum(
     await request<Curriculum>(`/api/v1/curricula/${positiveId(String(id))}`, { signal }),

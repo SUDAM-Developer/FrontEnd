@@ -23,7 +23,7 @@ import { getCurriculumPasses } from '@/apis/curriculum';
 import { useTutoringDraft } from '@/features/tutoring/TutoringDraftProvider';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { publicStyles as s } from '@/features/parent-links/PublicSections';
-import { consultBody, restoreConsult, gradeCodes, subjectCodes } from './apiModel';
+import { consultBody, restoreConsult, gradeCodes, prefillSubject } from './apiModel';
 import type { Curriculum } from './apiModel';
 import { DraftScreen } from './DraftScreen';
 import { PlanSavedToast } from './PlanSavedToast';
@@ -129,10 +129,11 @@ export function CurriculumInputLive() {
                 grade: (Object.keys(gradeCodes).find(
                   (label) => gradeCodes[label] === tutoring.student.gradeLevel,
                 ) ?? '기타') as StudentInfo['grade'],
-                subject: Object.hasOwn(subjectCodes, tutoring.student.subjectName)
-                  ? (tutoring.student.subjectName as StudentInfo['subject'])
-                  : null,
-                other: { grade: tutoring.student.gradeOther ?? tutoring.student.gradeLabel },
+                subject: prefillSubject(tutoring.student.subjectName).subject,
+                other: {
+                  grade: tutoring.student.gradeOther ?? tutoring.student.gradeLabel,
+                  subject: prefillSubject(tutoring.student.subjectName).other ?? '',
+                },
               }
             : emptyStudentInfo)
       }
