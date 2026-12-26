@@ -123,11 +123,10 @@ export function preparationView(v: PreparationResponse): PreparationState | unde
     serverHighlight: true,
     subtitles: Object.fromEntries(v.card.steps.map((s) => [stepIds[s.stepNo - 1], s.subtitle])),
     canHide: v.card.canHide,
-    // 승인 대기 문구는 카드의 기본 문구를 씁니다.
-    diagnosisDescription: intro
-      ? intro.state === 'PENDING'
-        ? undefined
-        : `${intro.sectionCount}칸 중 ${intro.filledCount}칸 완성 · 소개서 전문 받기 ${intro.price.toLocaleString('ko-KR')}원`
-      : '소개서 전문이 열렸어요.',
+    // 승인 대기와 승인 문구는 카드의 기본 문구를 씁니다. 전문이 열리면 introCard가 없습니다.
+    diagnosisDescription:
+      intro && intro.state !== 'PENDING'
+        ? `${intro.sectionCount}칸 중 ${intro.filledCount}칸 완성 · 소개서 전문 받기 ${intro.price.toLocaleString('ko-KR')}원`
+        : undefined,
   };
 }
