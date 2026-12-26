@@ -19,6 +19,8 @@ export type TextInputProps = Omit<RNTextInputProps, 'style' | 'placeholderTextCo
   inset?: boolean;
   /** 입력 글자를 14px로 씁니다. (T-10 수업 기록 시안) */
   large?: boolean;
+  /** 작은 입력칸(textInput/small): 여백 12, 포커스 전에는 연한 글씨. (T-27 계획 고치기) */
+  small?: boolean;
 };
 
 type InputNode = ComponentRef<typeof RNTextInput> | null;
@@ -40,6 +42,7 @@ export function TextInput({
   trailing,
   inset = false,
   large = false,
+  small = false,
   value,
   onFocus,
   onBlur,
@@ -61,7 +64,8 @@ export function TextInput({
         style={[
           s.box,
           inset && s.boxInset,
-          filled && !focused && s.boxFilled,
+          small && s.boxSmall,
+          filled && !focused && !small && s.boxFilled,
           focused && s.boxFocused,
           error && s.boxError,
         ]}
@@ -90,6 +94,7 @@ export function TextInput({
           style={[
             s.input,
             large && s.inputLarge,
+            small && !focused && s.inputWeak,
             !webAutoHeight &&
               props.multiline &&
               contentHeight !== undefined && { height: contentHeight },
@@ -119,6 +124,7 @@ const s = StyleSheet.create({
     backgroundColor: semantic.surface.input,
   },
   boxInset: { paddingHorizontal: padding[16] },
+  boxSmall: { paddingVertical: padding[12] },
   boxFilled: { backgroundColor: semantic.surface.subtle },
   boxFocused: { borderColor: semantic.border.focused },
   boxError: { borderColor: semantic.border.warning, backgroundColor: semantic.surface.input },
@@ -135,6 +141,7 @@ const s = StyleSheet.create({
     outlineColor: 'transparent',
   },
   inputLarge: { fontSize: fontSize[14] },
+  inputWeak: { color: semantic.text.default.weak },
   inputError: { color: semantic.text.feedback.warning },
   message: {
     fontSize: fontSize[12],

@@ -1,32 +1,65 @@
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
-import { Fragment, useState } from 'react';
+import { Fragment } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ActionButton } from '@/components/ActionButton';
+import { AiDraftTag } from '@/components/AiDraftTag';
+import { Chip } from '@/components/Chip';
 import { TextInput } from '@/components/TextInput';
+import { unitLabels } from '@/features/student-detail/model';
 import { primitive, semantic } from '@/styles/colors';
-import { gap, padding, radius, unit } from '@/styles/measurement';
+import { gap, lineWeight, padding, radius, unit } from '@/styles/measurement';
 import { lineHeight, typography } from '@/styles/typography';
-import { totalMinutes } from './draft';
-import type { CurriculumDraft } from './draft';
+import type { Curriculum } from './apiModel';
 
 const { blue } = primitive;
 /** 타임라인 막대·범례 색. 시안 순서대로 파랑 300·600·500·100 입니다. */
 const timelineColors = [blue[300], blue[600], blue[500], blue[100]];
 
 type Props = {
-  draft: CurriculumDraft;
-  /** false면 하단 버튼을 누를 수 없습니다. */
-  canCreate?: boolean;
+  data: Curriculum;
+  /** 계획을 고치는 중이면 단계별 내용(키: sortOrder), 아니면 null 입니다. */
+  edits: Record<number, string> | null;
+  /** 저장·생성 요청 중에는 누를 수 없습니다. */
+  pending?: boolean;
   onBack: () => void;
-  onCreate: (memoReflect: string) => void;
+  onSelectTextbook: (textbookId: number) => void;
+  onStartEdit: () => void;
+  onChangeStage: (sortOrder: number, content: string) => void;
+  onFinishEdit: () => void;
+  /** 생성이 끝나지 않았을 때 본문 대신 보여 줍니다. */
+  status?: ReactNode;
+  /** 화면 아래에 고정하는 버튼과 안내 */
+  footer?: ReactNode;
+  /** 토스트·확인 창 */
+  children?: ReactNode;
 };
 
 /** T-27 커리큘럼 초안 */
-export function DraftScreen({ draft, canCreate = true, onBack, onCreate }: Props) {
-  const [memoReflect, setMemoReflect] = useState(draft.memoReflect);
-  const minutes = totalMinutes(draft.timeline);
+export function DraftScreen({
+  data,
+  edits,
+  pending = false,
+  onBack,
+  onSelectTextbook,
+  onStartEdit,
+  onChangeStage,
+  onFinishEdit,
+  status,
+  footer,
+  children,
+}: Props) {
+  const editing = edits !== null;
+  const mainBooks = data.textbooks.filter((book) => book.role === 'MAIN_CANDIDATE');
+  // 서버는 진도 단위를 코드로 줍니다. 직접 입력(CUSTOM)은 이름이 없어 줄을 만들지 않습니다.
+  const unitName = unitLabels[data.progressUnit] ?? data.progressUnit;
+  const bookRows = [
+    ...data.textbooks.filter((book) => book.role === 'SUB').map((book) => book.name),
+    // 시안은 진도 단위 줄의 이름도 '부교재' 입니다.
+    ...(unitName ? [unitName] : []),
+  ];
+  const { suggestion } = data;
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={s.safe}>
@@ -36,7 +69,7 @@ export function DraftScreen({ draft, canCreate = true, onBack, onCreate }: Props
             <Image source={arrowBackImage} style={s.icon} />
           </Pressable>
           <Text role="heading" style={s.title}>
-            커리큘럼 초안
+            {data.readOnly ? '커리큘럼' : '커리큘럼 초안'}
           </Text>
           <View style={s.icon} />
         </View>
@@ -47,108 +80,184 @@ export function DraftScreen({ draft, canCreate = true, onBack, onCreate }: Props
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
-          <View style={s.intro}>
-            <View style={s.tag}>
-              <Text style={s.tagText}>{draft.tag}</Text>
-            </View>
-            <View style={s.headline}>
-              <Text role="heading" style={s.heading}>
-                {draft.title}
-              </Text>
-              <Text style={s.summary}>{draft.summary}</Text>
-            </View>
-          </View>
-
-          <View style={s.notice}>
-            <Text style={s.noticeText}>
-              {
-                '비슷한 학생 사례를 바탕으로 만든 초안이에요. 고친 내용은 과외\n만들기에 그대로 들어가요'
-              }
-            </Text>
-          </View>
-
-          <View style={s.sections}>
-            <Section title="결제 · 이용권">
-              <View style={s.card}>
-                {draft.stages.map((stage, index) => (
-                  <Fragment key={stage.weeks}>
-                    {index > 0 ? <View style={s.divider} /> : null}
-                    <View style={s.stage}>
-                      <View style={s.weeks}>
-                        <Text style={s.weeksText}>{stage.weeks}</Text>
-                      </View>
-                      <View style={s.stageCopy}>
-                        <Text style={s.stageTitle}>{stage.title}</Text>
-                        <Text style={s.stageBody}>{stage.description}</Text>
-                      </View>
-                    </View>
-                  </Fragment>
-                ))}
+          <View style={s.summaryBlock}>
+            <View style={s.intro}>
+              <View style={s.tag}>
+                <Text style={s.tagText}>
+                  {`${data.studentName} · ${data.gradeLabel} ${data.subjectName}`}
+                </Text>
               </View>
-            </Section>
+              <View style={s.headline}>
+                <Text role="heading" style={s.heading}>
+                  {data.goalLine}
+                </Text>
+                <Text style={s.summary}>
+                  {`${data.periodLabel} · ${data.frequencyLabel} · 1회 ${data.minutesPerLesson}분 · 총 ${data.totalLessons}회`}
+                </Text>
+              </View>
+              {data.isAiDraft ? (
+                <View style={s.notice}>
+                  <Text style={s.noticeText}>
+                    비슷한 학생 사례를 바탕으로 만든 초안이에요. 고친 내용은 과외 만들기에 그대로
+                    들어가요.
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <View style={s.band} />
+          </View>
 
-            <Section title="수업 타임라인" trailing={`${minutes}분`}>
-              <View style={[s.card, s.timelineCard]}>
-                <View style={s.bar}>
-                  {draft.timeline.map((segment, index) => (
-                    <View
-                      key={segment.label}
-                      style={[
-                        s.barSegment,
-                        { flex: segment.minutes, backgroundColor: timelineColors[index] },
-                      ]}
+          {status ? (
+            <View style={s.sections}>{status}</View>
+          ) : (
+            <View style={s.sections}>
+              <Section title="교재">
+                <View style={s.card}>
+                  <View style={s.mainBooks}>
+                    <View style={s.mainBooksHeader}>
+                      <Text style={s.mainBooksTitle}>주교재</Text>
+                      {data.isAiDraft ? <AiDraftTag /> : null}
+                    </View>
+                    <View style={s.chips}>
+                      {mainBooks.map((book) => (
+                        <Chip
+                          key={book.textbookId}
+                          role="radio"
+                          label={book.name}
+                          selected={book.isSelected}
+                          muted
+                          disabled={pending || editing}
+                          onPress={() => {
+                            if (!book.isSelected) onSelectTextbook(book.textbookId);
+                          }}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                  {bookRows.map((name, index) => (
+                    <Fragment key={`${index}-${name}`}>
+                      <View style={s.divider} />
+                      <Row label="부교재" value={name} />
+                    </Fragment>
+                  ))}
+                </View>
+              </Section>
+
+              <Section
+                title="결제 · 이용권"
+                trailing={
+                  <Pressable
+                    role="button"
+                    accessibilityLabel={editing ? '완료' : '고치기'}
+                    disabled={pending}
+                    onPress={editing ? onFinishEdit : onStartEdit}
+                    hitSlop={10}
+                    style={s.link}
+                  >
+                    <Text style={s.linkText}>{editing ? '완료' : '고치기'}</Text>
+                  </Pressable>
+                }
+              >
+                <View style={[s.card, editing && s.cardEditing]}>
+                  {data.stages.map((stage, index) => (
+                    <Fragment key={stage.sortOrder}>
+                      {index > 0 ? <View style={s.divider} /> : null}
+                      <View style={s.stage}>
+                        <View style={s.weeks}>
+                          <Text style={s.weeksText}>{stage.periodLabel}</Text>
+                        </View>
+                        <View style={s.stageCopy}>
+                          <Text style={s.stageTitle}>{stage.name}</Text>
+                          {edits ? (
+                            <TextInput
+                              small
+                              multiline
+                              rows={1}
+                              accessibilityLabel={`${stage.name} 내용`}
+                              value={edits[stage.sortOrder] ?? stage.content}
+                              editable={!pending}
+                              maxLength={200}
+                              onChangeText={(value) => onChangeStage(stage.sortOrder, value)}
+                            />
+                          ) : (
+                            <Text style={s.stageBody}>{stage.content}</Text>
+                          )}
+                        </View>
+                      </View>
+                    </Fragment>
+                  ))}
+                </View>
+              </Section>
+
+              <Section
+                title="수업 타임라인"
+                trailing={<Text style={s.sectionTrailing}>{`${data.minutesPerLesson}분`}</Text>}
+              >
+                <View style={[s.card, s.timelineCard]}>
+                  <View style={s.bar}>
+                    {data.lessonStructure.map((part, index) => (
+                      <View
+                        key={index}
+                        style={[
+                          s.barSegment,
+                          {
+                            flex: part.minutes,
+                            backgroundColor: timelineColors[index % timelineColors.length],
+                          },
+                        ]}
+                      />
+                    ))}
+                  </View>
+                  <View style={s.legend}>
+                    {data.lessonStructure.map((part, index) => (
+                      <View key={index} style={s.legendRow}>
+                        <View style={s.legendName}>
+                          <View
+                            style={[
+                              s.swatch,
+                              { backgroundColor: timelineColors[index % timelineColors.length] },
+                            ]}
+                          />
+                          <Text style={s.rowLabel}>{part.part}</Text>
+                        </View>
+                        <Text style={s.rowValue}>{`${part.minutes}분`}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </Section>
+
+              {suggestion ? (
+                <Section title="수업 일정 제안">
+                  <View style={s.card}>
+                    <Row
+                      label="요일 · 시간"
+                      value={`${suggestion.days.join(' · ')}  ${suggestion.startTime} ~ ${suggestion.endTime}`}
                     />
-                  ))}
-                </View>
-                <View style={s.legend}>
-                  {draft.timeline.map((segment, index) => (
-                    <View key={segment.label} style={s.legendRow}>
-                      <View style={s.legendName}>
-                        <View style={[s.swatch, { backgroundColor: timelineColors[index] }]} />
-                        <Text style={s.legendLabel}>{segment.label}</Text>
-                      </View>
-                      <Text style={s.legendValue}>{`${segment.minutes}분`}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-            </Section>
+                    <View style={s.divider} />
+                    <Row
+                      label="정산"
+                      value={`${suggestion.settlementLessons}회차마다 · ${suggestion.paymentTiming === 'PREPAID' ? '선불' : '후불'}`}
+                    />
+                  </View>
+                </Section>
+              ) : null}
 
-            <Section title="수업 일정 제안">
-              <View style={s.card}>
-                {draft.schedule.map((row, index) => (
-                  <Fragment key={row.label}>
-                    {index > 0 ? <View style={s.divider} /> : null}
-                    <View style={s.scheduleRow}>
-                      <Text style={s.scheduleLabel}>{row.label}</Text>
-                      <Text style={s.scheduleValue}>{row.value}</Text>
-                    </View>
-                  </Fragment>
-                ))}
-              </View>
-            </Section>
-
-            <View style={s.memo}>
-              <View style={s.memoLabel}>
-                <Text style={s.memoLabelText}>상담 메모 반영</Text>
-              </View>
-              <TextInput
-                accessibilityLabel="상담 메모 반영"
-                value={memoReflect}
-                onChangeText={setMemoReflect}
-              />
+              {data.memoReflections.length > 0 ? (
+                <View style={s.memo}>
+                  <Text style={s.memoLabel}>상담 메모 반영</Text>
+                  <View style={s.memoBox}>
+                    <Text style={s.memoText}>{data.memoReflections.join('\n')}</Text>
+                  </View>
+                </View>
+              ) : null}
             </View>
-          </View>
+          )}
         </ScrollView>
 
-        <View style={s.cta}>
-          <ActionButton
-            label="이 커리큘럼으로 과외 만들기"
-            disabled={!canCreate}
-            onPress={() => onCreate(memoReflect.trim())}
-          />
-        </View>
+        {footer ? <View style={s.cta}>{footer}</View> : null}
       </View>
+      {children}
     </SafeAreaView>
   );
 }
@@ -159,19 +268,31 @@ function Section({
   children,
 }: {
   title: string;
-  trailing?: string;
-  children: React.ReactNode;
+  trailing?: ReactNode;
+  children: ReactNode;
 }) {
   return (
     <View style={s.section}>
-      <View style={[s.sectionHeader, trailing ? s.sectionHeaderTight : null]}>
+      <View style={s.sectionHeader}>
         <Text style={s.sectionTitle}>{title}</Text>
-        {trailing ? <Text style={s.sectionTrailing}>{trailing}</Text> : null}
+        {trailing}
       </View>
       {children}
     </View>
   );
 }
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={s.row}>
+      <Text style={s.rowLabel}>{label}</Text>
+      <Text style={[s.rowValue, s.rowValueEnd]}>{value}</Text>
+    </View>
+  );
+}
+
+const body13 = { ...typography.body[5].medium, lineHeight: lineHeight[13] };
+const body14 = { ...typography.body[4].semiBold, lineHeight: lineHeight[13] };
 
 const s = StyleSheet.create({
   safe: { flex: 1, alignItems: 'center', backgroundColor: semantic.surface.input },
@@ -186,8 +307,10 @@ const s = StyleSheet.create({
   icon: { width: 24, height: 24 },
   title: { ...typography.body[1].bold, textAlign: 'center', color: semantic.text.default.strong },
   scroll: { flex: 1 },
-  content: { paddingVertical: padding[12], gap: gap[12] },
+  content: { paddingVertical: padding[12], gap: gap[20] },
+  summaryBlock: { gap: gap[20] },
   intro: { paddingHorizontal: padding[24] },
+  band: { height: 12, backgroundColor: semantic.surface.default },
   tag: {
     alignSelf: 'flex-start',
     paddingHorizontal: unit[10],
@@ -208,7 +331,6 @@ const s = StyleSheet.create({
   },
   summary: { ...typography.body[5].regular, color: semantic.text.default.weak },
   notice: {
-    marginHorizontal: padding[24],
     paddingHorizontal: padding[12],
     paddingVertical: padding[8],
     borderRadius: radius.small,
@@ -219,7 +341,7 @@ const s = StyleSheet.create({
     lineHeight: lineHeight[12],
     color: semantic.text.brand.assistive,
   },
-  sections: { paddingHorizontal: padding[24], paddingVertical: padding[12], gap: gap[20] },
+  sections: { paddingHorizontal: padding[20], paddingVertical: padding[12], gap: gap[20] },
   section: { gap: gap[8] },
   sectionHeader: {
     flexDirection: 'row',
@@ -227,18 +349,10 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: padding[8],
   },
-  sectionHeaderTight: { paddingHorizontal: padding[4] },
-  sectionTitle: {
-    ...typography.body[4].semiBold,
-    lineHeight: lineHeight[13],
-    color: semantic.text.default.neutral,
-  },
-  sectionTrailing: {
-    ...typography.body[4].semiBold,
-    lineHeight: lineHeight[13],
-    paddingHorizontal: padding[4],
-    color: semantic.text.brand.assistive,
-  },
+  sectionTitle: { ...body14, color: semantic.text.default.neutral },
+  sectionTrailing: { ...body14, color: semantic.text.brand.assistive },
+  link: { height: 24, justifyContent: 'center', paddingHorizontal: padding[12] },
+  linkText: { ...typography.body[3].semiBold, color: semantic.action.default },
   card: {
     gap: gap[20],
     paddingHorizontal: padding[16],
@@ -246,7 +360,29 @@ const s = StyleSheet.create({
     borderRadius: radius.medium,
     backgroundColor: semantic.surface.subtle,
   },
+  cardEditing: { gap: gap[16] },
   divider: { height: 0.5, borderRadius: radius.small, backgroundColor: semantic.border.default },
+  mainBooks: { gap: gap[12] },
+  mainBooksHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  mainBooksTitle: {
+    ...typography.body[5].semiBold,
+    lineHeight: lineHeight[13],
+    color: semantic.text.default.neutral,
+  },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: padding[8] },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: gap[12],
+  },
+  rowLabel: { ...body14, color: semantic.text.default.neutral },
+  rowValue: {
+    ...typography.body[4].medium,
+    lineHeight: lineHeight[13],
+    color: semantic.text.default.weak,
+  },
+  rowValueEnd: { flexShrink: 1, textAlign: 'right' },
   stage: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   weeks: {
     padding: padding[4],
@@ -258,17 +394,10 @@ const s = StyleSheet.create({
     lineHeight: lineHeight[12],
     color: semantic.text.brand.assistive,
   },
-  stageCopy: { width: 220, gap: gap[4] },
-  stageTitle: {
-    ...typography.body[4].semiBold,
-    lineHeight: lineHeight[13],
-    color: semantic.text.default.neutral,
-  },
-  stageBody: {
-    ...typography.body[5].medium,
-    lineHeight: lineHeight[13],
-    color: semantic.text.default.weak,
-  },
+  // 시안 너비 220. 좁은 화면에서는 줄어듭니다.
+  stageCopy: { width: 220, flexShrink: 1, gap: gap[4] },
+  stageTitle: { ...body14, color: semantic.text.default.neutral },
+  stageBody: { ...body13, color: semantic.text.default.weak },
   timelineCard: { gap: 29 },
   bar: { flexDirection: 'row', gap: 7 },
   barSegment: { height: 24, borderRadius: radius.small },
@@ -276,34 +405,27 @@ const s = StyleSheet.create({
   legendRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   legendName: { flexDirection: 'row', alignItems: 'center', gap: gap[16] },
   swatch: { width: 16, height: 16, borderRadius: radius.small },
-  legendLabel: {
-    ...typography.body[4].semiBold,
-    lineHeight: lineHeight[13],
-    color: semantic.text.default.neutral,
-  },
-  legendValue: {
-    ...typography.body[4].medium,
-    lineHeight: lineHeight[13],
-    color: semantic.text.default.weak,
-  },
-  scheduleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  scheduleLabel: {
-    ...typography.body[4].semiBold,
-    lineHeight: lineHeight[13],
-    color: semantic.text.default.neutral,
-  },
-  scheduleValue: {
-    ...typography.body[4].medium,
-    lineHeight: lineHeight[13],
-    color: semantic.text.default.weak,
-  },
   memo: { gap: gap[8] },
-  memoLabel: { paddingHorizontal: padding[8] },
-  memoLabelText: {
+  memoLabel: {
     ...typography.body[5].semiBold,
+    paddingHorizontal: padding[8],
     color: semantic.text.default.neutral,
+  },
+  memoBox: {
+    paddingHorizontal: padding[12],
+    paddingVertical: padding[16],
+    borderRadius: radius.small,
+    borderWidth: lineWeight.regular,
+    borderColor: semantic.border.default,
+    backgroundColor: semantic.surface.input,
+  },
+  memoText: {
+    ...typography.body[4].medium,
+    lineHeight: lineHeight[13],
+    color: semantic.text.default.weak,
   },
   cta: {
+    gap: gap[8],
     paddingHorizontal: padding[24],
     paddingVertical: padding[20],
     backgroundColor: semantic.surface.input,

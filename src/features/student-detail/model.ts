@@ -204,3 +204,13 @@ export function endSummary(v: EndPreview) {
     ? `선불 ${v.settlementSessionCount}회 중 ${v.recognizedCount}회를 진행했어요. 환불할 금액 ${won(v.refundableAmount)}은 앱 밖에서 직접 돌려드려야 해요.`
     : `인정 ${v.recognizedCount}회 × 회당 ${won(v.unitPrice)} · 마지막 교육비 ${won(v.finalAmount)}`;
 }
+
+/** 진도 단위 표시 이름. CUSTOM 은 교재마다 직접 입력한 이름을 씁니다. */
+export const unitLabels: Record<string, string> = {
+  UNIT: '단원',
+  SECTION: '절',
+  CHAPTER: '장',
+  PAGE: '쪽',
+  ROUND: '회',
+  CUSTOM: '',
+};
