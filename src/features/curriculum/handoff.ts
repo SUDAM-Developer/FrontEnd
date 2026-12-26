@@ -1,3 +1,4 @@
+import { minuteSchedules } from '@/features/tutoring/createModel';
 import type { CurriculumHandoff } from '@/apis/consultCurriculum';
 import type { StudentDraft, TextbookDraft, SettlementDraft } from '@/features/tutoring/createModel';
 import { gradeCodes, subjectCodes } from './apiModel';
@@ -36,7 +37,7 @@ export function handoffFields(v: CurriculumHandoff): {
         primary.startPosition === null || primary.startPosition === undefined
           ? ''
           : String(primary.startPosition),
-      schedules: v.schedules,
+      schedules: minuteSchedules(v.schedules),
     },
     settlement: {
       count: v.policy.settlementSessionCount,

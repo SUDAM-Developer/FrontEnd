@@ -156,3 +156,22 @@ test('초대 재발송의 학생 대상은 서버가 보호자 동의가 불필�
   // 숙제 공유 등 기존 호출의 대상 선택은 유지합니다.
   assert.deepEqual(ids(await api.getTutoringRecipients(77, signal(), true)), [1, 2]);
 });
+
+test('수업 시간 겹침은 확정 실패로 안내하고 수정한 입력을 새 요청으로 제출한다', async () => {
+  const calls = [];
+  const { api } = setup(async (p, o) => {
+    calls.push(o);
+    if (calls.length === 1) throw new ApiError(409, 'TUTORING409_4');
+    return { tutoringId: 78 };
+  });
+  await assert.rejects(
+    api.createTutoring(body(), signal()),
+    (error) => error.code === 'TUTORING409_4',
+  );
+  assert.equal(api.hasPendingCreation(), false);
+  await api.createTutoring(
+    { ...body(), schedules: [{ dayOfWeek: 1, startTime: '20:00', endTime: '21:00' }] },
+    signal(),
+  );
+  assert.notEqual(calls[0].idempotencyKey, calls[1].idempotencyKey);
+});

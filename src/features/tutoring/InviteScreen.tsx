@@ -159,7 +159,7 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
       : '보내지 않음';
   const inviteSummary = [
     { label: '학부모', value: `초대 링크 / 근황 ${savedFrequency ?? reportFrequency}` },
-    { label: '학생', value: '초대 링크' },
+    ...(studentPhone.trim() ? [{ label: '학생', value: '초대 링크' }] : []),
     { label: '함께 보내요', value: '수업 계획서' },
   ];
 
@@ -287,6 +287,17 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
               onChangeText={(phone) => updateParent(index, { phone })}
             />
             <View>
+              {index > 0 && (
+                <ActionButton
+                  label="추가 학부모 삭제"
+                  accessibilityLabel={`학부모 ${index + 1} 입력칸 삭제`}
+                  variant="text"
+                  size="M"
+                  fullWidth
+                  disabled={submitting || uncertain}
+                  onPress={() => setParents((prev) => prev.filter((_, i) => i !== index))}
+                />
+              )}
               <ChipSelectField
                 disabled={submitting || uncertain}
                 label={index === 0 ? '호칭' : `호칭 ${index + 1}`}

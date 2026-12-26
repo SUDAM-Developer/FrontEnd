@@ -6,7 +6,7 @@ import { payload, savedDraft, checkout, payment } from './helpers/savedDraftFixt
 import { parseSavedDraft, comparablePayload } from '../src/features/tutoring/savedDraftModel.ts';
 test('저장본 여러 교재·설정·수신자 정보를 유지하고 null과 잘못된 상태를 구분한다', () => {
   const v = savedDraft();
-  assert.equal(parseSavedDraft(v), v);
+  assert.deepEqual(parseSavedDraft(v), v);
   assert.equal(v.payload.textbooks.length, 2);
   assert.equal(v.payload.invite.parents.length, 2);
   assert.equal(parseSavedDraft(null), null);
@@ -128,4 +128,20 @@ test('확인할 수 없는 저장은 새 POST 대신 저장본 조회만 다시 
     api.UncertainDraftError,
   );
   assert.equal(posts, 1);
+});
+
+test('저장본의 0초를 복원 시 제거하고 비교에서도 같은 일정으로 취급한다', () => {
+  const saved = savedDraft();
+  const expected = comparablePayload(saved.payload);
+  saved.payload.schedules = saved.payload.schedules.map((s) => ({
+    ...s,
+    startTime: s.startTime + ':00',
+    endTime: s.endTime + ':00',
+  }));
+  assert.equal(comparablePayload(saved.payload), expected);
+  const restored = parseSavedDraft(saved);
+  assert.ok(
+    restored.payload.schedules.every((s) => s.startTime.length === 5 && s.endTime.length === 5),
+  );
+  assert.ok(saved.payload.schedules.every((s) => s.startTime.length === 8));
 });

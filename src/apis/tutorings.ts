@@ -41,7 +41,7 @@ export function creationFailureIsFinal(error: unknown) {
     error instanceof ApiError &&
     error.status >= 400 &&
     error.status < 500 &&
-    ![408, 409, 429].includes(error.status) &&
+    (![408, 409, 429].includes(error.status) || error.code === 'TUTORING409_4') &&
     error.code !== 'IDEMPOTENCY422_1'
   );
 }
