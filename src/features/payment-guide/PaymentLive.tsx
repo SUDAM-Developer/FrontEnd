@@ -132,11 +132,10 @@ function Status({ id }: { id: string }) {
   return (
     <DepositStatusScreen
       data={paymentView(result)}
-      onRefresh={retry}
       showIntroduction={result.product === 'BUNDLE'}
       subtitle={
         result.status === 'PENDING'
-          ? '입금 확인과 승인을 기다리고 있어요. 요청만으로 유료 내용이 열리지는 않습니다.'
+          ? undefined
           : result.status === 'APPROVED'
             ? '상품 이용 상태는 서버의 승인 결과에 따라 반영됩니다.'
             : '입금자명과 금액을 확인하고 다시 요청해 주세요.'
