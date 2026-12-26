@@ -18,7 +18,7 @@ import { detailStyles as s } from './styles';
 import { gap } from '@/styles/measurement';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { Chip } from '@/components/Chip';
-import { frequencies, receiveLabels } from './model';
+import { frequencies, receiveLabels, unitLabels } from './model';
 import { TuitionChangeSheet } from './TuitionChangeSheet';
 import { Toast } from '@/components/Toast';
 import type { StudentDetail, SharingSettings } from './model';
@@ -137,14 +137,6 @@ function Detail({
       }
     }, success);
   }
-  const unitLabels = {
-    UNIT: '단원',
-    SECTION: '절',
-    CHAPTER: '장',
-    PAGE: '쪽',
-    ROUND: '회',
-    CUSTOM: '',
-  };
   const scheduleSummary = d.schedules
     .map(
       (v) =>

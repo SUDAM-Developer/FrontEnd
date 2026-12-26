@@ -5,6 +5,7 @@ import type { TutoringCreateRequest } from './createModel';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { useTutoringDraft } from './TutoringDraftProvider';
 import { buildTutoringRequest } from './createModel';
+import { renameConsultStudent } from '@/apis/consultCurriculum';
 import { getCurrentTutoringDraft } from '@/apis/tutoringDrafts';
 import { comparablePayload } from './savedDraftModel';
 import type { SavedTutoringDraft } from './savedDraftModel';
@@ -202,6 +203,14 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
         body = await buildSavedRequest(saved, parents, studentPhone, request.signal);
       // 저장본으로 만드는 경우에는 작성 중인 입력을 건드리지 않습니다.
       if (!saved) draft.forgetStored();
+      const handoff = saved ? null : draft.curriculumHandoff;
+      // 이름을 맞추지 못해도 과외 만들기는 막지 않습니다.
+      if (!uncertain && handoff && body && body.student.name !== handoff.student.name)
+        await renameConsultStudent(
+          handoff.consultStudentId,
+          body.student.name,
+          request.signal,
+        ).catch(() => {});
       const result = uncertain
         ? await retryTutoringCreation(request.signal)
         : await createTutoring(body!, request.signal);

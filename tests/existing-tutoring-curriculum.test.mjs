@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
+import { prefillSubject } from '../src/features/curriculum/apiModel.ts';
 const url = (source) =>
   `data:text/javascript;base64,${Buffer.from(
     ts.transpileModule(source, {
@@ -87,6 +88,46 @@ test('연결 확정 응답이 유실되면 조회로 성공을 확인하고 다�
     linked = false;
     await assert.rejects(api.linkCurriculumToTutoring(31, 8, signal), /과외/);
     assert.equal(posts, 1);
+  } finally {
+    delete globalThis.__linkRequest;
+  }
+});
+
+test('과외의 과목 이름을 상담 입력 칩으로 채운다', () => {
+  assert.deepEqual(prefillSubject('수학'), { subject: '수학' });
+  assert.deepEqual(prefillSubject('영어 · 수학'), { subject: '영어' });
+  assert.deepEqual(prefillSubject('코딩'), { subject: '기타', other: '코딩' });
+  assert.deepEqual(prefillSubject(''), { subject: null });
+});
+
+test('이름을 바꾸면 나머지 상담 입력을 그대로 담아 상담 학생을 수정한다', async () => {
+  const choice = (code) => ({ code, other: null, label: code });
+  const student = {
+    consultStudentId: 12,
+    studentName: '처음이름',
+    gradeLevel: 8,
+    subject: 'MATH',
+    currentLevel: choice('MIDDLE'),
+    goal: choice('SCHOOL_EXAM'),
+    period: choice('M3'),
+    frequency: choice('W2'),
+    consultMemo: '메모',
+    readOnly: false,
+  };
+  const calls = [];
+  globalThis.__linkRequest = async (path, options) => {
+    calls.push(options);
+    return student;
+  };
+  try {
+    const signal = new AbortController().signal;
+    await api.renameConsultStudent(12, '처음이름', signal);
+    assert.equal(calls.length, 1);
+    await api.renameConsultStudent(12, '바꾼이름', signal);
+    assert.equal(calls[2].method, 'PATCH');
+    assert.equal(calls[2].body.studentName, '바꾼이름');
+    assert.equal(calls[2].body.consultMemo, '메모');
+    assert.deepEqual(calls[2].body.goal, { code: 'SCHOOL_EXAM' });
   } finally {
     delete globalThis.__linkRequest;
   }

@@ -45,6 +45,9 @@ type Props = {
   apiMode?: boolean;
   submitting?: boolean;
   errorMessage?: string;
+  /** 서버가 입금 확인 중이라고 답한 경우처럼, 화면 밖에서 띄우는 토스트 */
+  serverToast?: string | null;
+  onServerToastHide?: () => void;
   initialInfo?: StudentInfo;
   /** 입력이 바뀔 때마다 불립니다. 뒤로 갔다 와도 남길 때 씁니다. */
   onChange?: (info: StudentInfo) => void;
@@ -59,6 +62,8 @@ export function StudentInfoScreen({
   apiMode = false,
   submitting = false,
   errorMessage,
+  serverToast,
+  onServerToastHide,
   initialInfo = emptyStudentInfo,
   onChange,
   voucherStatus,
@@ -70,7 +75,10 @@ export function StudentInfoScreen({
   useEffect(() => {
     if (info !== first) onChange?.(info);
   }, [info, first, onChange]);
-  const [toast, setToast] = useState<string | null>(null);
+  // 이미 이용권을 쓴 학생은 화면에 들어올 때 알립니다.
+  const [toast, setToast] = useState<string | null>(() =>
+    voucherStatus === 'used' ? voucherHelpText(voucherStatus, initialInfo.studentName) : null,
+  );
   const hideToast = useCallback(() => setToast(null), []);
   const capture = useSubmission();
   const [captureError, setCaptureError] = useState('');
@@ -84,11 +92,6 @@ export function StudentInfoScreen({
     }
   }
   const canSubmit = valid && !submitting && !capture.pending;
-  // 입금 확인 중 안내는 버튼을 눌렀을 때 토스트로만 보여 줍니다.
-  const helpText =
-    isStudentInfoComplete(info) && voucherStatus !== 'pending'
-      ? voucherHelpText(voucherStatus, info.studentName)
-      : null;
   const update = (change: Partial<StudentInfo>) =>
     setInfo((current) => ({ ...current, ...change }));
 
@@ -313,12 +316,10 @@ export function StudentInfoScreen({
 
         <View style={s.cta}>
           {toast ? <Toast message={toast} onHide={hideToast} style={s.toast} /> : null}
-          {/* 필수 항목을 모두 채우기 전에는 이용권 안내를 보여 주지 않습니다. */}
-          {helpText ? <Text style={s.helpText}>{helpText}</Text> : null}
-          {/* 서버 안내가 이용권 안내와 같으면 두 번 보여 주지 않습니다. */}
-          {errorMessage && errorMessage !== helpText ? (
-            <Text role="alert">{errorMessage}</Text>
+          {serverToast && onServerToastHide ? (
+            <Toast message={serverToast} onHide={onServerToastHide} style={s.toast} />
           ) : null}
+          {errorMessage ? <Text role="alert">{errorMessage}</Text> : null}
           <ActionButton
             label="커리큘럼 초안 받기"
             disabled={!canSubmit}
@@ -415,10 +416,4 @@ const s = StyleSheet.create({
     backgroundColor: semantic.surface.input,
   },
   toast: { bottom: '100%' },
-  helpText: {
-    ...typography.caption[1].medium,
-    lineHeight: lineHeight[12],
-    textAlign: 'center',
-    color: semantic.text.brand.assistive,
-  },
 });

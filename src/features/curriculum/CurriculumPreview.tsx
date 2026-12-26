@@ -7,6 +7,7 @@ import { semantic } from '@/styles/colors';
 import { gap, padding, radius } from '@/styles/measurement';
 import { typography } from '@/styles/typography';
 import { DraftScreen } from './DraftScreen';
+import { PlanSavedToast } from './PlanSavedToast';
 import { useTutoringDraft } from '@/features/tutoring/TutoringDraftProvider';
 import { StudentInfoScreen } from './StudentInfoScreen';
 import { curriculumDraftPreview } from './previewData';
@@ -27,7 +28,7 @@ const filledInfo: StudentInfo = {
 };
 
 const isVoucherStatus = (value: unknown): value is VoucherStatus =>
-  value === 'used' || value === 'pending' || value === 'required';
+  value === 'used' || value === 'available' || value === 'pending' || value === 'required';
 
 function useBack(fallback: string) {
   const router = useRouter();
@@ -37,7 +38,7 @@ function useBack(fallback: string) {
   };
 }
 
-/** ?state=filled 로 시안의 선택 상태, ?voucher=used|pending|required 로 안내 문구를 바꿔 볼 수 있습니다. */
+/** ?state=filled 로 시안의 선택 상태, ?voucher=used|available|pending|required 로 안내 문구를 바꿔 볼 수 있습니다. */
 export function StudentInfoPreview() {
   const { state, voucher } = useLocalSearchParams<{ state?: string; voucher?: string }>();
   const back = useBack('/home');
@@ -73,27 +74,65 @@ export function StudentInfoPreview() {
   );
 }
 
-/** 시안의 하단 버튼은 비활성입니다. ?state=ready 로 활성 상태를 볼 수 있습니다. */
+/** 고치기 → 완료까지 화면 안에서만 동작합니다. */
 export function DraftPreview() {
-  const { state } = useLocalSearchParams<{ state?: string }>();
   const back = useBack('/dev/curriculum-input');
+  const [data, setData] = useState(curriculumDraftPreview);
+  const [edits, setEdits] = useState<Record<number, string> | null>(null);
+  const [saved, setSaved] = useState(false);
   const [created, setCreated] = useState(false);
+  const hideSaved = useCallback(() => setSaved(false), []);
   if (!CAN_PREVIEW) return <Redirect href="/home" />;
   return (
-    <>
-      <DraftScreen
-        key={state}
-        draft={curriculumDraftPreview}
-        canCreate={state === 'ready'}
-        onBack={back}
-        onCreate={() => setCreated(true)}
-      />
+    <DraftScreen
+      data={data}
+      edits={edits}
+      onBack={back}
+      onSelectTextbook={(id) =>
+        setData((v) => ({
+          ...v,
+          textbooks: v.textbooks.map((book) => ({ ...book, isSelected: book.textbookId === id })),
+        }))
+      }
+      onStartEdit={() => setEdits({})}
+      onChangeStage={(sortOrder, content) => setEdits((v) => ({ ...v, [sortOrder]: content }))}
+      onFinishEdit={() => {
+        setData((v) => ({
+          ...v,
+          stages: v.stages.map((stage) => ({
+            ...stage,
+            content: edits?.[stage.sortOrder] ?? stage.content,
+          })),
+        }));
+        setSaved(Object.keys(edits ?? {}).length > 0);
+        setEdits(null);
+      }}
+      footer={
+        <>
+          {saved && <PlanSavedToast onHide={hideSaved} />}
+          <ActionButton
+            label="이 커리큘럼으로 과외 만들기"
+            disabled={edits !== null}
+            onPress={() => setCreated(true)}
+          />
+          <ActionButton
+            label="다시 만들기"
+            variant="secondary"
+            disabled={edits !== null}
+            onPress={() => {
+              setData(curriculumDraftPreview);
+              setSaved(false);
+            }}
+          />
+        </>
+      }
+    >
       <PreviewDialog
         visible={created}
         message="미리보기예요. 과외 만들기는 아직 연결되지 않았어요."
         onClose={() => setCreated(false)}
       />
-    </>
+    </DraftScreen>
   );
 }
 

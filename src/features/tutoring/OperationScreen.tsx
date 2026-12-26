@@ -27,7 +27,11 @@ const presets = [
 ] as const;
 type OperationForm = { draft: OperationAnswers; custom: boolean; count: string };
 export function OperationScreen() {
-  const { operation, setOperation, formDrafts } = useTutoringDraft();
+  const { operation, setOperation, formDrafts, curriculumHandoff } = useTutoringDraft();
+  // 커리큘럼에서 왔으면 학생 정보 화면에 채워 두었다는 안내가 보이게 합니다.
+  const studentRoute = curriculumHandoff
+    ? '/tutoring/student?source=curriculum'
+    : '/tutoring/student';
   // [다음] 전에 뒤로 갔다 와도 고른 답이 남습니다.
   const [saved] = useState(
     () => formDrafts.get(TUTORING_OPERATION_DRAFT) as OperationForm | undefined,
@@ -70,13 +74,13 @@ export function OperationScreen() {
 
   function skip() {
     setOperation(null);
-    router.push('/tutoring/student');
+    router.push(studentRoute);
   }
   function confirm() {
     if (!value) return;
     setOperation(value);
     setModal(false);
-    router.push('/tutoring/student');
+    router.push(studentRoute);
   }
   return (
     <>
