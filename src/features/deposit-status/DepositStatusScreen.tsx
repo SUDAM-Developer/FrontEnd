@@ -39,7 +39,6 @@ export function DepositStatusScreen({
   onRequestAgain,
   subtitle,
   showIntroduction = true,
-  onRefresh,
 }: {
   data: DepositStatusData;
   onBack: () => void;
@@ -48,7 +47,6 @@ export function DepositStatusScreen({
   onRequestAgain: () => void;
   subtitle?: string;
   showIntroduction?: boolean;
-  onRefresh?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const item = content[data.state];
@@ -57,7 +55,7 @@ export function DepositStatusScreen({
   return (
     <SafeAreaView edges={['top']} style={s.safe}>
       <View style={s.header}>
-        <Pressable role="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={s.back}>
+        <Pressable role="button" accessibilityLabel="뒤로 가기" onPress={onBack} hitSlop={10}>
           <Image source={arrowBackImage} style={s.backIcon} accessible={false} />
         </Pressable>
         <Text role="heading" style={s.headerTitle}>
@@ -68,50 +66,54 @@ export function DepositStatusScreen({
       <ScrollView style={{ flex: 1 }} contentContainerStyle={s.content}>
         <View style={s.hero}>
           <AppGraphic name={item.graphic} size={114} />
-          <Text role="heading" style={[s.title, approved && s.approvedTitle]}>
-            {item.title}
-          </Text>
-          <Text style={s.subtitle}>{subtitle ?? item.subtitle}</Text>
-        </View>
-        <View style={s.card}>
-          <View style={s.amountRow}>
-            <Text style={s.amountLabel}>금액</Text>
-            <Text style={s.amount}>{data.amount.toLocaleString('ko-KR')}원</Text>
-          </View>
-          <View style={s.row}>
-            <Text style={s.label}>상품</Text>
-            <Text style={s.value}>{data.productName}</Text>
-          </View>
-          <View style={s.row}>
-            <Text style={s.label}>입금자명</Text>
-            <Text style={s.value}>{data.payerName}</Text>
-          </View>
-          <View style={s.row}>
-            <Text style={s.label}>요청</Text>
-            <Text style={s.value}>{data.requestedAtLabel || '-'}</Text>
-          </View>
-          <View style={s.row}>
-            <Text style={s.label}>상태</Text>
-            <Text style={[s.value, s.status, approved && s.approved, rejected && s.rejected]}>
-              {item.status}
-              {approved && data.approvedAtLabel ? ` · ${data.approvedAtLabel}` : ''}
+          <View style={s.heroCopy}>
+            <Text role="heading" style={[s.title, approved && s.approvedTitle]}>
+              {item.title}
             </Text>
+            <Text style={s.subtitle}>{subtitle ?? item.subtitle}</Text>
           </View>
         </View>
-        {!approved && (
-          <View style={s.notice}>
-            <Text style={s.noticeText}>
-              {subtitle && !rejected
-                ? '입금자명이 다르거나 금액이 맞지 않으면 확인이 늦어질 수 있어요. 상태 새로고침으로 확인해 주세요'
-                : '입금자명이 다르거나 금액이 맞지 않으면 확인이 늦어질 수 있어요. 확인이 안 되면 카톡으로 연락드려요'}
-            </Text>
+        <View style={s.details}>
+          <View style={s.card}>
+            <View style={s.amountRow}>
+              <Text style={s.amountLabel}>금액</Text>
+              <Text style={s.amount}>{data.amount.toLocaleString('ko-KR')}원</Text>
+            </View>
+            <View style={[s.line, s.amountLine]} />
+            <View style={s.row}>
+              <Text style={s.label}>상품</Text>
+              <Text style={s.value}>{data.productName}</Text>
+            </View>
+            <View style={s.line} />
+            <View style={s.row}>
+              <Text style={s.label}>입금자명</Text>
+              <Text style={s.value}>{data.payerName}</Text>
+            </View>
+            <View style={s.line} />
+            <View style={s.row}>
+              <Text style={s.label}>요청</Text>
+              <Text style={s.value}>{data.requestedAtLabel || '-'}</Text>
+            </View>
+            <View style={s.line} />
+            <View style={s.row}>
+              <Text style={s.label}>상태</Text>
+              <Text style={[s.value, s.status, approved && s.approved, rejected && s.rejected]}>
+                {item.status}
+                {approved && data.approvedAtLabel ? ` · ${data.approvedAtLabel}` : ''}
+              </Text>
+            </View>
           </View>
-        )}
+          {!approved && (
+            <View style={s.notice}>
+              <Text style={s.noticeText}>
+                입금자명이 다르거나 금액이 맞지 않으면 확인이 늦어질 수 있어요. 확인이 안 되면
+                카톡으로 연락드려요.
+              </Text>
+            </View>
+          )}
+        </View>
       </ScrollView>
-      <View style={[s.footer, { paddingBottom: Math.max(padding[16], insets.bottom) }]}>
-        {onRefresh && (
-          <ActionButton label="상태 새로고침" variant="secondary" onPress={onRefresh} />
-        )}
+      <View style={[s.footer, { paddingBottom: Math.max(padding[20], insets.bottom) }]}>
         {approved ? (
           <>
             {showIntroduction && (

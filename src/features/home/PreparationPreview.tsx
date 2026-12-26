@@ -23,13 +23,13 @@ const states: Record<string, PreparationState> = {
     studentDescription: '학생 문의가 오면 · 이용권 10월 10일까지',
   },
   step2: {
-    introduction: 'not-started',
+    introduction: 'approved',
     completed: ['introduction', 'student'],
-    activeStep: 'student',
+    activeStep: 'curriculum',
     studentDescription: '학생 문의가 오면 · 이용권 10월 10일까지',
   },
   step3: {
-    introduction: 'not-started',
+    introduction: 'approved',
     completed: ['introduction', 'student', 'curriculum'],
     activeStep: 'tutoring',
     studentDescription: '학생 문의가 오면 · 이용권 10월 10일까지',
@@ -115,15 +115,24 @@ export function PreparationPreview() {
           onHidePreparation={() => router.replace('/dev/preparation-home?state=initial')}
           preparation={value}
           onPreparationStep={(step) => {
-            if (step === 'introduction') router.push('/dev/introduction-input');
+            if (step === 'introduction')
+              router.push(
+                value.introduction === 'approved'
+                  ? '/dev/introduction-draft'
+                  : value.introduction === 'not-started'
+                    ? '/dev/introduction-input'
+                    : '/dev/introduction-diagnosis',
+              );
             else setDialog(step);
           }}
           onIntroductionCard={() => {
             if (value.introduction === 'approved') router.push('/dev/introduction-draft');
+            else if (value.introduction === 'pending')
+              router.push('/dev/deposit-status?state=pending');
             else
               router.push({
                 pathname: '/dev/introduction-diagnosis',
-                params: { payment: value.introduction === 'pending' ? 'pending' : 'unpaid' },
+                params: { payment: 'unpaid' },
               });
           }}
           onProfile={() => setDialog('profile')}

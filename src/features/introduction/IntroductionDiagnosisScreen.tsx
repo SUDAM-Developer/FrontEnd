@@ -23,7 +23,6 @@ type Props = {
   onPaymentStatus: () => void;
   onLater: () => void;
   notice?: string;
-  onEditInput?: () => void;
   /** 생성에 실패했을 때만 넘깁니다. */
   onGenerate?: () => void;
 };
@@ -36,7 +35,6 @@ export function IntroductionDiagnosisScreen({
   onPaymentStatus,
   onLater,
   notice,
-  onEditInput,
   onGenerate,
 }: Props) {
   const insets = useSafeAreaInsets();
@@ -149,11 +147,6 @@ export function IntroductionDiagnosisScreen({
               );
             })}
           </View>
-          {onEditInput && (
-            <View style={s.editInput}>
-              <ActionButton label="입력 정보 수정" variant="text" onPress={onEditInput} />
-            </View>
-          )}
           <View style={s.divider} />
           <View style={s.previewHeader}>
             <Text role="heading" style={s.previewTitle}>

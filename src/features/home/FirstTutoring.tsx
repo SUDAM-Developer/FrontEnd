@@ -30,6 +30,9 @@ export function FirstTutoring({
 }) {
   const value = preparation ?? { introduction: 'not-started', completed };
   const active = activePreparationStep(value);
+  const approved = value.introduction === 'approved';
+  // 승인 카드는 ①만 마친 동안 보여 줍니다. 다음 단계를 마치면 카드 없이 남은 단계를 강조합니다.
+  const justApproved = approved && !value.completed.some((id) => id !== 'introduction');
   return (
     <View>
       {showIntro && (
@@ -39,9 +42,9 @@ export function FirstTutoring({
               첫 과외 준비를 함께 시작해요
             </Text>
             <Text style={s.description}>
-              네 단계를 마치고 과외를 만들면 기록 · 일정 · 정산이 열려요
+              네 단계를 마치고 과외를 만들면 기록 · 일정 · 정산이 열려요.
             </Text>
-            {value.introduction !== 'not-started' && (
+            {value.introduction !== 'not-started' && (!approved || justApproved) && (
               <View style={s.diagnosis}>
                 <IntroductionDiagnosisCard
                   status={value.introduction}
@@ -87,7 +90,13 @@ export function FirstTutoring({
               number={index + 1}
               title={step.title}
               description={description}
-              state={active === step.id ? 'active' : done ? 'completed' : 'default'}
+              state={
+                active === step.id
+                  ? 'active'
+                  : done || (step.id === 'introduction' && approved)
+                    ? 'completed'
+                    : 'default'
+              }
               onPress={() => onStep(step.id)}
             />
           );
@@ -106,13 +115,13 @@ export function FirstTutoring({
 }
 const s = StyleSheet.create({
   intro: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 20 },
-  title: { fontSize: 18, lineHeight: 26, fontWeight: '700', color: '#0F1117' },
-  description: { fontSize: 12, lineHeight: 18, color: '#848A91', marginTop: 8 },
+  title: { fontSize: 20, lineHeight: 26, fontWeight: '700', color: '#0F1117' },
+  description: { fontSize: 13, lineHeight: 18, color: '#848A91', marginTop: 8 },
   diagnosis: { marginTop: 12 },
-  divider: { height: 16, backgroundColor: '#F7F8FB' },
+  divider: { height: 12, backgroundColor: '#F7F8FB' },
   steps: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 24 },
   progress: {
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 22,
     fontWeight: '700',
     color: '#383B46',

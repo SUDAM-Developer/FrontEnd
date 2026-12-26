@@ -44,7 +44,6 @@ type Props = {
   onRegenerate?: RegenerateDraft;
   /** true면 다시 만들기 전에 고친 내용이 사라진다고 확인받습니다. */
   confirmRegenerate?: boolean;
-  onEditInput?: () => void;
   onSaveSection?: (
     key: DraftSectionKey,
     body: string,
@@ -55,6 +54,8 @@ type Props = {
   typicalLength?: { min: number; max: number } | null;
   totalLength?: number;
   onCopy: (text: string, signal?: AbortSignal) => void | Promise<void>;
+  /** 이미 복사한 적이 있으면 true입니다. */
+  initialCopied?: boolean;
   /** 아래 값은 화면 비교용 미리보기에서 시작 상태를 정할 때만 사용합니다. */
   initialMode?: DraftMode;
   initialEditingKey?: DraftSectionKey;
@@ -67,13 +68,13 @@ export function DraftScreen({
   onBack,
   onRegenerate,
   confirmRegenerate = false,
-  onEditInput,
   onSaveSection,
   onModeChange,
   sectionDefinitions,
   typicalLength,
   totalLength,
   onCopy,
+  initialCopied = false,
   initialMode = 'normal',
   initialEditingKey,
   initialToast = false,
@@ -89,9 +90,11 @@ export function DraftScreen({
   const [editingKey, setEditingKey] = useState<DraftSectionKey | null>(initialEditingKey ?? null);
   const [regenerating, setRegenerating] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [regenerated, setRegenerated] = useState(initialToast);
   const [toast, setToast] = useState<string | null>(initialToast ? TOAST_DONE : null);
   const controller = useRef<AbortController | null>(null);
+  const [copied, setCopied] = useState(initialCopied);
+  // 편집을 시작할 때의 내용입니다. 실제로 고친 칸만 저장하고 'AI 초안' 표시를 지웁니다.
+  const beforeEdit = useRef(initialEditingKey ? initialDraft[initialEditingKey] : '');
 
   useEffect(() => {
     if (!toast) return;
@@ -112,7 +115,7 @@ export function DraftScreen({
       const next = await onRegenerate(request.signal);
       if (request.signal.aborted) return;
       setDraft(next);
-      setRegenerated(true);
+      setAiTags(Object.fromEntries(definitions.map((s) => [s.key, s.aiDraft])));
       setToast(TOAST_DONE);
     } catch {
       if (!request.signal.aborted) setToast(TOAST_FAILED);
@@ -130,10 +133,13 @@ export function DraftScreen({
     if (submission.pending || regenerating) return;
     if (editingKey !== key) {
       if (editingKey && onSaveSection) return;
+      beforeEdit.current = draft[key];
       setEditingKey(key);
       return;
     }
-    if (!onSaveSection) {
+    const changed = draft[key] !== beforeEdit.current;
+    if (!changed || !onSaveSection) {
+      if (changed) setAiTags((prev) => ({ ...prev, [key]: false }));
       setEditingKey(null);
       return;
     }
@@ -188,7 +194,10 @@ export function DraftScreen({
           throw error;
         }
       },
-      () => setToast('소개서를 복사했어요'),
+      () => {
+        setCopied(true);
+        setToast('복사했어요 · 올릴 곳에 붙여 넣으세요');
+      },
     );
   }
   return (
@@ -218,9 +227,7 @@ export function DraftScreen({
           <View style={s.heroWrap}>
             <View style={s.hero}>
               <View style={s.heroText}>
-                <Text style={s.heroTitle}>
-                  {regenerated ? '소개서를 작성할까요?' : '작성해 둔 소개서를 다시 확인해요'}
-                </Text>
+                <Text style={s.heroTitle}>작성해 둔 소개서를 다시 확인해요</Text>
                 <Text style={s.heroSummary}>{summary}</Text>
               </View>
               <NotificationThumbnail type="homework" size={78} />
@@ -257,7 +264,9 @@ export function DraftScreen({
                   >
                     <Text style={[s.segmentText, selected && s.segmentTextSelected]}>
                       {sectionDefinitions
-                        ? `${item.mode === 'short' ? '짧게 -' : '보통 -'} ${definitions.filter((s) => item.mode === 'normal' || s.short).length}칸`
+                        ? item.mode === 'short'
+                          ? `짧게 · 핵심 ${definitions.filter((s) => s.short).length}칸`
+                          : `보통 · ${definitions.length}칸 모두`
                         : item.label}
                     </Text>
                   </Pressable>
@@ -311,21 +320,10 @@ export function DraftScreen({
                 />
               </View>
             )}
-            {onEditInput && (
-              <View style={s.action}>
-                <ActionButton
-                  variant="secondary"
-                  fullWidth
-                  label="입력 정보 수정"
-                  disabled={submission.pending || regenerating || Boolean(editingKey)}
-                  onPress={onEditInput}
-                />
-              </View>
-            )}
             <View style={s.action}>
               <ActionButton
                 fullWidth
-                label="복사하기"
+                label={copied ? '다시 복사하기' : '복사하기'}
                 loading={submission.pending}
                 disabled={regenerating || Boolean(editingKey && onSaveSection)}
                 onPress={copy}
@@ -434,7 +432,7 @@ const s = StyleSheet.create({
   heroText: { flex: 1, gap: gap[4], justifyContent: 'center' },
   heroTitle: { ...typography.body[2].semiBold, color: semantic.text.default.neutral },
   heroSummary: { ...typography.body[5].medium, color: semantic.text.default.normal },
-  divider: { height: 16, backgroundColor: semantic.surface.default },
+  divider: { height: 12, backgroundColor: semantic.surface.default },
   controls: {
     gap: gap[12],
     paddingHorizontal: padding[24],

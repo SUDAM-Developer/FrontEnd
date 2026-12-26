@@ -242,7 +242,6 @@ export function IntroductionDiagnosisLive() {
                 ? '새 생성 결과를 확인하지 못했어요. 현재 저장된 내용을 표시합니다.'
                 : undefined
         }
-        onEditInput={() => router.push('/introduction/input')}
         onBack={back}
         onLater={() => router.replace('/home')}
         onRetry={retry}
@@ -278,7 +277,9 @@ function fullDraft(v: IntroResponse): IntroductionDraft {
 export function IntroductionFullLive() {
   const { state, retry } = useApiResource(getIntroduction, { keepData: true });
   const router = useRouter();
-  const { query, back } = useIntroductionBack();
+  const { query } = useIntroductionBack();
+  // 전문은 홈의 '소개서 만들기'에서 열리므로, 설정에서 연 경우가 아니면 홈으로 돌아갑니다.
+  const back = () => router.dismissTo(query ? '/settings' : '/home');
   const [latest, setLatest] = useState<{ source: IntroResponse; data: IntroResponse } | null>(null);
   const [version, setVersion] = useState(0);
   usePendingRefresh(state.status === 'ready' && state.data.aiStatus === 'PENDING', retry);
@@ -343,7 +344,7 @@ export function IntroductionFullLive() {
         aiDraft: s.isAiDraft,
       }))}
       onBack={back}
-      onEditInput={() => router.push('/introduction/input')}
+      initialCopied={Boolean(intro.copiedAt)}
       onSaveSection={async (key, body, signal) => {
         const code = (Object.keys(keys) as IntroKey[]).find((k) => keys[k] === key)!;
         const next = await editIntroduction(code, body, signal);
