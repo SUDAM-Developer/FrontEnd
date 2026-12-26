@@ -6,7 +6,7 @@ export const periodOptions = ['1개월', '3개월', '6개월', '1년', '기타']
 export const weeklyOptions = ['주 1회', '주 2회', '주 3회', '기타'] as const;
 
 /** 하단 버튼 위 안내 문구를 정하는 이용권 상태 */
-export type VoucherStatus = 'used' | 'pending' | 'required';
+export type VoucherStatus = 'used' | 'available' | 'pending' | 'required';
 
 export type StudentInfo = {
   other?: Partial<Record<'grade' | 'subject' | 'level' | 'goal' | 'period' | 'weekly', string>>;
@@ -51,15 +51,19 @@ export function voucherStatusFor(
   passes: { availableCount: number; hasPendingRequest: boolean },
 ): VoucherStatus {
   if (hasCurriculum) return 'used';
-  return passes.availableCount === 0 && passes.hasPendingRequest ? 'pending' : 'required';
+  if (passes.availableCount > 0) return 'available';
+  return passes.hasPendingRequest ? 'pending' : 'required';
 }
 
-export function voucherHelpText(status: VoucherStatus, studentName: string): string {
+/** 쓸 이용권이 있으면 안내할 것이 없어 null 입니다. */
+export function voucherHelpText(status: VoucherStatus, studentName: string): string | null {
   switch (status) {
     case 'used':
       return studentName.trim()
         ? `${studentName.trim()} 학생 커리큘럼 이용권을 썼어요`
         : '커리큘럼 이용권을 썼어요';
+    case 'available':
+      return null;
     case 'pending':
       return '입금 확인 중이에요 · 확인되면 커리큘럼을 받을 수 있어요';
     case 'required':

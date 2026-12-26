@@ -28,7 +28,7 @@ const filledInfo: StudentInfo = {
 };
 
 const isVoucherStatus = (value: unknown): value is VoucherStatus =>
-  value === 'used' || value === 'pending' || value === 'required';
+  value === 'used' || value === 'available' || value === 'pending' || value === 'required';
 
 function useBack(fallback: string) {
   const router = useRouter();
@@ -38,7 +38,7 @@ function useBack(fallback: string) {
   };
 }
 
-/** ?state=filled 로 시안의 선택 상태, ?voucher=used|pending|required 로 안내 문구를 바꿔 볼 수 있습니다. */
+/** ?state=filled 로 시안의 선택 상태, ?voucher=used|available|pending|required 로 안내 문구를 바꿔 볼 수 있습니다. */
 export function StudentInfoPreview() {
   const { state, voucher } = useLocalSearchParams<{ state?: string; voucher?: string }>();
   const back = useBack('/home');

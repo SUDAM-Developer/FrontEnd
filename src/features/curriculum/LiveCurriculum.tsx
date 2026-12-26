@@ -28,7 +28,7 @@ import type { Curriculum } from './apiModel';
 import { DraftScreen } from './DraftScreen';
 import { PlanSavedToast } from './PlanSavedToast';
 import { StudentInfoScreen } from './StudentInfoScreen';
-import { emptyStudentInfo, voucherStatusFor } from './input';
+import { emptyStudentInfo, voucherHelpText, voucherStatusFor } from './input';
 import type { StudentInfo } from './input';
 type ConsultDraft = { info: StudentInfo; savedId?: number };
 const idValue = (v: unknown) => {
@@ -45,6 +45,8 @@ export function CurriculumInputLive() {
     router = useRouter(),
     submission = useSubmission();
   const [message, setMessage] = useState('');
+  const [serverToast, setServerToast] = useState<string | null>(null);
+  const hideServerToast = useCallback(() => setServerToast(null), []);
   const { formDrafts } = useTutoringDraft();
   const draftKey = `consult:${params.consultId ?? 'new'}:${params.tutoringId ?? ''}`;
   // 뒤로 갔다 다시 들어와도 입력하던 값을 보여 줍니다. 초안을 받으면 지웁니다.
@@ -138,11 +140,14 @@ export function CurriculumInputLive() {
       voucherStatus={voucherStatusFor(Boolean(student?.curriculumId), passes)}
       submitting={submission.pending}
       errorMessage={message}
+      serverToast={serverToast}
+      onServerToastHide={hideServerToast}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
       onSubmit={(info) => {
         void submission.run(
           async (signal) => {
             setMessage('');
+            setServerToast(null);
             try {
               const existingId = student?.consultStudentId ?? savedId.current;
               const saved = await saveConsult(
@@ -161,6 +166,8 @@ export function CurriculumInputLive() {
             } catch (e) {
               if (e instanceof ApiError && e.code === 'CURRICULUM402_1')
                 router.push('/payment?product=CURRICULUM_PASS&notice=pass-required');
+              else if (e instanceof ApiError && e.code === 'CURRICULUM402_2')
+                setServerToast(voucherHelpText('pending', info.studentName));
               else if (!signal.aborted) setMessage(apiMessage(e));
               throw e;
             }
@@ -204,7 +211,10 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
   const linkController = useRef<AbortController | null>(null);
   useEffect(() => () => linkController.current?.abort(), []);
   const hideNotice = useCallback(() => router.setParams({ notice: undefined }), [router]);
-  function run(task: (signal: AbortSignal) => Promise<Curriculum>, onDone?: () => void) {
+  function run(
+    task: (signal: AbortSignal) => Promise<Curriculum>,
+    onDone?: (next: Curriculum) => void,
+  ) {
     void submit.run(
       async (signal) => {
         setMessage('');
@@ -213,14 +223,14 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
         } catch (e) {
           setMessage(apiMessage(e));
           if (e instanceof ApiError && e.code === 'CURRICULUM402_1')
-            router.push('/payment?product=CURRICULUM_PASS');
+            router.push('/payment?product=CURRICULUM_PASS&notice=pass-required');
           throw e;
         }
       },
       (next) => {
         setData(next);
         setEdits(null);
-        onDone?.();
+        onDone?.(next);
       },
     );
   }
@@ -303,7 +313,15 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
                   label="다시 시도"
                   variant="secondary"
                   loading={submit.pending}
-                  onPress={() => run((signal) => generateCurriculum(data.consultStudentId, signal))}
+                  onPress={() =>
+                    run(
+                      (signal) => generateCurriculum(data.consultStudentId, signal),
+                      // 실패했던 초안은 이용권을 쓰지 않아, 처음 성공할 때 알립니다.
+                      (next) => {
+                        if (next.aiStatus === 'DONE') router.setParams({ notice: 'pass-used' });
+                      },
+                    )
+                  }
                 />
               </>
             )}
