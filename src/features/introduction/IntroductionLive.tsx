@@ -225,7 +225,6 @@ export function IntroductionDiagnosisLive() {
                 ? '새 생성 결과를 확인하지 못했어요. 현재 저장된 내용을 표시합니다.'
                 : undefined
         }
-        onEditInput={() => router.push('/introduction/input')}
         onBack={back}
         onLater={() => router.replace('/home')}
         onRetry={retry}
