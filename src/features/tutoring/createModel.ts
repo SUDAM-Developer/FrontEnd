@@ -73,6 +73,9 @@ export const minuteSchedules = (schedules: ScheduleDraft[]) =>
     startTime: minuteTime(s.startTime),
     endTime: minuteTime(s.endTime),
   }));
+/** 두 시각을 다 입력했는데 종료가 시작과 같거나 이른 경우입니다. */
+export const endsTooEarly = (s: ScheduleDraft) =>
+  CLOCK.test(s.startTime) && CLOCK.test(s.endTime) && s.endTime <= s.startTime;
 export const validSchedule = (s: ScheduleDraft) =>
   Number.isInteger(s.dayOfWeek) &&
   s.dayOfWeek >= 1 &&
