@@ -134,11 +134,9 @@ function Status({ id }: { id: string }) {
       data={paymentView(result)}
       showIntroduction={result.product === 'BUNDLE'}
       subtitle={
-        result.status === 'PENDING'
-          ? undefined
-          : result.status === 'APPROVED'
-            ? '상품 이용 상태는 서버의 승인 결과에 따라 반영됩니다.'
-            : '입금자명과 금액을 확인하고 다시 요청해 주세요.'
+        result.status === 'APPROVED'
+          ? '상품 이용 상태는 서버의 승인 결과에 따라 반영됩니다.'
+          : undefined
       }
       onBack={back}
       onHome={() => router.replace('/home')}

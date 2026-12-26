@@ -108,8 +108,13 @@ export function checkoutView(v: Checkout): PaymentGuideData {
         : passInstructions,
   };
 }
+/** 서버 시각(2026-10-03T14:10:00)을 '10월 3일 오후 2:10'으로 바꿉니다. */
 function timeLabel(v: string | null) {
-  return v ? v.replace('T', ' ').slice(0, 16) : undefined;
+  const parts = v?.match(/^\d{4}-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  if (!parts) return v ?? undefined;
+  const [, month, day, hour, minute] = parts;
+  const h = Number(hour);
+  return `${Number(month)}월 ${Number(day)}일 ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${minute}`;
 }
 export function paymentView(v: PaymentRequest): DepositStatusData {
   return {
