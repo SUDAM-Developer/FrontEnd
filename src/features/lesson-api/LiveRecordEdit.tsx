@@ -122,7 +122,7 @@ function Editor({
                 endPosition: Number(item.end),
               })),
             understanding: understandingCodes[understanding],
-            previousHomeworkResult: homeworkCodes[homework],
+            previousHomeworkResult: form.previousHomework ? homeworkCodes[homework] : null,
             nextHomework: nextHomework.trim() || null,
             observationMemo: memo.trim() || null,
           },
@@ -172,6 +172,7 @@ function Editor({
                 <View style={s.row}>
                   {(['start', 'end'] as const).map((field) => (
                     <View key={field} style={{ flex: 1 }}>
+                      <Text style={s.label}>{field === 'start' ? '시작 진도' : '끝 진도'}</Text>
                       <TextInput
                         accessibilityLabel={`${book.name} ${field === 'start' ? '시작' : '끝'} 진도`}
                         placeholder={field === 'start' ? '시작 진도' : '끝 진도'}
@@ -204,14 +205,16 @@ function Editor({
           </View>
           <View style={s.section}>
             <Text style={s.label}>지난 숙제 수행</Text>
-            {form.previousHomework && <Text style={s.description}>{form.previousHomework}</Text>}
-            <Choices
-              label="지난 숙제"
-              options={['완료', '일부', '안함', '미평가']}
-              value={homework}
-              disabled={!editable}
-              onChange={setHomework}
-            />
+            <Text style={s.description}>{form.previousHomework ?? '지난 숙제가 없어요'}</Text>
+            {form.previousHomework && (
+              <Choices
+                label="지난 숙제"
+                options={['완료', '일부', '안함', '미평가']}
+                value={homework}
+                disabled={!editable}
+                onChange={setHomework}
+              />
+            )}
           </View>
           <View style={s.section}>
             <Text style={s.label}>다음 숙제</Text>
@@ -247,7 +250,7 @@ function Editor({
           ) : null}
           {saved ? (
             <>
-              <Text role="status" style={s.hint}>
+              <Text role="status" style={s.savedNotice}>
                 {saved.reportRecalculated
                   ? '기록을 수정했어요. 정산 리포트 코멘트를 다시 확인해 주세요'
                   : '기록을 수정했어요'}

@@ -207,10 +207,10 @@ export function endSummary(v: EndPreview) {
 
 /** 진도 단위 표시 이름. CUSTOM 은 교재마다 직접 입력한 이름을 씁니다. */
 export const unitLabels: Record<string, string> = {
-  UNIT: '단원',
-  SECTION: '절',
-  CHAPTER: '장',
-  PAGE: '쪽',
+  UNIT: 'Unit',
+  SECTION: '단원',
+  CHAPTER: 'Chapter',
+  PAGE: 'Page',
   ROUND: '회',
   CUSTOM: '',
 };

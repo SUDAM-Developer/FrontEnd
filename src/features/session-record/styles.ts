@@ -85,6 +85,13 @@ export const s = StyleSheet.create({
     gap: gap[12],
   },
   hint: { ...t.caption[1].medium, color: c.text.default.weak, textAlign: 'center' },
+  savedNotice: {
+    ...t.body[4].semiBold,
+    color: c.text.brand.assistive,
+    backgroundColor: c.surface.focused,
+    padding: padding[12],
+    borderRadius: radius.small,
+  },
   warning: { ...t.caption[1].regular, color: c.text.feedback.warning },
   sheet: {
     width: '100%',
