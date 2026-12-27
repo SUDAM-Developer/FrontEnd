@@ -37,22 +37,19 @@ export function shareMessage(share: ApiShareResponse, kind: ShareKind, origin: s
   const root = /^\/l\/[^/]+\/?$/;
   const studentRoot = /^\/s\/[^/]+\/?$/;
   const supported =
-    kind === 'MAKEUP'
-      ? /^\/l\/[^/]+\/makeup-requests\/[1-9]\d*$/.test(route)
-      : ['FIRST_INVOICE', 'PAYMENT_RESEND'].includes(kind)
-        ? /^\/l\/[^/]+\/invoices\/[1-9]\d*$/.test(route)
-        : kind === 'SETTLEMENT_REPORT'
-          ? /^\/l\/[^/]+\/reports\/[1-9]\d*$/.test(route)
-          : [
-              'TIME_CHANGE',
-              'LESSON_UPDATE',
-              'HOMEWORK',
-              'INVITE',
-              'INVITE_RESEND',
-              'LESSON_PLAN',
-            ].includes(kind) &&
-            (root.test(route) ||
-              (['HOMEWORK', 'INVITE', 'INVITE_RESEND'].includes(kind) && studentRoot.test(route)));
+    kind === 'LESSON_UPDATE'
+      ? /^\/l\/[^/]+\/sessions\/[1-9]\d*\/lesson-update$/.test(route)
+      : kind === 'HOMEWORK'
+        ? /^\/[ls]\/[^/]+\/sessions\/[1-9]\d*\/homework$/.test(route)
+        : kind === 'MAKEUP'
+          ? /^\/l\/[^/]+\/makeup-requests\/[1-9]\d*$/.test(route)
+          : ['FIRST_INVOICE', 'PAYMENT_RESEND'].includes(kind)
+            ? /^\/l\/[^/]+\/invoices\/[1-9]\d*$/.test(route)
+            : kind === 'SETTLEMENT_REPORT'
+              ? /^\/l\/[^/]+\/reports\/[1-9]\d*$/.test(route)
+              : ['TIME_CHANGE', 'INVITE', 'INVITE_RESEND', 'LESSON_PLAN'].includes(kind) &&
+                (root.test(route) ||
+                  (['INVITE', 'INVITE_RESEND'].includes(kind) && studentRoot.test(route)));
   if (!supported)
     throw new Error('받는 분이 열어볼 화면을 준비 중이에요. 아직 발송하지 않았습니다.');
   const link = { mobileWebUrl: share.url, webUrl: share.url };

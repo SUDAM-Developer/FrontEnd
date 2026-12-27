@@ -41,12 +41,14 @@ export function ParentTutoringLink() {
         <Text role="heading" style={s.title}>
           {d.plan ? '수업 계획서' : '과외 안내'}
         </Text>
-        <View style={s.card}>
-          <Text style={s.heading}>{d.header.studentName} 학생</Text>
-          <Text style={s.text}>
-            {d.header.teacherName} 선생님 · {d.header.subjects}
-          </Text>
-        </View>
+        {!d.plan && (
+          <View style={s.card}>
+            <Text style={s.heading}>{d.header.studentName} 학생</Text>
+            <Text style={s.text}>
+              {d.header.teacherName} 선생님 · {d.header.subjects}
+            </Text>
+          </View>
+        )}
         {d.tutoringStatus === 'ENDED' && <Text style={s.note}>종료된 과외의 안내입니다.</Text>}
         {d.plan && <ParentLessonPlan plan={d.plan} books={d.info.textbooks} />}
         <Text role="heading" style={s.heading}>
@@ -93,21 +95,48 @@ export function ParentTutoringLink() {
           다가오는 수업
         </Text>
         <View style={s.card}>
-          {d.upcoming.length ? (
-            d.upcoming.map((v, i) => (
-              <Text key={i} style={s.text}>
-                {v.date} {v.startTime?.slice(0, 5)}
-                {v.type === 'MAKEUP'
-                  ? ' · 보강'
-                  : v.type === 'SHARED_EVENT'
-                    ? ` · ${{ EXAM: '시험', TEXTBOOK_FEE: '교재비', BIRTHDAY: '생일', CONSULT: '상담', ETC: '일정' }[v.category ?? ''] ?? '공유 일정'}`
-                    : ''}
-              </Text>
-            ))
+          {d.upcoming.some((v) => v.type !== 'SHARED_EVENT') ? (
+            d.upcoming
+              .filter((v) => v.type !== 'SHARED_EVENT')
+              .map((v, i) => (
+                <Text key={i} style={s.text}>
+                  {v.date} {v.startTime?.slice(0, 5)}
+                  {v.type === 'MAKEUP'
+                    ? ' · 보강'
+                    : v.type === 'SHARED_EVENT'
+                      ? ` · ${{ EXAM: '시험', TEXTBOOK_FEE: '교재비', BIRTHDAY: '생일', CONSULT: '상담', ETC: '일정' }[v.category ?? ''] ?? '공유 일정'}`
+                      : ''}
+                </Text>
+              ))
           ) : (
             <Text style={s.text}>다가오는 수업이 없어요.</Text>
           )}
         </View>
+        {d.upcoming.some((v) => v.type === 'SHARED_EVENT') && (
+          <>
+            <Text role="heading" style={s.heading}>
+              공유 일정
+            </Text>
+            <View style={s.card}>
+              {d.upcoming
+                .filter((v) => v.type === 'SHARED_EVENT')
+                .map((v, i) => (
+                  <Text key={i} style={s.text}>
+                    {v.date} ·{' '}
+                    {(
+                      {
+                        EXAM: '시험',
+                        TEXTBOOK_FEE: '교재비',
+                        BIRTHDAY: '생일',
+                        CONSULT: '상담',
+                        ETC: '일정',
+                      } as Record<string, string>
+                    )[v.category ?? ''] ?? '일정'}
+                  </Text>
+                ))}
+            </View>
+          </>
+        )}
         {d.tutoringStatus === 'ACTIVE' && (
           <ActionButton label="내 캘린더에 추가" onPress={() => setCalendarOpen(true)} />
         )}
