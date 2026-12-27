@@ -224,13 +224,6 @@ export function AddScheduleSheet({
                       />
                     ))}
                   </View>
-                  {/* 서버에 따로 담을 항목이 없어 '기타' 내용은 메모로 저장합니다. */}
-                  {category === '기타' && (
-                    <View style={s.otherInput}>
-                      <Text style={[s.count, memoTooLong && s.error]}>{memoCount}</Text>
-                      {memoInput}
-                    </View>
-                  )}
                 </View>
                 <View>
                   <Label text="학생" />
@@ -308,12 +301,11 @@ export function AddScheduleSheet({
                     <CalendarIcon />
                   </Pressable>
                 </View>
-                {category !== '기타' && (
-                  <View>
-                    <Label text="메모" optional count={memoCount} over={memoTooLong} />
-                    {memoInput}
-                  </View>
-                )}
+                <View>
+                  {/* 서버에 따로 담을 항목이 없어 '기타' 내용도 메모로 저장합니다. */}
+                  <Label text="메모" optional count={memoCount} over={memoTooLong} />
+                  {memoInput}
+                </View>
                 {selected && (
                   <View>
                     <View style={s.toggle}>
@@ -464,7 +456,6 @@ const s = StyleSheet.create({
   subtitle: { fontSize: 13, lineHeight: 20, color: '#848A91', marginTop: -12 },
   label: { fontSize: 13, lineHeight: 20, fontWeight: '600', color: '#383D48', marginBottom: 8 },
   chips: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
-  otherInput: { marginTop: 8, gap: 4 },
   count: { color: '#848A91', fontSize: 12, fontWeight: '400', textAlign: 'right' },
   select: {
     minHeight: 46,
