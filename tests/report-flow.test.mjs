@@ -1,0 +1,179 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import ts from 'typescript';
+const moduleUrl = (source) =>
+  `data:text/javascript;base64,${Buffer.from(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')}`;
+const source = (path) => readFile(new URL('../src/' + path, import.meta.url), 'utf8');
+const client = moduleUrl(
+  'export const request=(path,options)=>globalThis.__reportRequest(path,options);',
+);
+const reports = moduleUrl(
+  (await source('apis/reports.ts')).replace("'./client'", JSON.stringify(client)),
+);
+const api = await import(reports);
+const data = await import(
+  moduleUrl(
+    (await source('features/report/apiData.ts'))
+      .replace(
+        "'@/apis/auth'",
+        JSON.stringify(
+          moduleUrl(
+            "export const getMe=(signal)=>globalThis.__reportRequest('/api/v1/members/me',{signal});",
+          ),
+        ),
+      )
+      .replace("'@/apis/reports'", JSON.stringify(reports))
+      .replace("'./types'", JSON.stringify(moduleUrl(await source('features/report/types.ts')))),
+  )
+);
+const feeInput = await import(
+  moduleUrl(
+    (await source('features/report/feeInput.ts')).replace(
+      "'@/utils/won'",
+      JSON.stringify(moduleUrl(await source('utils/won.ts'))),
+    ),
+  )
+);
+const invoice = {
+  invoiceId: 41,
+  amount: 375000,
+  previousUnpaidAmount: 20000,
+  settlementSessionCnt: 8,
+  paymentTiming: 'POSTPAID',
+  billedCycleStartDate: '2026-12-01',
+  recognizedCount: 7,
+  unitPrice: 50000,
+  canceledCount: 1,
+  deductionAmount: 50000,
+  bankName: '테스트은행',
+  accountLast4: '0000',
+  accountHolder: '테스트',
+};
+const comment = {
+  comment: '저장된 코멘트',
+  reviewed: true,
+  aiStatus: 'DONE',
+  commentSource: 'TEACHER',
+  recordChanged: false,
+  softenedSentences: [],
+};
+const report = {
+  reportId: 9,
+  status: 'GENERATED',
+  studentName: '테스트학생',
+  period: { startDate: '2026-12-01', endDate: '2026-12-24' },
+  stats: { completedCount: 7, targetCount: 8, canceledCount: 1, homeworkRate: 75 },
+  understandingLevel: 'MEDIUM',
+  progress: [],
+  parents: [{ participantId: 11, label: 'MOTHER' }],
+};
+const deliveries = {
+  items: [
+    {
+      reportId: 9,
+      studentName: '테스트학생',
+      settlementMonth: '2026-12',
+      status: 'GENERATED',
+      sentAt: null,
+      viewedAt: null,
+    },
+  ],
+};
+
+test('리포트 목록과 상세는 실제 보고서 ID·기간·저장 코멘트·인정 회차를 사용한다', async () => {
+  const calls = [];
+  globalThis.__reportRequest = async (path, options) => {
+    calls.push({ path, options });
+    if (path.endsWith('/deliveries')) return deliveries;
+    if (path.endsWith('/comment')) return comment;
+    if (path.endsWith('/invoice')) return invoice;
+    if (path.endsWith('/me')) return { name: '테스트선생님' };
+    return report;
+  };
+  try {
+    const signal = new AbortController().signal;
+    const list = await data.loadReports(signal);
+    assert.equal(list.reports[0].id, '9');
+    assert.equal(list.reports[0].periodStart, '2026-12-01');
+    assert.equal(list.reports[0].settlementMonth, '12월 정산');
+    const detail = await data.loadReportDetail('9', signal);
+    assert.equal(detail.invoiceId, '41');
+    assert.deepEqual(detail.parents, report.parents);
+    assert.equal(detail.data.comment.draft, comment.comment);
+    assert.equal(detail.data.comment.reviewed, true);
+    assert.equal(detail.data.fee.total, 375000);
+    assert.equal(detail.data.fee.previousUnpaidAmount, 20000);
+    assert.equal(detail.data.fee.countedSessions, 7);
+    assert.ok(calls.every((v) => v.options.signal === signal));
+  } finally {
+    delete globalThis.__reportRequest;
+  }
+});
+test('코멘트 저장과 재조회는 text 본문을 사용하며 공유·입금 요청을 발생시키지 않는다', async () => {
+  const calls = [];
+  let saved = comment;
+  globalThis.__reportRequest = async (path, options) => {
+    calls.push({ path, options });
+    if (options.method === 'PUT') saved = { ...comment, comment: options.body.text };
+    return saved;
+  };
+  try {
+    await api.saveReportComment('9', '수정 코멘트');
+    assert.equal((await api.getReportComment('9')).comment, '수정 코멘트');
+    assert.deepEqual(
+      calls.map((v) => [v.path, v.options.method ?? 'GET']),
+      [
+        ['/api/v1/reports/9/comment', 'PUT'],
+        ['/api/v1/reports/9/comment', 'GET'],
+      ],
+    );
+    assert.deepEqual(calls[0].options.body, { text: '수정 코멘트' });
+  } finally {
+    delete globalThis.__reportRequest;
+  }
+});
+test('교육비 0원 입력을 유지하고 금액 범위·정수·사유를 검증한다', () => {
+  assert.equal(feeInput.nextFeeDigits('', '0'), '0');
+  assert.equal(feeInput.nextFeeDigits('375000', '0원'), '0');
+  assert.equal(feeInput.nextFeeDigits('0', '0'), '');
+  assert.equal(feeInput.nextFeeDigits('', '00012'), '12');
+  assert.equal(feeInput.validFeeEdit('0', '금액 조정'), true);
+  assert.equal(feeInput.validFeeEdit('10000000', '금액 조정'), true);
+  for (const amount of ['', '-1', '1.2', '10000001', 'Infinity'])
+    assert.equal(feeInput.validFeeEdit(amount, '금액 조정'), false);
+  assert.equal(feeInput.validFeeEdit('1000', '   '), false);
+  assert.equal(feeInput.validFeeEdit('1000', '가'.repeat(201)), false);
+});
+
+test('교육비 조정은 보고서 ID가 아닌 청구 ID로 0원과 사유를 보내고 입금 API를 호출하지 않는다', async () => {
+  const billing = await import(
+    moduleUrl(
+      (await source('apis/billing.ts')).replace(
+        "'./client'",
+        JSON.stringify(
+          moduleUrl(
+            'export const request=(path,options)=>globalThis.__reportRequest(path,options);export class ApiError extends Error {}',
+          ),
+        ),
+      ),
+    )
+  );
+  const calls = [];
+  globalThis.__reportRequest = async (path, options) => {
+    calls.push({ path, options });
+    return { ...invoice, amount: 0 };
+  };
+  try {
+    const signal = new AbortController().signal;
+    const response = await billing.adjustInvoice('41', 0, '교육비 조정', signal);
+    assert.equal(response.amount, 0);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].path, '/api/v1/invoices/41/adjustments');
+    assert.equal(calls[0].options.method, 'POST');
+    assert.deepEqual(calls[0].options.body, { amount: 0, reason: '교육비 조정' });
+    assert.equal(calls[0].options.signal, signal);
+  } finally {
+    delete globalThis.__reportRequest;
+  }
+});

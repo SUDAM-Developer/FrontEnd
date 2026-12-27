@@ -28,7 +28,11 @@ function ReportDetailRoute() {
   const loadComment = useCallback((signal: AbortSignal) => loadReportComment(id, signal), [id]);
   const { state, retry } = useApiResource(load, { keepData: true });
   const sharing = useKakaoShare();
-  const [fee, setFee] = useState<{ reportId: string; value: ReportDetail['fee'] } | null>(null);
+  const [fee, setFee] = useState<{
+    reportId: string;
+    base: ReportDetail['fee'];
+    value: ReportDetail['fee'];
+  } | null>(null);
   if (state.status !== 'ready')
     return (
       <ApiState
@@ -42,7 +46,10 @@ function ReportDetailRoute() {
         key={id}
         report={{
           ...state.data.data,
-          fee: fee?.reportId === id ? fee.value : state.data.data.fee,
+          fee:
+            fee?.reportId === id && fee.base === state.data.data.fee
+              ? fee.value
+              : state.data.data.fee,
         }}
         onBack={back}
         parents={state.data.parents}
@@ -56,7 +63,11 @@ function ReportDetailRoute() {
             edit.reason,
             signal,
           );
-          setFee({ reportId: id, value: { ...invoiceFee(invoice), editReason: edit.reason } });
+          setFee({
+            reportId: id,
+            base: state.data.data.fee,
+            value: { ...invoiceFee(invoice), editReason: edit.reason },
+          });
         }}
         onSend={async (_comment, participantId) => {
           if (!participantId) throw new Error('공유할 학부모가 연결되어 있지 않아요.');

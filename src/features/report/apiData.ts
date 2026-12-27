@@ -20,6 +20,7 @@ export function reportStatus(value: string): ReportStatus {
 export function invoiceFee(invoice: ApiReportInvoiceResponse): ReportDetail['fee'] {
   return {
     total: invoice.amount,
+    previousUnpaidAmount: invoice.previousUnpaidAmount,
     setting: `${invoice.settlementSessionCnt}회차 · ${invoice.paymentTiming === 'PREPAID' ? '선불' : '후불'}${invoice.billedCycleStartDate ? ` · ${formatMonthDay(invoice.billedCycleStartDate)} 사이클` : ''}`,
     countedSessions: invoice.recognizedCount ?? invoice.settlementSessionCnt,
     unitPrice: invoice.unitPrice,

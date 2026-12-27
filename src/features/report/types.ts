@@ -101,6 +101,8 @@ export type ReportDetail = {
   };
   fee: {
     total: number;
+    /** 지난 청구 잔액. 이번 교육비에 합산하지 않습니다. */
+    previousUnpaidAmount?: number;
     /** 예: "8회차 · 선불 · 9월 14일 사이클" */
     setting: string;
     /** 수정 사유. 조회 응답에 없어 이 화면에서 방금 수정했을 때만 있습니다. */
