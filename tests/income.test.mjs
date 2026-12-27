@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   invoiceGroup,
+  canSharePaymentReminder,
   partialPaymentDelta,
   remainingAmount,
   paymentTime,
@@ -33,4 +34,26 @@ test('확인 시각이 없으면 날짜를 만들지 않고 한국 시간으로 
   assert.equal(paymentTime('not-a-date'), '');
   assert.equal(paymentTime('2026-10-01T00:01:00Z'), '2026/10/01 오전 9:01');
   assert.equal(paymentTime('2026-10-01T09:01:00'), '2026/10/01 오전 9:01');
+});
+
+test('미입금·확인 요청·일부 입금만 안내하며 완납·취소·잔액 0원은 공유하지 않는다', () => {
+  for (const status of ['PENDING', 'CONFIRM_REQUESTED', 'PARTIAL'])
+    assert.equal(canSharePaymentReminder({ ...base, status }), true);
+  for (const status of ['PAID', 'CANCELED'])
+    assert.equal(canSharePaymentReminder({ ...base, status }), false);
+  assert.equal(canSharePaymentReminder({ ...base, status: 'PENDING', balance: 0 }), false);
+});
+test('입금 전 안내는 일부 입금을 가정하지 않고 청구 이름과 실제 잔액을 표시한다', () => {
+  const invoice = {
+    ...base,
+    receivedAmount: 0,
+    status: 'PENDING',
+    invoiceName: '첫 8회차',
+    balance: 360000,
+  };
+  assert.equal(canSharePaymentReminder(invoice), true);
+  const text = paymentReminderText(invoice);
+  assert.match(text, /첫 8회차/);
+  assert.match(text, /360,000원/);
+  assert.doesNotMatch(text, /일부|이번.*월/);
 });

@@ -219,9 +219,9 @@ export function IncomeScreen({
             if (!onResend) throw new Error('입금 안내 공유를 연결하지 못했어요.');
             await onResend(selected.id, participantId, paymentReminderText(selected));
             setSelected(null);
-            setFilter('partial');
+            setFilter(invoiceGroup(selected) ?? 'all');
             setSavedId(null);
-            setToast(`${selected.studentName} 학부모님께 일부 입금 안내를 공유했어요`);
+            setToast(`${selected.studentName} 학부모님께 입금 안내를 공유했어요`);
           }}
         />
       )}
