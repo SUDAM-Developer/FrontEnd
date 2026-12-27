@@ -244,7 +244,9 @@ export function AddScheduleSheet({
                       }}
                       style={[s.select, (selected || choosingStudent) && s.selected]}
                     >
-                      <Text style={selected || choosingStudent ? s.selectedText : s.muted}>
+                      <Text
+                        style={[s.selectLabel, (selected || choosingStudent) && s.selectedText]}
+                      >
                         {selected?.studentName ?? '학생 선택'}
                       </Text>
                     </Pressable>
@@ -259,7 +261,9 @@ export function AddScheduleSheet({
                       }}
                       style={[s.select, student === 'none' && s.selected]}
                     >
-                      <Text style={student === 'none' ? s.selectedText : s.muted}>학생 없이</Text>
+                      <Text style={[s.selectLabel, student === 'none' && s.selectedText]}>
+                        학생 없이
+                      </Text>
                     </Pressable>
                   </View>
                   {students.length === 0 && (
@@ -460,6 +464,8 @@ const s = StyleSheet.create({
     backgroundColor: '#F7F8FB',
   },
   selected: { borderColor: '#219BFF', backgroundColor: '#EBF6FF' },
+  // 선택 여부와 상관없이 글자 크기는 같고 색만 바뀝니다.
+  selectLabel: { fontSize: 15, lineHeight: 20, color: '#848A91' },
   selectedText: { color: '#0070EF' },
   muted: { color: '#848A91', fontSize: 13, lineHeight: 20 },
   students: { marginTop: 8, borderWidth: 1, borderColor: '#E8EAF2', borderRadius: 4 },
