@@ -1,6 +1,7 @@
 import { saveEvent, deleteEvent } from '@/apis/events';
 import { LiveTimeChange } from '@/features/lesson-api/LiveTimeChange';
 import { LiveMakeup } from '@/features/lesson-api/LiveMakeup';
+import { LessonAdjustSheet } from '@/features/schedule/LessonAdjustSheet';
 import { lessonRef } from '@/features/lesson-api/model';
 import type { ScheduleLesson } from '@/apis/schedules';
 import { useCallback, useState } from 'react';
@@ -85,7 +86,17 @@ export default function Screen() {
           }
         }}
       />
-      {adjusting && (
+      {adjusting && adjustMode === 'choose' && (
+        <LessonAdjustSheet
+          studentName={adjusting.studentName}
+          date={adjusting.date}
+          canChangeTime={adjusting.status === 'SCHEDULED' && !adjusting.hasRecord}
+          onMakeup={() => setAdjustMode('makeup')}
+          onChangeTime={() => setAdjustMode('time')}
+          onClose={() => setAdjusting(null)}
+        />
+      )}
+      {adjusting && adjustMode !== 'choose' && (
         <Modal
           transparent
           visible
@@ -98,38 +109,7 @@ export default function Screen() {
           }}
         >
           <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' }}>
-            {adjustMode === 'choose' ? (
-              <View
-                style={{
-                  width: '100%',
-                  maxWidth: 440,
-                  alignSelf: 'center',
-                  padding: 24,
-                  backgroundColor: '#fff',
-                  borderTopLeftRadius: 16,
-                  borderTopRightRadius: 16,
-                  gap: 16,
-                }}
-              >
-                <Text role="heading">수업 조율</Text>
-                <Text>
-                  {adjusting.studentName} · {adjusting.date} {adjusting.startTime}
-                </Text>
-                {adjusting.status === 'SCHEDULED' && !adjusting.hasRecord && (
-                  <ActionButton label="수업 시간 변경" onPress={() => setAdjustMode('time')} />
-                )}
-                <ActionButton
-                  label="휴강·보강 조율"
-                  variant="secondary"
-                  onPress={() => setAdjustMode('makeup')}
-                />
-                <ActionButton
-                  label="조율 닫기"
-                  variant="secondary"
-                  onPress={() => setAdjusting(null)}
-                />
-              </View>
-            ) : adjustMode === 'time' ? (
+            {adjustMode === 'time' ? (
               <LiveTimeChange
                 tutoringId={adjusting.tutoringId}
                 reference={lessonRef(adjusting)}
