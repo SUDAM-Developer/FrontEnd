@@ -93,12 +93,14 @@ export function useKakaoShare() {
         throw new Error('학부모 링크를 준비 중이에요. 아직 공유하지 않았습니다.');
       await prepareKakaoShare();
       if (current.controller.signal.aborted) return;
-      const payload = await createShare(
-        snapshot.options.kind,
-        snapshot.options.sourceId,
-        snapshot.selected!,
-        current.controller.signal,
-      );
+      const payload =
+        snapshot.options.payloads?.[snapshot.selected!] ??
+        (await createShare(
+          snapshot.options.kind,
+          snapshot.options.sourceId,
+          snapshot.selected!,
+          current.controller.signal,
+        ));
       const message = shareMessage(
         payload,
         snapshot.options.kind,

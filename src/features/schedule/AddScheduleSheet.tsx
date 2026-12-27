@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { semantic } from '@/styles/colors';
 import { BottomDim } from '@/components/BottomDim';
-import { getTutoringRecipients } from '@/apis/tutorings';
+import { getTutorings } from '@/apis/tutorings';
 import { apiMessage } from '@/hooks/useApiResource';
 import { UncertainEventError } from '@/apis/events';
 import { validEventDate, eventInput } from './eventModel';
@@ -35,7 +35,11 @@ export type ScheduleEventInput = {
   memo: string;
   visibleToParent: boolean;
 };
-export type EventStudent = ScheduleStudent & { hasParentLink?: boolean };
+export type EventStudent = ScheduleStudent & {
+  hasParentLink?: boolean;
+  /** 학부모가 초대를 수락했는지. 없으면 과외 목록에서 확인합니다. */
+  parentAccepted?: boolean;
+};
 type Props = {
   students: EventStudent[];
   initialDate: string;
@@ -79,26 +83,31 @@ export function AddScheduleSheet({
   } | null>(null);
   const [parentRetry, setParentRetry] = useState(0);
   const selectedId = selected?.tutoringId;
-  const knownParentLink = selected?.hasParentLink;
+  // 링크가 없으면 볼 것도 없이 공유할 수 없고, 있으면 수락했는지 확인합니다.
+  const knownAccepted = selected?.hasParentLink === false ? false : selected?.parentAccepted;
   useEffect(() => {
-    if (selectedId === undefined || knownParentLink !== undefined) return;
+    if (selectedId === undefined || knownAccepted !== undefined) return;
     const controller = new AbortController();
-    getTutoringRecipients(selectedId, controller.signal)
-      .then((recipients) => {
+    getTutorings(controller.signal)
+      .then(({ items }) => {
         if (!controller.signal.aborted)
-          setParentLink({ tutoringId: selectedId, available: recipients.length > 0 });
+          setParentLink({
+            tutoringId: selectedId,
+            available:
+              items.find((item) => item.tutoringId === selectedId)?.parentStatus === 'ACCEPTED',
+          });
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted)
           setParentLink({ tutoringId: selectedId, error: apiMessage(error) });
       });
     return () => controller.abort();
-  }, [selectedId, knownParentLink, parentRetry]);
+  }, [selectedId, knownAccepted, parentRetry]);
   const linkState = parentLink?.tutoringId === selectedId ? parentLink : null;
-  const shareable = knownParentLink ?? linkState?.available ?? false;
+  const shareable = knownAccepted ?? linkState?.available ?? false;
   const checkingParent =
     !!selected &&
-    knownParentLink === undefined &&
+    knownAccepted === undefined &&
     linkState?.available === undefined &&
     !linkState?.error;
   const parentHint = checkingParent
@@ -106,9 +115,9 @@ export function AddScheduleSheet({
     : linkState?.error
       ? '학부모 연결 정보를 불러오지 못했어요. 다시 확인해 주세요'
       : visible && !shareable
-        ? '학부모 링크를 사용할 수 없어요. 공유를 끄거나 다른 학생을 선택해 주세요'
+        ? '학부모님이 초대를 수락하기 전이에요. 공유를 끄거나 다른 학생을 선택해 주세요'
         : selected && !shareable
-          ? '연결된 학부모가 없어 공유할 수 없어요'
+          ? '학부모님이 초대를 수락하면 공유할 수 있어요'
           : visible && shareable
             ? '학부모 링크에도 보여요. 회차와 정산에는 영향이 없어요.'
             : '선생님만 보는 일정이에요. 회차와 정산에는 영향이 없어요.';

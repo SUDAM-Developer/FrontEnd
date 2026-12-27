@@ -10,7 +10,14 @@ import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
 import { todayInSeoul } from '@/features/schedule/dates';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import { CalendarPicker, TimePicker } from './DateTimePicker';
-import { candidateError, normalizeDate, timeLabel, validTime } from './dateTime';
+import {
+  candidateError,
+  makeupTimes,
+  nextDate,
+  normalizeDate,
+  timeLabel,
+  validTime,
+} from './dateTime';
 import { s } from './styles';
 import type { MakeupActions, MakeupCandidate, MakeupLesson } from './types';
 type Step = 'action' | 'candidates' | 'reschedule';
@@ -55,8 +62,9 @@ export function MakeupSheet({
   const insets = useSafeAreaInsets();
   const sheet = useBottomSheet();
   const { height: windowHeight } = useWindowDimensions();
-  // 후보 입력 단계는 후보 3개가 한 번에 보여야 해서 높이를 제한하지 않습니다.
-  const limitedHeight = step === 'reschedule' || picker !== null || notice !== null;
+  // 후보 입력 단계는 후보 3개가, 달력은 마지막 주까지 한 번에 보여야 해서 높이를 제한하지 않습니다.
+  const limitedHeight =
+    step === 'reschedule' || (picker !== null && picker.kind !== 'date') || notice !== null;
   const mainView = picker === null && notice === null;
   const bottomSpace = Math.max(insets.bottom + 24, 52);
   const error = candidateError(candidates);
@@ -159,6 +167,7 @@ export function MakeupSheet({
             <CalendarPicker
               value={target.date}
               fallback={lesson.date}
+              min={nextDate(today)}
               onChange={(date) => {
                 update(target.id, { date: date.replaceAll('-', '.') });
                 setPicker(null);
@@ -167,6 +176,7 @@ export function MakeupSheet({
             />
           ) : (
             <TimePicker
+              options={picker.kind === 'reschedule-time' ? undefined : makeupTimes}
               value={picker.kind === 'reschedule-time' ? newTime : (target?.time ?? '')}
               onChange={(time) => {
                 if (picker.kind === 'reschedule-time') setNewTime(time);

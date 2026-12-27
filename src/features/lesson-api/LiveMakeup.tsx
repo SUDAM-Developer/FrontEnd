@@ -3,6 +3,8 @@ import { primitive, semantic } from '@/styles/colors';
 import { padding, gap } from '@/styles/measurement';
 import { lessonKey, makeupResendKey, readRecovery, saveRecovery } from './recovery';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
+import { recordUnsentShares } from '@/features/sharing/recordUnsent';
+import type { ApiShareResponse } from '@/apis/models';
 import { useCallback, useRef, useState } from 'react';
 import { useApiResource } from '@/hooks/useApiResource';
 import { getTutorings } from '@/apis/tutorings';
@@ -50,6 +52,7 @@ export function LiveMakeup(props: Props) {
       : '';
   const mutation = useLessonMutation(recoveryKey);
   const saved = useRef(false);
+  const records = useRef<Record<number, ApiShareResponse>>({});
   const [requestId, setRequestId] = useState<number | null>(() =>
     recoveryKey ? (readRecovery<number>(recoveryKey) ?? null) : null,
   );
@@ -57,7 +60,12 @@ export function LiveMakeup(props: Props) {
   const shareRequestId = requestId ?? (props.shareOnly ? resendId : undefined);
   function send(sourceId: number) {
     void sharing
-      .share({ kind: 'MAKEUP', sourceId, tutoringId: props.tutoringId })
+      .share({
+        kind: 'MAKEUP',
+        sourceId,
+        tutoringId: props.tutoringId,
+        payloads: records.current,
+      })
       .then(() => {
         if (resendId !== undefined)
           saveRecovery(makeupResendKey(props.tutoringId, resendId), false);
@@ -162,6 +170,12 @@ export function LiveMakeup(props: Props) {
               await resendMakeupCandidates(props.tutoringId, resendId, slots, signal);
               saveRecovery(makeupResendKey(props.tutoringId, resendId), true);
               saved.current = true;
+              records.current = await recordUnsentShares(
+                'MAKEUP',
+                resendId,
+                props.tutoringId,
+                signal,
+              );
               setRequestId(resendId);
               send(resendId);
               return;
@@ -175,6 +189,12 @@ export function LiveMakeup(props: Props) {
             saveRecovery(
               `makeup:${lessonKey(props.tutoringId, { sessionId: result.canceledSessionId })}`,
               result.makeupRequestId,
+            );
+            records.current = await recordUnsentShares(
+              'MAKEUP',
+              result.makeupRequestId,
+              props.tutoringId,
+              signal,
             );
             setRequestId(result.makeupRequestId);
             send(result.makeupRequestId);

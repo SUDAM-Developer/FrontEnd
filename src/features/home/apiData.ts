@@ -31,7 +31,12 @@ export async function loadHomeSummary(signal: AbortSignal): Promise<HomeSummary>
     scheduleError: daily.status === 'rejected' ? apiMessage(daily.reason) : undefined,
     tasks: [
       { id: 'records', label: '미기록 수업', count: todo?.unrecordedSessionCount ?? null },
-      { id: 'messages', label: '안 보낸 카톡', count: todo?.unsentShareCount ?? null },
+      {
+        id: 'messages',
+        label: '안 보낸 카톡',
+        count: todo?.unsentShareCount ?? null,
+        unsent: todo?.oldestUnsentShare ?? undefined,
+      },
       { id: 'reports', label: '발송 대기 정산 리포트', count: todo?.reportToSendCount ?? null },
       { id: 'income', label: '미입금', count: todo?.unpaidInvoiceCount ?? null },
       {

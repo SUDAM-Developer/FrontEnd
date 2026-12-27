@@ -37,3 +37,10 @@ export const times = Array.from(
   { length: 48 },
   (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`,
 );
+/** 보강 후보로 저장할 수 있는 시간입니다. */
+export const makeupTimes = times.filter((time) => time >= '09:00' && time <= '22:00');
+export function nextDate(date: string) {
+  const next = new Date(`${date}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.toISOString().slice(0, 10);
+}

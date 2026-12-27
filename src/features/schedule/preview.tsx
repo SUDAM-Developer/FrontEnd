@@ -153,6 +153,7 @@ export function SchedulePreview() {
         students={(empty ? [] : students).map((student) => ({
           ...student,
           hasParentLink: links !== 'no',
+          parentAccepted: links !== 'no',
         }))}
         onMonth={(delta) => {
           const next = moveMonth(month, delta);
