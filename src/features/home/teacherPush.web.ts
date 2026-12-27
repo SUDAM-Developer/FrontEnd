@@ -1,3 +1,4 @@
+import { teacherPushEnvironmentMessage } from './pushEnvironment';
 import { updatePushToken } from '@/apis/pushTokens';
 import { sessionIdentity, sessionRevision } from '@/apis/session';
 
@@ -17,7 +18,12 @@ const tokenKey = () => {
 export function isTeacherPushEnabled() {
   try {
     const key = tokenKey();
-    return !!key && !!localStorage.getItem(key);
+    return (
+      'Notification' in window &&
+      Notification.permission === 'granted' &&
+      !!key &&
+      !!localStorage.getItem(key)
+    );
   } catch {
     return false;
   }
@@ -50,13 +56,19 @@ async function activeWorker() {
 export async function enableTeacherPush() {
   if (!Object.values(config).every(Boolean) || !vapidKey)
     throw new Error('웹 푸시 설정을 준비 중이에요.');
-  if (
-    !window.isSecureContext ||
-    !('Notification' in window) ||
-    !('serviceWorker' in navigator) ||
-    !('PushManager' in window)
-  )
-    throw new Error('알림을 지원하는 브라우저나 홈 화면에 추가한 수담 앱에서 다시 시도해 주세요.');
+  const environmentMessage = teacherPushEnvironmentMessage({
+    secure: window.isSecureContext,
+    userAgent: navigator.userAgent,
+    platform: navigator.platform,
+    maxTouchPoints: navigator.maxTouchPoints,
+    standalone:
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true,
+    notification: 'Notification' in window,
+    serviceWorker: 'serviceWorker' in navigator,
+    pushManager: 'PushManager' in window,
+  });
+  if (environmentMessage) throw new Error(environmentMessage);
 
   const revision = sessionRevision();
   const key = tokenKey();
