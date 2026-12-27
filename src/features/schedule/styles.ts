@@ -74,7 +74,8 @@ export const s = StyleSheet.create({
   hint: {
     backgroundColor: '#EBF6FF',
     borderRadius: 4,
-    padding: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     color: '#0070EF',
     fontSize: 12,
     lineHeight: 18,
