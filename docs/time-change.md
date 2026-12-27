@@ -7,7 +7,7 @@
 1. GET `/api/v1/tutorings/{tutoringId}/time-change-options`에 실제 sessionId 또는 scheduleId+originalDate를 전달한다. 서버가 제공한 시간 칩만 표시한다. 동의한 학부모가 없거나 시간 후보가 없으면 저장을 제공하지 않는다.
 2. 카카오 SDK 설정을 확인하고, 저장 직전 시간 목록을 다시 조회한다. 학부모 동의가 없어지거나 선택한 후보가 사라졌다면 POST하지 않고 목록 재조회를 안내한다.
 3. POST `/api/v1/tutorings/{tutoringId}/time-changes`에 회차 참조와 startTime만 전송한다. lessonRef getter를 보내지 않는다. 응답의 REQUESTED는 수업 시각 변경 성공이 아니다. 미저장 정규 회차는 이 단계 sessionId가 null이다.
-4. POST `/api/v1/shares`에 kind=TIME_CHANGE, sourceId=timeChangeId, 실제 participantId를 전달한다. 서버 메시지·학부모 기본 링크·일정 보기 버튼을 사용한다. 기존 dayoff 섬네일을 재사용한다.
+4. POST `/api/v1/shares`에 kind=TIME_CHANGE, sourceId=timeChangeId, 실제 participantId를 전달한다. 서버 메시지·학부모 기본 링크를 사용하고 버튼은 넣지 않는다. 기존 dayoff 섬네일을 재사용한다.
 5. 카카오 공유 창 열기만으로는 반영하지 않는다. 실제 발송 뒤 사용자가 보냈어요를 누르면 POST `/api/v1/time-changes/{timeChangeId}/apply`를 호출한다. 별도의 일반 `/shares/{id}/sent`는 호출하지 않는다. 백엔드 apply가 시간 반영과 발송 기록을 함께 처리한다.
 6. 검증된 APPLIED 응답 이후에만 변경 반영 성공을 안내한다. 창을 닫고 일정으로 돌아오면 월간·일간을 다시 조회한다. 수업 종료 시각은 요청/반영 응답을 사용하고 프론트에서 임의 계산하지 않는다.
 

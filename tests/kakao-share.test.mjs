@@ -32,6 +32,12 @@ test('보강 링크는 보강 ID 경로를 유지하고 숙제·근황은 본문
   assert.equal(m.content.imageWidth, 320);
   assert.equal(m.content.imageHeight, 320);
 });
+test('수업 시간 변경은 카드 링크만 두고 버튼을 만들지 않는다', () => {
+  const s = { ...report(), url: 'https://sudam.app/l/token', buttonTitle: '일정 보기' };
+  const m = shareMessage(s, 'TIME_CHANGE', 'https://sudam.app');
+  assert.deepEqual(m.buttons, []);
+  assert.equal(m.content.link.webUrl, s.url);
+});
 test('다른 호스트·HTTP·잘못된 종류 경로·미준비 문서는 SDK 호출 전에 차단한다', () => {
   for (const url of [
     'https://elsewhere.example/l/token/reports/9',
