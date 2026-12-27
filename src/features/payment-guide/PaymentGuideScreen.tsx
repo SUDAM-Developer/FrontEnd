@@ -1,6 +1,7 @@
 import checkImage from '../../../assets/images/check_24.svg';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import { Image } from 'expo-image';
+import { BottomDim } from '@/components/BottomDim';
 import { padding } from '@/styles/measurement';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -176,6 +177,7 @@ export function PaymentGuideScreen({
         </View>
       </ScrollView>
       <View style={[s.footer, { paddingBottom: Math.max(padding[20], insets.bottom) }]}>
+        <BottomDim />
         {toast && (
           <View pointerEvents="none" style={s.toastSlot}>
             <View style={s.toast}>

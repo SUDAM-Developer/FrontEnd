@@ -1,3 +1,4 @@
+import { BottomDim } from '@/components/BottomDim';
 import { extractConsultMemo } from '@/apis/consultCurriculum';
 import { apiMessage } from '@/hooks/useApiResource';
 import { useSubmission } from '@/features/session-record/useSubmission';
@@ -182,7 +183,7 @@ export function StudentInfoScreen({
         >
           <View style={s.notice}>
             <Text style={s.noticeText}>
-              상담에서 들은 내용을 넣으면 비슷한 학생 사례를 바탕으로 커리큘럼 초안을 만들어요
+              상담에서 들은 내용을 넣으면 비슷한 학생 사례를 바탕으로 커리큘럼 초안을 만들어요.
             </Text>
           </View>
 
@@ -315,6 +316,7 @@ export function StudentInfoScreen({
         </ScrollView>
 
         <View style={s.cta}>
+          <BottomDim />
           {toast ? <Toast message={toast} onHide={hideToast} style={s.toast} /> : null}
           {serverToast && onServerToastHide ? (
             <Toast message={serverToast} onHide={onServerToastHide} style={s.toast} />

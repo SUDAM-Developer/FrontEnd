@@ -26,7 +26,7 @@ export const s = StyleSheet.create({
     marginTop: 12,
     marginBottom: 24,
   },
-  content: { paddingHorizontal: 24, paddingBottom: 8 },
+  content: { paddingHorizontal: 24, paddingBottom: 16 },
   title: { fontSize: 18, lineHeight: 26, fontWeight: '700', color: gray[650] },
   description: { fontSize: 13, lineHeight: 18, color: gray[350], marginTop: 8 },
   card: { backgroundColor: gray[50], marginTop: 16, paddingHorizontal: 12 },

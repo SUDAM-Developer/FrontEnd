@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { semantic } from '@/styles/colors';
+import { BottomDim } from '@/components/BottomDim';
 import { TextInput } from '@/components/TextInput';
 import { ActionButton } from '@/components/ActionButton';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
@@ -185,6 +187,7 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
           )}
         </ScrollView>
         <View style={s.cta}>
+          <BottomDim color={semantic.surface.subtle} />
           {step === 'amount' ? (
             <View style={s.row}>
               <View style={s.flex}>

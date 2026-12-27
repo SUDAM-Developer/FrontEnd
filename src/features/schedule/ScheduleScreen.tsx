@@ -4,7 +4,9 @@ import { Toast } from '@/components/Toast';
 import type { TeacherEvent } from './eventModel';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CalendarIcon } from '@/components/CalendarIcon';
+import { Image } from 'expo-image';
+import addImage from '../../../assets/images/ic_add_header.svg';
+import calendarImage from '../../../assets/images/icons/calendar_16.svg';
 import { ActionButton } from '@/components/ActionButton';
 import { ScheduleListCard } from '@/components/ScheduleListCard';
 import { makeupResendAction } from './makeupAction';
@@ -141,15 +143,16 @@ export function ScheduleScreen({
           onPress={() => setAdding(true)}
           style={s.add}
         >
-          <Text style={s.plus}>＋</Text>
+          <Image source={addImage} style={s.addIcon} accessible={false} />
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <View>
+        <View style={s.monthSection}>
           <View style={s.month}>
             <Pressable
               role="button"
               accessibilityLabel="이전 달"
+              hitSlop={12}
               onPress={() => onMonth(-1)}
               style={s.monthButton}
             >
@@ -161,6 +164,7 @@ export function ScheduleScreen({
             <Pressable
               role="button"
               accessibilityLabel="다음 달"
+              hitSlop={12}
               onPress={() => onMonth(1)}
               style={s.monthButton}
             >
@@ -212,12 +216,12 @@ export function ScheduleScreen({
             style={s.export}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <CalendarIcon />
+              <Image source={calendarImage} style={s.exportIcon} accessible={false} />
               <Text style={s.exportText}>내 캘린더에 추가</Text>
             </View>
           </Pressable>
         </View>
-        <Text style={s.hint}>시험·생일 같은 일정은 + 버튼으로 추가해요</Text>
+        <Text style={s.hint}>시험·생일 같은 일정은 + 버튼으로 추가해요.</Text>
         <View>
           <Text role="heading" style={s.sectionLabel}>
             {dateLabel(selectedDate)}

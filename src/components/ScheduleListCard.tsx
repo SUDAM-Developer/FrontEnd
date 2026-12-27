@@ -64,7 +64,9 @@ export function ScheduleListCard({
             </Text>
           </View>
         )}
-        <Text style={[s.time, finished && s.muted]}>{timeLabel}</Text>
+        <Text style={[s.time, type === 'reschedule' && s.timeUnderDate, finished && s.muted]}>
+          {timeLabel}
+        </Text>
       </View>
       <View style={s.content}>
         <View style={s.titleRow}>
@@ -115,6 +117,8 @@ const s = StyleSheet.create({
   badgeText: { color: '#0083EF', fontSize: 12 },
   date: { color: '#848A91', fontSize: 12 },
   time: { color: '#383D48', fontSize: 12, fontWeight: '600', paddingLeft: 4 },
+  // 다가오는 수업은 날짜와 시간의 왼쪽 끝을 맞춥니다.
+  timeUnderDate: { paddingLeft: 0 },
   content: { flex: 1, gap: 4, minWidth: 0 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   marker: { width: 4, height: 4, borderRadius: 2 },

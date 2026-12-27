@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomDim } from '@/components/BottomDim';
 import { ActionButton } from '@/components/ActionButton';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
 import { todayInSeoul } from '@/features/schedule/dates';
@@ -334,6 +335,7 @@ export function MakeupSheet({
             </Text>
           )}
           <View style={[s.cta, { paddingBottom: bottomSpace }]}>
+            <BottomDim />
             {step === 'action' ? (
               <>
                 <ActionButton

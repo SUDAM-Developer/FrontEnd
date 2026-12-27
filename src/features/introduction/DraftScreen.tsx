@@ -1,3 +1,4 @@
+import { BottomDim } from '@/components/BottomDim';
 import { AiDraftTag } from '@/components/AiDraftTag';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import { apiMessage } from '@/hooks/useApiResource';
@@ -300,6 +301,7 @@ export function DraftScreen({
         </ScrollView>
 
         <View style={s.cta}>
+          <BottomDim />
           {toast ? (
             <View pointerEvents="none" style={s.toastSlot}>
               <View role="alert" accessibilityLiveRegion="assertive" style={s.toast}>

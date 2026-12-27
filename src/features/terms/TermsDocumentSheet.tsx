@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomDim } from '@/components/BottomDim';
 import { ActionButton } from '@/components/ActionButton';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
 import { sheetStyles } from '@/features/home/notificationSheetStyles';
@@ -126,6 +127,7 @@ export function TermsDocumentSheet({
           </View>
         </View>
         <View style={[sheetStyles.footer, { paddingBottom: Math.max(insets.bottom, 36) }]}>
+          <BottomDim />
           <ActionButton label={confirmLabel} onPress={confirm} />
         </View>
       </View>

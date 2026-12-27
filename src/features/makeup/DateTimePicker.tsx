@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { semantic } from '@/styles/colors';
+import { BottomDim } from '@/components/BottomDim';
 import { ActionButton } from '@/components/ActionButton';
 import { normalizeDate, timeLabel, times } from './dateTime';
 import { s } from './styles';
@@ -94,6 +96,7 @@ export function CalendarPicker({
         ))}
       </ScrollView>
       <View style={s.actions}>
+        <BottomDim color={semantic.surface.subtle} />
         <ActionButton label="날짜 선택 취소" variant="secondary" onPress={onCancel} />
       </View>
     </>
@@ -128,6 +131,7 @@ export function TimePicker({
         ))}
       </ScrollView>
       <View style={s.actions}>
+        <BottomDim color={semantic.surface.subtle} />
         <ActionButton label="시간 선택 취소" variant="secondary" onPress={onCancel} />
       </View>
     </>

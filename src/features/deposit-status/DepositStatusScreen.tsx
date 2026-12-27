@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { BottomDim } from '@/components/BottomDim';
 import { padding } from '@/styles/measurement';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -114,6 +115,7 @@ export function DepositStatusScreen({
         </View>
       </ScrollView>
       <View style={[s.footer, { paddingBottom: Math.max(padding[20], insets.bottom) }]}>
+        <BottomDim />
         {approved ? (
           <>
             {showIntroduction && (

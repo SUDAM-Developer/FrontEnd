@@ -1,5 +1,7 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { semantic } from '@/styles/colors';
+import { BottomDim } from '@/components/BottomDim';
 import { ActionButton } from '@/components/ActionButton';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import type { SubscriptionOffer } from './types';
@@ -81,6 +83,7 @@ export function SubscriptionSheet({
             </View>
           </ScrollView>
           <View style={[s.footer, { paddingBottom: Math.max(24, insets.bottom) }]}>
+            <BottomDim color={semantic.surface.subtle} />
             {submit.error && (
               <Text role="alert" style={s.error}>
                 {errorMessage ??

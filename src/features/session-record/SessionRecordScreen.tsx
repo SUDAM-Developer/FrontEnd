@@ -1,3 +1,4 @@
+import { BottomDim } from '@/components/BottomDim';
 import { TextbookProgressCard } from '@/components/TextbookProgressCard';
 import { useRef, useState } from 'react';
 import {
@@ -289,7 +290,8 @@ export function SessionRecordScreen({
                         style={(value === '안 함' || value === '직접') && r.shortChip}
                       >
                         <Chip
-                          label={value}
+                          // 저장 값은 숫자 그대로 두고 글자에만 단위를 붙입니다.
+                          label={book.unit && /^\d+$/.test(value) ? `${book.unit} ${value}` : value}
                           muted
                           fill
                           selected={progress[book.id] === value}
@@ -424,6 +426,7 @@ export function SessionRecordScreen({
           </View>
         </ScrollView>
         <View style={r.footer}>
+          <BottomDim />
           {submit.error || saveError ? (
             <View role="alert" style={s.toast}>
               <Text style={s.toastText}>{saveError ?? '다시 시도해주세요'}</Text>

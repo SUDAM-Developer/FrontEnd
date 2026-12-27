@@ -1,3 +1,4 @@
+import { BottomDim } from '@/components/BottomDim';
 import { AiDraftTag } from '@/components/AiDraftTag';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import checkboxCheckedImage from '../../../assets/images/checkbox-checked.svg';
@@ -402,6 +403,7 @@ export function ReportDetailScreen({
           </ScrollView>
           {(parents.length > 0 || !readOnly) && (
             <View style={s.cta}>
+              <BottomDim />
               {toast && (
                 <View style={s.toastSlot}>
                   <View role="status" style={s.toast}>

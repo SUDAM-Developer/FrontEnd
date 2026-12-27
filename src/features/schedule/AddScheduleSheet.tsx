@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { semantic } from '@/styles/colors';
+import { BottomDim } from '@/components/BottomDim';
 import { getTutoringRecipients } from '@/apis/tutorings';
 import { apiMessage } from '@/hooks/useApiResource';
 import { UncertainEventError } from '@/apis/events';
@@ -108,8 +110,8 @@ export function AddScheduleSheet({
         : selected && !shareable
           ? '연결된 학부모가 없어 공유할 수 없어요'
           : visible && shareable
-            ? '학부모 링크에도 보여요. 회차와 정산에는 영향이 없어요'
-            : '선생님만 보는 일정이에요. 회차와 정산에는 영향이 없어요';
+            ? '학부모 링크에도 보여요. 회차와 정산에는 영향이 없어요.'
+            : '선생님만 보는 일정이에요. 회차와 정산에는 영향이 없어요.';
   useEffect(() => {
     if (Platform.OS === 'ios' && selectedId !== undefined)
       AccessibilityInfo.announceForAccessibility(parentHint);
@@ -242,7 +244,9 @@ export function AddScheduleSheet({
                       }}
                       style={[s.select, (selected || choosingStudent) && s.selected]}
                     >
-                      <Text style={selected || choosingStudent ? s.selectedText : s.muted}>
+                      <Text
+                        style={[s.selectLabel, (selected || choosingStudent) && s.selectedText]}
+                      >
                         {selected?.studentName ?? '학생 선택'}
                       </Text>
                     </Pressable>
@@ -257,7 +261,9 @@ export function AddScheduleSheet({
                       }}
                       style={[s.select, student === 'none' && s.selected]}
                     >
-                      <Text style={student === 'none' ? s.selectedText : s.muted}>학생 없이</Text>
+                      <Text style={[s.selectLabel, student === 'none' && s.selectedText]}>
+                        학생 없이
+                      </Text>
                     </Pressable>
                   </View>
                   {students.length === 0 && (
@@ -345,6 +351,7 @@ export function AddScheduleSheet({
                 )}
               </ScrollView>
               <View style={s.footer}>
+                <BottomDim color={semantic.surface.subtle} />
                 <ActionButton
                   label={
                     initialEvent ? '수정 저장하기' : submission.error ? '다시 추가하기' : '추가하기'
@@ -469,6 +476,8 @@ const s = StyleSheet.create({
     backgroundColor: '#F7F8FB',
   },
   selected: { borderColor: '#219BFF', backgroundColor: '#EBF6FF' },
+  // 선택 여부와 상관없이 글자 크기는 같고 색만 바뀝니다.
+  selectLabel: { fontSize: 15, lineHeight: 20, color: '#848A91' },
   selectedText: { color: '#0070EF' },
   muted: { color: '#848A91', fontSize: 13, lineHeight: 20 },
   students: { marginTop: 8, borderWidth: 1, borderColor: '#E8EAF2', borderRadius: 4 },

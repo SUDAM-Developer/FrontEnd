@@ -1,3 +1,4 @@
+import { BottomDim } from '@/components/BottomDim';
 import { AiDraftTag } from '@/components/AiDraftTag';
 import { UnlockIcon } from '@/components/UnlockIcon';
 import { Fragment, useRef } from 'react';
@@ -209,6 +210,7 @@ export function IntroductionDiagnosisScreen({
         </ScrollView>
       ) : null}
       <View style={[s.footer, { paddingBottom: Math.max(20, insets.bottom) }]}>
+        <BottomDim />
         {resource.status === 'error' ? (
           <ActionButton label="다시 시도하기" fullWidth onPress={onRetry} />
         ) : (

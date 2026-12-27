@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomDim } from '@/components/BottomDim';
 import { ActionButton } from '@/components/ActionButton';
 import { AppGraphic } from '@/components/AppGraphic';
 import { NotificationThumbnail } from '@/components/NotificationThumbnail';
@@ -130,6 +131,7 @@ export function ParentMakeupScreen({
         )}
       </ScrollView>
       <View style={[s.footer, { paddingBottom: Math.max(24, insets.bottom) }]}>
+        <BottomDim />
         {submit.error && !closed && (
           <Text role="alert" style={s.error}>
             선택을 저장하지 못했어요. 후보 정보를 다시 확인하고 재시도해 주세요.

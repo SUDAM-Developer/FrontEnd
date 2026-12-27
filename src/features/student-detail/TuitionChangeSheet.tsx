@@ -9,6 +9,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { semantic } from '@/styles/colors';
+import { BottomDim } from '@/components/BottomDim';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
 import { ActionButton } from '@/components/ActionButton';
 import { changeTuition, getStudentDetail } from '@/apis/studentDetail';
@@ -116,6 +118,7 @@ export function TuitionChangeSheet({
           )}
         </ScrollView>
         <View style={[s.actions, { paddingBottom: Math.max(24, insets.bottom) }]}>
+          <BottomDim color={semantic.surface.subtle} />
           {uncertain && submission.error ? (
             <ActionButton label="학생 상세 다시 확인" onPress={() => sheet.close(onReload)} />
           ) : (
