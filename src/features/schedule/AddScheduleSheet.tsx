@@ -24,6 +24,7 @@ import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { CalendarPicker } from '@/features/makeup/DateTimePicker';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import type { ScheduleStudent } from '@/apis/schedules';
+const MEMO_MAX = 40;
 export const eventCategories = ['학교 시험', '교재비', '생일', '상담', '기타'] as const;
 export type ScheduleEventInput = {
   category: string;
@@ -106,20 +107,21 @@ export function AddScheduleSheet({
         ? '학부모 링크를 사용할 수 없어요. 공유를 끄거나 다른 학생을 선택해 주세요'
         : selected && !shareable
           ? '연결된 학부모가 없어 공유할 수 없어요'
-          : !selected
-            ? '학생을 선택하면 학부모 링크 공유 여부를 설정할 수 있어요'
-            : visible && shareable
-              ? '학부모 링크에도 보여요. 회차와 정산에는 영향이 없어요'
-              : '선생님만 보는 일정이에요. 회차와 정산에는 영향이 없어요';
+          : visible && shareable
+            ? '학부모 링크에도 보여요. 회차와 정산에는 영향이 없어요'
+            : '선생님만 보는 일정이에요. 회차와 정산에는 영향이 없어요';
   useEffect(() => {
     if (Platform.OS === 'ios' && selectedId !== undefined)
       AccessibilityInfo.announceForAccessibility(parentHint);
   }, [parentHint, selectedId]);
+  const memoLength = memo.trim().length;
+  const memoTooLong = memoLength > MEMO_MAX;
+  const memoCount = `(${memoLength}/${MEMO_MAX})`;
   const valid =
     category.length > 0 &&
     student !== null &&
     validEventDate(date) &&
-    memo.trim().length <= 40 &&
+    !memoTooLong &&
     (student === 'none' || !!selected) &&
     (!visible || shareable);
   const close = () => {
@@ -163,7 +165,7 @@ export function AddScheduleSheet({
       onChangeText={setMemo}
       editable={!submission.pending}
       placeholder={category === '기타' ? '직접 입력해주세요' : '메모를 입력해 주세요'}
-      maxLength={40}
+      errorMessage={memoTooLong ? `메모는 ${MEMO_MAX}자까지 입력할 수 있어요` : undefined}
     />
   );
   return (
@@ -222,8 +224,6 @@ export function AddScheduleSheet({
                       />
                     ))}
                   </View>
-                  {/* 서버에 따로 담을 항목이 없어 '기타' 내용은 메모로 저장합니다. */}
-                  {category === '기타' && <View style={s.otherInput}>{memoInput}</View>}
                 </View>
                 <View>
                   <Label text="학생" />
@@ -301,26 +301,27 @@ export function AddScheduleSheet({
                     <CalendarIcon />
                   </Pressable>
                 </View>
-                {category !== '기타' && (
+                <View>
+                  {/* 서버에 따로 담을 항목이 없어 '기타' 내용도 메모로 저장합니다. */}
+                  <Label text="메모" optional count={memoCount} over={memoTooLong} />
+                  {memoInput}
+                </View>
+                {selected && (
                   <View>
-                    <Label text="메모" optional />
-                    {memoInput}
+                    <View style={s.toggle}>
+                      <Text style={s.label}>학부모님 링크에도 보이기</Text>
+                      <ToggleSwitch
+                        accessibilityLabel="학부모님 링크에도 보이기"
+                        value={visible}
+                        onValueChange={setVisible}
+                        disabled={(!shareable && !visible) || submission.pending}
+                      />
+                    </View>
+                    <Text style={s.hint} role="status" accessibilityLiveRegion="polite">
+                      {parentHint}
+                    </Text>
                   </View>
                 )}
-                <View>
-                  <View style={s.toggle}>
-                    <Text style={s.label}>학부모님 링크에도 보이기</Text>
-                    <ToggleSwitch
-                      accessibilityLabel="학부모님 링크에도 보이기"
-                      value={visible}
-                      onValueChange={setVisible}
-                      disabled={(!shareable && !visible) || submission.pending}
-                    />
-                  </View>
-                  <Text style={s.hint} role="status" accessibilityLiveRegion="polite">
-                    {parentHint}
-                  </Text>
-                </View>
                 {selected && linkState?.error && (
                   <ActionButton
                     label="학부모 연결 다시 확인"
@@ -414,11 +415,22 @@ export function AddScheduleSheet({
     </Modal>
   );
 }
-function Label({ text, optional = false }: { text: string; optional?: boolean }) {
+function Label({
+  text,
+  optional = false,
+  count,
+  over = false,
+}: {
+  text: string;
+  optional?: boolean;
+  count?: string;
+  over?: boolean;
+}) {
   return (
     <Text style={s.label}>
       {text}
       {!optional && <Text style={s.selectedText}>*</Text>}
+      {count && <Text style={[s.count, over && s.error]}> {count}</Text>}
     </Text>
   );
 }
@@ -444,7 +456,7 @@ const s = StyleSheet.create({
   subtitle: { fontSize: 13, lineHeight: 20, color: '#848A91', marginTop: -12 },
   label: { fontSize: 13, lineHeight: 20, fontWeight: '600', color: '#383D48', marginBottom: 8 },
   chips: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
-  otherInput: { marginTop: 8 },
+  count: { color: '#848A91', fontSize: 12, fontWeight: '400', textAlign: 'right' },
   select: {
     minHeight: 46,
     minWidth: 88,
