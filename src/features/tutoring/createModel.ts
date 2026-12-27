@@ -13,7 +13,16 @@ export type TextbookDraft = {
   otherUnit: string;
   currentProgress: string;
   schedules: ScheduleDraft[];
+  /** 첫 교재 다음에 추가한 교재. 서버 요청 형식 그대로 담습니다. */
+  extraBooks?: ExtraBook[];
 };
+export type ExtraBook = {
+  name: string;
+  progressUnit: string;
+  customUnitLabel?: string;
+  startPosition?: number;
+};
+export const MAX_TEXTBOOKS = 5;
 export type SettlementDraft = {
   count: number;
   timing: 'PREPAID' | 'POSTPAID';
@@ -113,6 +122,12 @@ export function buildTutoringRequest(
     !Number.isSafeInteger(Number(t.currentProgress))
   )
     throw new Error('교재와 숫자 진도를 확인해 주세요.');
+  const extraBooks = t.extraBooks ?? draft.curriculumHandoff?.textbooks.slice(1) ?? [];
+  if (
+    extraBooks.length >= MAX_TEXTBOOKS ||
+    extraBooks.some((book) => !book.name.trim() || book.name.trim().length > 20)
+  )
+    throw new Error('추가한 교재를 확인해 주세요.');
   const schedules = minuteSchedules(t.schedules);
   if (
     !schedules.length ||
@@ -166,7 +181,7 @@ export function buildTutoringRequest(
         ...(t.unit === '기타' ? { customUnitLabel: t.otherUnit.trim() } : {}),
         startPosition: Number(t.currentProgress),
       },
-      ...(draft.curriculumHandoff?.textbooks.slice(1) ?? []),
+      ...extraBooks.map((book) => ({ ...book, name: book.name.trim() })),
     ],
     schedules,
     policy: { settlementSessionCount: a.count, paymentTiming: a.timing, tuitionFee: Number(a.fee) },

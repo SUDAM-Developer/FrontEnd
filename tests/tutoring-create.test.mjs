@@ -99,3 +99,18 @@ test('이전 저장값의 0초는 분 단위로 보내고 실제 초 단위 값�
   d.textbook.schedules[0].startTime = '18:00:30';
   assert.throws(() => buildTutoringRequest(d, parents, ''));
 });
+test('추가한 교재를 첫 교재 뒤에 담고, 5권을 넘거나 이름이 비면 차단한다', () => {
+  const d = draft();
+  d.textbook.extraBooks = [{ name: ' 추가 교재 ', progressUnit: 'CUSTOM', customUnitLabel: '강' }];
+  const r = buildTutoringRequest(d, parents, '');
+  assert.equal(r.textbooks.length, 2);
+  assert.deepEqual(r.textbooks[1], {
+    name: '추가 교재',
+    progressUnit: 'CUSTOM',
+    customUnitLabel: '강',
+  });
+  d.textbook.extraBooks = Array(5).fill({ name: '교재', progressUnit: 'UNIT' });
+  assert.throws(() => buildTutoringRequest(d, parents, ''));
+  d.textbook.extraBooks = [{ name: ' ', progressUnit: 'UNIT' }];
+  assert.throws(() => buildTutoringRequest(d, parents, ''));
+});
