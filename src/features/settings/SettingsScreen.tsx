@@ -16,6 +16,7 @@ import { gap, grid, lineWeight, padding, radius } from '@/styles/measurement';
 import { typography } from '@/styles/typography';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import { SettingsDialog } from './SettingsDialog';
+import type { AppGraphicName } from '@/components/AppGraphic';
 import { SettingsRow, SettingsSection } from './SettingsRow';
 import type { WithdrawalCheck, SettingsView } from './types';
 import { WithdrawalSheet } from './WithdrawalSheet';
@@ -50,6 +51,7 @@ type SettingsScreenProps = {
   onLogout: () => Promise<void>;
   onDelete: () => Promise<void>;
   onOpenSentRecords: () => void;
+  onOpenPaymentHistory?: () => void;
   onOpenIntroduction?: () => void;
   /** 화면 이동 없이 이용권을 1개월 연장합니다. 실패하면 안내할 오류를 던집니다. */
   onExtendCurriculum: () => Promise<void>;
@@ -68,7 +70,12 @@ const noop = () => {};
 // 좁은 화면에서 "1"과 "회" 사이가 끊기지 않도록 붙여 둡니다.
 const extendLabel = '1개월 연장 (1\u2060회)';
 
-type Dialog = { title: string; body: string; onConfirm?: () => Promise<void> };
+type Dialog = {
+  title: string;
+  body: string;
+  graphic?: AppGraphicName;
+  onConfirm?: () => Promise<void>;
+};
 
 export function SettingsScreen({
   data,
@@ -78,6 +85,7 @@ export function SettingsScreen({
   onLogout,
   onDelete,
   onOpenSentRecords,
+  onOpenPaymentHistory,
   onOpenIntroduction,
   onExtendCurriculum,
   onReissueCalendar,
@@ -96,8 +104,9 @@ export function SettingsScreen({
     if (extending.current) return;
     if (!data.canExtendCurriculum) {
       setDialog({
-        title: '1개월 연장',
-        body: '연장할 수 있는 이용권이 없어요. 사용하지 않은 이용권만 한 번 연장할 수 있어요.',
+        title: '연장할 수 있는 이용권이 없어요',
+        body: '사용하지 않은 이용권만 한 번 연장할 수 있어요.',
+        graphic: 'nothingFound',
       });
       return;
     }
@@ -173,7 +182,11 @@ export function SettingsScreen({
               onPress={() => void extend()}
             />
             <SettingsRow label="구독" value={data.subscriptionLabel} />
-            <SettingsRow label="입금 내역" value={data.depositLabel ?? '-'} />
+            <SettingsRow
+              label="입금 내역"
+              value={data.depositLabel ?? '-'}
+              onPress={onOpenPaymentHistory}
+            />
           </SettingsSection>
 
           <SettingsSection title="알림">
@@ -193,10 +206,10 @@ export function SettingsScreen({
           <SettingsSection title="캘린더">
             <SettingsRow
               label="구독 주소 재발급"
-              arrow={false}
               onPress={() =>
                 setDialog({
-                  title: '구독 주소 재발급',
+                  title: '구독 주소를 재발급해주세요',
+                  graphic: 'link',
                   body: '지금 주소는 바로 끊겨요. 이 주소로 구독한 캘린더에는 일정이 더 반영되지 않으니, 일정 탭에서 다시 추가해 주세요.',
                   onConfirm: onReissueCalendar,
                 })

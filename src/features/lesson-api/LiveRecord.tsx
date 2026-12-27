@@ -6,12 +6,14 @@ import { useCallback, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Modal, View } from 'react-native';
 import { getMe } from '@/apis/auth';
-import { cancelLesson, getRecordForm, saveLessonRecord } from '@/apis/lessons';
+import { ApiError } from '@/apis/client';
+import { getStudentDetail } from '@/apis/studentDetail';
+import { addLessonTextbook, cancelLesson, getRecordForm, saveLessonRecord } from '@/apis/lessons';
 import { ApiState } from '@/components/ApiState';
 import { ActionButton } from '@/components/ActionButton';
 import { useApiResource } from '@/hooks/useApiResource';
 import { SessionRecordScreen } from '@/features/session-record/SessionRecordScreen';
-import { cancelCodes, lessonRef, positiveId, recordBody, toLesson } from './model';
+import { cancelCodes, lessonRef, positiveId, recordBody, toLesson, textbookInput } from './model';
 import type { LessonRef } from './model';
 import { useLessonMutation } from './useLessonMutation';
 import { LiveMakeup } from './LiveMakeup';
@@ -37,6 +39,16 @@ export default function LiveRecord() {
   const recovered = readRecovery<Recovery>(recoveryKey);
   const mutation = useLessonMutation(recoveryKey);
   const sharing = useKakaoShare();
+  const { state: sharingState, retry: retrySharing } = useApiResource(
+    useCallback((signal) => getStudentDetail(String(tutoringId), signal), [tutoringId]),
+  );
+  const parentUpdateEnabled =
+    sharingState.status === 'ready' &&
+    sharingState.data.settings.parentUpdateFrequency === 'EVERY_SESSION';
+  const homeworkShareEnabled =
+    sharingState.status === 'ready' && sharingState.data.settings.homeworkNotifyEnabled;
+  const pendingBookId = useRef<number | null>(null);
+  const uncertainBook = useRef(false);
   const savedSession = useRef<number | null>(recovered?.sessionId ?? null);
   const [validationError, setValidationError] = useState('');
   const reportId = useRef<number | null>(recovered?.reportId ?? null);
@@ -89,14 +101,50 @@ export default function LiveRecord() {
         initialSaved={
           recovered ? { record: recovered.record, result: recovered.result } : undefined
         }
-        allowBookEditing={false}
+        allowBookEditing
+        onRegisterBook={async (book, signal) => {
+          if (uncertainBook.current)
+            throw new Error(
+              '교재 저장 결과를 확인하지 못했어요. 화면을 다시 열어 등록된 교재를 확인해 주세요.',
+            );
+          if (pendingBookId.current === null) {
+            const body = textbookInput(book);
+            try {
+              pendingBookId.current = await addLessonTextbook(tutoringId, body, signal);
+            } catch (error) {
+              if (!(error instanceof ApiError && error.status >= 400 && error.status < 500))
+                uncertainBook.current = true;
+              throw error;
+            }
+          }
+          const next = await getRecordForm(tutoringId, reference, signal);
+          const created = toLesson(next, teacher).textbooks.find(
+            (v) => v.id === String(pendingBookId.current),
+          );
+          if (!created)
+            throw new Error('등록된 교재를 확인하지 못했어요. 화면을 다시 열어 주세요.');
+          setCompletedForm({
+            status: 'ready',
+            data: { form: next, reference: lessonRef(next), teacher },
+          });
+          pendingBookId.current = null;
+          return created;
+        }}
         numericProgress
-        sharingAvailable
+        sharingAvailable={sharingState.status === 'ready'}
+        sharingUnavailableMessage={
+          sharingState.status === 'error'
+            ? '공유 설정을 확인하지 못했어요. 다시 확인해 주세요.'
+            : '공유 설정을 불러오는 중이에요.'
+        }
+        onRetrySharing={sharingState.status === 'error' ? retrySharing : undefined}
+        parentUpdateEnabled={parentUpdateEnabled}
+        homeworkShareEnabled={homeworkShareEnabled}
         homeworkToParent
         saveBlocked={mutation.blocked}
         saveError={mutation.message || validationError || undefined}
-        onBack={() => router.back()}
-        onHome={() => router.replace('/schedule')}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/schedule'))}
+        onHome={() => router.replace('/home')}
         onSaveRecord={async (record, signal) => {
           mutation.reset();
           setValidationError('');
@@ -189,14 +237,16 @@ export default function LiveRecord() {
           if (canceled?.allowed) setMakeup(true);
         }}
         onShare={(target) => {
-          if (!savedSession.current) return;
-          void sharing
-            .share({
-              kind: target === 'parent-summary' ? 'LESSON_UPDATE' : 'HOMEWORK',
-              sourceId: savedSession.current,
-              tutoringId,
-            })
-            .catch(() => {});
+          if (
+            !savedSession.current ||
+            (target === 'parent-summary' ? !parentUpdateEnabled : !homeworkShareEnabled)
+          )
+            return;
+          return sharing.share({
+            kind: target === 'parent-summary' ? 'LESSON_UPDATE' : 'HOMEWORK',
+            sourceId: savedSession.current,
+            tutoringId,
+          });
         }}
         onReport={() => {
           if (reportId.current) router.push(`/report/${reportId.current}`);

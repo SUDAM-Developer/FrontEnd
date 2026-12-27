@@ -45,16 +45,21 @@ type Props = {
   lesson: LessonContext;
   allowBookEditing?: boolean;
   sharingAvailable?: boolean;
+  sharingUnavailableMessage?: string;
+  onRetrySharing?: () => void;
+  parentUpdateEnabled?: boolean;
+  homeworkShareEnabled?: boolean;
   homeworkToParent?: boolean;
   numericProgress?: boolean;
   saveBlocked?: boolean;
   saveError?: string;
+  onRegisterBook?: (book: Omit<Textbook, 'id'>, signal: AbortSignal) => Promise<Textbook>;
   onSaveRecord: SaveRecord;
   onSaveCancellation: SaveCancellation;
   onBack: () => void;
   onHome: () => void;
   onCoordinate: () => void;
-  onShare: (target: RecordShareTarget) => void;
+  onShare: (target: RecordShareTarget) => void | Promise<void>;
   onReport: () => void;
   initialFilled?: boolean;
   initialDirect?: boolean;
@@ -67,11 +72,16 @@ export function SessionRecordScreen({
   lesson,
   allowBookEditing = true,
   sharingAvailable = true,
+  sharingUnavailableMessage,
+  onRetrySharing,
+  parentUpdateEnabled = true,
+  homeworkShareEnabled = true,
   homeworkToParent = false,
   numericProgress = false,
   saveBlocked = false,
   saveError,
   onSaveRecord,
+  onRegisterBook,
   onSaveCancellation,
   onBack,
   onHome,
@@ -111,6 +121,8 @@ export function SessionRecordScreen({
   const [discard, setDiscard] = useState(false);
   const nextBookId = useRef(0);
   const submit = useSubmission();
+  const bookSubmit = useSubmission();
+  const [bookError, setBookError] = useState('');
   const validProgress =
     (books.length > 0 || !allowBookEditing) &&
     books.every(
@@ -175,6 +187,33 @@ export function SessionRecordScreen({
     );
   }
   function register(book: Omit<Textbook, 'id'>) {
+    if (books.length >= 5 || bookSubmit.pending) return;
+    setBookError('');
+    if (onRegisterBook) {
+      void bookSubmit.run(
+        async (signal) => {
+          try {
+            return await onRegisterBook(book, signal);
+          } catch (error) {
+            if (!signal.aborted)
+              setBookError(
+                error instanceof Error
+                  ? error.message
+                  : '교재를 추가하지 못했어요. 다시 시도해 주세요.',
+              );
+            throw error;
+          }
+        },
+        (created) => {
+          setBooks((current) =>
+            current.some((v) => v.id === created.id) ? current : [...current, created],
+          );
+          setEditingBook(false);
+          submit.clearError();
+        },
+      );
+      return;
+    }
     const id = `local-book-${++nextBookId.current}`;
     setBooks((current) => [...current, { ...book, id }]);
     setEditingBook(false);
@@ -190,6 +229,10 @@ export function SessionRecordScreen({
       <RecordComplete
         lesson={lesson}
         sharingAvailable={sharingAvailable}
+        sharingUnavailableMessage={sharingUnavailableMessage}
+        onRetrySharing={onRetrySharing}
+        parentUpdateEnabled={parentUpdateEnabled}
+        homeworkShareEnabled={homeworkShareEnabled}
         homeworkToParent={homeworkToParent}
         record={saved.record}
         result={saved.result}
@@ -343,15 +386,26 @@ export function SessionRecordScreen({
                   <BookEditor
                     number={books.length + 1}
                     cancellable={hasBooks}
-                    disabled={submit.pending}
+                    disabled={submit.pending || bookSubmit.pending}
+                    numericStart={numericProgress}
                     onRegister={register}
                     onCancel={() => setEditingBook(false)}
                   />
                 )}
+                {bookError && (
+                  <Text role="alert" style={s.warning}>
+                    {bookError}
+                  </Text>
+                )}
                 <AddBookButton
-                  disabled={editingBook || submit.pending}
+                  disabled={
+                    editingBook || submit.pending || bookSubmit.pending || books.length >= 5
+                  }
                   onPress={() => setEditingBook(true)}
                 />
+                {books.length >= 5 && (
+                  <Text style={s.previous}>교재는 최대 5권까지 등록할 수 있어요.</Text>
+                )}
               </>
             )}
           </View>
@@ -373,16 +427,18 @@ export function SessionRecordScreen({
             {numericProgress && (
               <Text style={s.previous}>{lesson.previousHomework ?? '지난 숙제가 없어요'}</Text>
             )}
-            <Choices
-              label="지난 숙제 수행"
-              options={['완료', '일부', '안함'] as const}
-              value={homework}
-              disabled={submit.pending || (numericProgress && !lesson.previousHomework)}
-              onChange={(value) => {
-                submit.clearError();
-                setHomework(value);
-              }}
-            />
+            {homeworkRequired && (
+              <Choices
+                label="지난 숙제 수행"
+                options={['완료', '일부', '안함'] as const}
+                value={homework}
+                disabled={submit.pending || (numericProgress && !lesson.previousHomework)}
+                onChange={(value) => {
+                  submit.clearError();
+                  setHomework(value);
+                }}
+              />
+            )}
           </View>
           <View style={r.section}>
             <Text style={r.label}>다음 숙제{hasBooks && required}</Text>

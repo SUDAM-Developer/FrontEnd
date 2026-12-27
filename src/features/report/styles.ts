@@ -133,6 +133,8 @@ export const empty = StyleSheet.create({
 
 /** 정산 리포트 상세 (Figma: T-14 정산 리포트/정상) */
 export const detail = StyleSheet.create({
+  recordChanged: { padding: 12, gap: 8, borderRadius: 4, backgroundColor: '#EBF6FF' },
+  recordChangedText: { fontSize: 13, lineHeight: 18, fontWeight: '500', color: '#0070EF' },
   // 탭 화면((tabs)/_layout)과 같이 폰 바깥은 회색, 폰 안은 흰색으로 둡니다.
   page: { flex: 1, alignItems: 'center', backgroundColor: '#f3f4f7' },
   safe: { flex: 1, width: '100%', maxWidth: 440, backgroundColor: c.surface.input },

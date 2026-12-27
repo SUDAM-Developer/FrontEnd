@@ -78,3 +78,19 @@ export async function updateLessonRecord(id: number, body: UpdateRecordBody, sig
     throw new Error('수정 결과를 확인할 수 없어요. 일정을 다시 열어 확인해 주세요.');
   return result;
 }
+
+export async function addLessonTextbook(
+  id: number,
+  body: ReturnType<typeof import('@/features/lesson-api/model').textbookInput>,
+  signal: AbortSignal,
+) {
+  if (!positiveId(id)) throw new Error('과외 정보를 확인해 주세요.');
+  const value = await request<{ textbookId: number }>(`${path(id)}/textbooks`, {
+    method: 'POST',
+    body,
+    signal,
+  });
+  if (!positiveId(value?.textbookId))
+    throw new Error('추가한 교재 정보를 확인하지 못했어요. 화면을 다시 열어 주세요.');
+  return value.textbookId;
+}

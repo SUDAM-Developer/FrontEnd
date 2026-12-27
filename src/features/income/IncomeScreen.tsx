@@ -151,7 +151,7 @@ export function IncomeScreen({
                       이번달 {filter === 'all' ? '정산' : groupLabel[filter]} 현황이{'\n'}아직
                       없어요
                     </Text>
-                    <IncomeGraphic size={88} />
+                    <IncomeGraphic size={100} />
                   </View>
                 ) : (
                   groups.map((group) => {

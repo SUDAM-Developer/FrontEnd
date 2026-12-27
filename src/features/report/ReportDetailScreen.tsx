@@ -31,6 +31,7 @@ export type ReportDetailScreenProps = {
   onSend: (comment: string, participantId?: number) => Promise<void> | void;
   /** AI 초안을 만드는 동안 코멘트를 다시 조회합니다. */
   onLoadComment: (signal: AbortSignal) => Promise<ReportDetail['comment']>;
+  onRegenerateComment?: (signal: AbortSignal) => Promise<ApiReportCommentResponse>;
   onSaveComment?: (comment: string) => Promise<ApiReportCommentResponse>;
   onSaveFee?: (edit: FeeEdit, signal: AbortSignal) => Promise<void>;
   parents?: ApiParentResponse[];
@@ -41,6 +42,7 @@ export function ReportDetailScreen({
   onSend,
   onLoadComment,
   onSaveComment,
+  onRegenerateComment,
   onSaveFee,
   parents = [],
 }: ReportDetailScreenProps) {
@@ -72,11 +74,13 @@ export function ReportDetailScreen({
   // 웹에서는 링크를 누르는 순간 입력칸이 먼저 blur되므로, 누르기 시작할 때의 편집 여부를 기억합니다.
   const editingOnPress = useRef(false);
   const locked = useRef(false);
+  const regenerateRequest = useRef<AbortController | null>(null);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      regenerateRequest.current?.abort();
     };
   }, []);
   useEffect(() => {
@@ -116,6 +120,23 @@ export function ReportDetailScreen({
       clearTimeout(timer);
     };
   }, [applyComment, drafting, onLoadComment]);
+  async function regenerate() {
+    if (!onRegenerateComment || locked.current || readOnly || drafting) return;
+    locked.current = true;
+    setPending(true);
+    setNotice(null);
+    const request = new AbortController();
+    regenerateRequest.current = request;
+    try {
+      const next = await onRegenerateComment(request.signal);
+      if (mounted.current) applyComment(reportComment(next), false);
+    } catch (error) {
+      if (mounted.current) setNotice(apiMessage(error));
+    } finally {
+      locked.current = false;
+      if (mounted.current) setPending(false);
+    }
+  }
   const busy = pending;
   const validComment = comment.trim().length > 0 && comment.length <= 1000;
   const fee = report.fee;
@@ -342,9 +363,21 @@ export function ReportDetailScreen({
                 </View>
               </View>
               {generation.recordChanged && !readOnly && (
-                <Text role="status" style={s.helpText}>
-                  수업 기록이 바뀌었어요. 코멘트를 확인해 주세요.
-                </Text>
+                <View style={s.recordChanged}>
+                  <Text role="status" style={s.recordChangedText}>
+                    수업 기록이 바뀌었어요. 코멘트를 확인해 주세요.
+                  </Text>
+                  {onRegenerateComment && (
+                    <ActionButton
+                      label="초안 다시 만들기"
+                      size="M"
+                      variant="text"
+                      loading={pending}
+                      disabled={busy || drafting}
+                      onPress={() => void regenerate()}
+                    />
+                  )}
+                </View>
               )}
               {generation.memoCount !== undefined && (
                 <Text style={s.helpText}>관찰 메모 {generation.memoCount}건</Text>

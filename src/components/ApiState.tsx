@@ -2,6 +2,9 @@ import { router, usePathname } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from './ActionButton';
 import { DelayedSpinner } from './Loading';
+import { AppGraphic } from './AppGraphic';
+import { semantic } from '@/styles/colors';
+import { typography } from '@/styles/typography';
 type Props = { message?: string; onRetry?: () => void; onBack?: () => void };
 
 export function ApiState({ message, onRetry, onBack }: Props) {
@@ -12,7 +15,16 @@ export function ApiState({ message, onRetry, onBack }: Props) {
   const back = onBack ?? (canReturn ? () => router.back() : undefined);
   return (
     <View style={s.container}>
-      {message ? <Text role="alert">{message}</Text> : <DelayedSpinner />}
+      {message ? (
+        <>
+          <AppGraphic name="nothingFound" size={100} style={s.graphic} />
+          <Text role="alert" style={s.message}>
+            {message}
+          </Text>
+        </>
+      ) : (
+        <DelayedSpinner />
+      )}
       {message && onRetry && <ActionButton label="다시 시도" onPress={onRetry} />}
       {back && <ActionButton label="뒤로 가기" variant="secondary" onPress={back} />}
       {/* 로그인이 만료되면 AuthenticationRedirector가 로그인 화면으로 보냅니다. */}
@@ -23,5 +35,20 @@ export function ApiState({ message, onRetry, onBack }: Props) {
   );
 }
 const s = StyleSheet.create({
-  container: { flex: 1, padding: 24, gap: 16, justifyContent: 'center', backgroundColor: '#fff' },
+  container: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
+    padding: 24,
+    gap: 16,
+    justifyContent: 'center',
+    backgroundColor: semantic.surface.input,
+  },
+  graphic: { alignSelf: 'center' },
+  message: {
+    ...typography.body[4].medium,
+    color: semantic.text.default.neutral,
+    textAlign: 'center',
+  },
 });

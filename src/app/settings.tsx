@@ -114,6 +114,7 @@ export default function Screen() {
       }}
       onEditProfile={() => router.push('/settings/profile')}
       onOpenSentRecords={() => router.push('/settings/sent-records')}
+      onOpenPaymentHistory={() => router.push('/payment/history')}
       onOpenIntroduction={() => router.push('/introduction?from=settings')}
       onExtendCurriculum={extend}
       onReissueCalendar={async () => {

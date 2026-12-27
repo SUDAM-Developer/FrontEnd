@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { semantic } from '@/styles/colors';
+import { typography } from '@/styles/typography';
 import { publicStyles } from './PublicSections';
 import type { ParentTutoring } from './publicModel';
 
@@ -31,11 +32,7 @@ export function ParentLessonPlan({
           기간
         </Text>
         <View style={s.field}>
-          <Text style={publicStyles.text}>{plan.periodLabel}</Text>
-          <Text style={publicStyles.text}>
-            {plan.frequencyLabel} · 총 {plan.totalLessons}회
-          </Text>
-          <Text style={publicStyles.text}>{plan.goalLine}</Text>
+          <Text style={s.fieldText}>{plan.periodLabel}</Text>
         </View>
       </View>
       {stages.length > 0 && (
@@ -48,9 +45,8 @@ export function ParentLessonPlan({
               <View key={stage.sortOrder} style={[s.stage, index > 0 && s.divider]}>
                 <Text style={[publicStyles.note, s.badge]}>{index + 1}</Text>
                 <View style={s.stageDetail}>
-                  <Text style={publicStyles.heading}>{stage.name}</Text>
-                  <Text style={publicStyles.text}>{stage.content}</Text>
-                  {stage.periodLabel && <Text style={publicStyles.text}>{stage.periodLabel}</Text>}
+                  <Text style={s.stageTitle}>{stage.name}</Text>
+                  <Text style={s.stageContent}>{stage.content}</Text>
                 </View>
               </View>
             ))}
@@ -83,7 +79,7 @@ export function ParentLessonPlan({
             선생님 소개
           </Text>
           <View style={s.field}>
-            <Text style={publicStyles.text}>{plan.teacherIntro}</Text>
+            <Text style={s.fieldText}>{plan.teacherIntro}</Text>
           </View>
         </View>
       )}
@@ -93,7 +89,14 @@ export function ParentLessonPlan({
 
 const s = StyleSheet.create({
   section: { gap: 8 },
-  label: { ...publicStyles.heading, paddingHorizontal: 8 },
+  label: {
+    ...typography.body[5].semiBold,
+    color: semantic.text.default.neutral,
+    paddingHorizontal: 8,
+  },
+  fieldText: { ...typography.body[5].medium, color: semantic.text.default.normal },
+  stageTitle: { ...typography.body[3].bold, color: semantic.text.default.strong },
+  stageContent: { ...typography.caption[1].medium, color: semantic.text.default.neutral },
   notice: { backgroundColor: semantic.surface.focused, borderRadius: 4, padding: 12 },
   field: {
     padding: 16,

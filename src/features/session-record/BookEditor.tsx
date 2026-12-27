@@ -35,7 +35,11 @@ export function BookEditor({
   const unitName = unit === '직접' ? customUnit.trim() : unit;
   function register() {
     if (disabled) return;
-    if (!name.trim() || !unitName) {
+    if (
+      !name.trim() ||
+      !unitName ||
+      (numericStart && start !== '' && (!/^\d+$/.test(start) || Number(start) > 2147483647))
+    ) {
       setError(true);
       return;
     }
@@ -124,14 +128,14 @@ export function BookEditor({
             onChangeText={(v) => setStart(numericStart ? v.replace(/[^0-9]/g, '') : v)}
             keyboardType={numericStart ? 'number-pad' : 'default'}
             editable={!disabled}
-            maxLength={60}
-            placeholder="예: 워크북 42~45p"
+            maxLength={numericStart ? 10 : 60}
+            placeholder={numericStart ? '시작 진도를 숫자로 입력해주세요' : '예: 워크북 42~45p'}
             large
           />
         </View>
         {error && (
           <Text role="alert" style={s.warning}>
-            교재명과 진도 단위를 입력해 주세요.
+            교재명·진도 단위와 시작 진도를 확인해 주세요.
           </Text>
         )}
       </View>

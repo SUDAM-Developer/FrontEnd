@@ -25,9 +25,10 @@ test('보강 링크는 보강 ID 경로를 유지하고 숙제·근황은 본문
     shareMessage(s, 'MAKEUP', 'https://sudam.app').content.imageUrl,
     'https://sudam.app/share-thumbnails/dayoff.png',
   );
-  s.url = 'https://sudam.app/l/token';
+  s.url = 'https://sudam.app/l/token/sessions/12/homework';
   s.buttonTitle = null;
   assert.deepEqual(shareMessage(s, 'HOMEWORK', 'https://sudam.app').buttons, []);
+  s.url = 'https://sudam.app/l/token/sessions/12/lesson-update';
   const m = shareMessage(s, 'LESSON_UPDATE', 'https://sudam.app');
   assert.equal(m.content.imageWidth, 320);
   assert.equal(m.content.imageHeight, 320);
@@ -74,4 +75,18 @@ test('초대·첫 교육비·입금 재안내의 실제 공개 문서 링크를 
       shareMessage({ ...s, url: 'https://sudam.app/l/parent-token' }, kind, 'https://sudam.app'),
     );
   }
+});
+
+test('근황과 숙제 공유는 해당 회차 공개 문서로만 연결하고 과외 안내 루트로 보내지 않는다', () => {
+  for (const kind of ['LESSON_UPDATE', 'HOMEWORK'])
+    assert.throws(() =>
+      shareMessage({ ...report(), url: 'https://sudam.app/l/token' }, kind, 'https://sudam.app'),
+    );
+  const url = 'https://sudam.app/s/student-token/sessions/12/homework';
+  assert.equal(
+    shareMessage({ ...report(), url, buttonTitle: '숙제 보기' }, 'HOMEWORK', 'https://sudam.app')
+      .buttons[0].link.webUrl,
+    url,
+  );
+  assert.throws(() => shareMessage({ ...report(), url }, 'LESSON_UPDATE', 'https://sudam.app'));
 });

@@ -56,6 +56,7 @@ function Content({ token, id }: { token: string; id: string }) {
     <View style={s.page}>
       <View style={s.phone}>
         <ParentMakeupScreen
+          key={`${data.status}:${data.candidates.map((v) => `${v.index}:${v.date}:${v.startTime}:${v.isExpired}`).join('|')}`}
           data={data}
           onAnswer={answer}
           onAnswered={(value) => setLatest({ source, value })}

@@ -54,8 +54,8 @@ export function InstallSheet({ onClose, onAllow }: InstallSheetProps) {
               홈 화면에 수담 추가하기
             </Text>
             <Text style={sheetStyles.description}>
-              앱처럼 열리고 알림을 받을 수 있어요. 아이폰은 홈 화면에 추가해야 알림이 와요.(iOS 16.4
-              이상)
+              앱처럼 열리고 알림을 받을 수 있어요. 아이폰은 홈 화면에 추가해야 알림이 와요. (iOS
+              16.4 이상)
             </Text>
           </View>
           <View style={s.instructions}>

@@ -1,4 +1,4 @@
-import type { LessonContext, SessionRecord } from '../session-record/types';
+import type { LessonContext, SessionRecord, Textbook } from '../session-record/types';
 export type LessonRef = { sessionId: number } | { scheduleId: number; originalDate: string };
 export const positiveId = (v: unknown): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
@@ -177,3 +177,29 @@ export const cancelCodes = {
   '선생님 사정': 'TEACHER',
   공휴일: 'HOLIDAY',
 } as const;
+
+export function textbookInput(book: Omit<Textbook, 'id'>) {
+  if (!book.name.trim() || book.name.trim().length > 20 || !book.unit.trim())
+    throw new Error('교재명과 진도 단위를 확인해 주세요.');
+  const units: Record<string, string> = {
+    Unit: 'UNIT',
+    단원: 'SECTION',
+    Chapter: 'CHAPTER',
+    페이지: 'PAGE',
+    Page: 'PAGE',
+    회: 'ROUND',
+  };
+  const progressUnit = units[book.unit] ?? 'CUSTOM';
+  const start = book.previousProgress?.trim() ?? '';
+  if (
+    (progressUnit === 'CUSTOM' && book.unit.trim().length > 5) ||
+    (start !== '' && (!/^\d+$/.test(start) || Number(start) > 2147483647))
+  )
+    throw new Error('시작 진도는 0 이상의 숫자, 직접 입력 단위는 5자 이내로 입력해 주세요.');
+  return {
+    name: book.name.trim(),
+    progressUnit,
+    ...(progressUnit === 'CUSTOM' ? { customUnitLabel: book.unit.trim() } : {}),
+    ...(start !== '' ? { startPosition: Number(start) } : {}),
+  };
+}
