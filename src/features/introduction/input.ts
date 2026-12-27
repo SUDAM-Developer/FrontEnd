@@ -34,6 +34,7 @@ export const fitOptions = [
 ] as const;
 
 export const MAX_STRENGTHS = 2;
+export const MAX_ACHIEVEMENT_LENGTH = 80;
 /** '기타' 직접 입력 글자 수 */
 export const MAX_OTHER_LENGTH = 20;
 
@@ -66,12 +67,13 @@ export const emptyIntroductionInput: IntroductionInput = {
 export const toggle = <T>(list: readonly T[], option: T): T[] =>
   list.includes(option) ? list.filter((item) => item !== option) : [...list, option];
 
-/** 강점은 고른 순서대로 담고, 한도를 넘기면 가장 먼저 고른 것을 풉니다. */
+/** 강점은 고른 순서대로 담고, 한도를 채웠으면 먼저 고른 것을 그대로 둡니다. */
 export function toggleStrength(
   list: IntroductionInput['strengths'],
   option: IntroductionInput['strengths'][number],
 ): IntroductionInput['strengths'] {
-  return toggle(list, option).slice(-MAX_STRENGTHS);
+  if (!list.includes(option) && list.length >= MAX_STRENGTHS) return list;
+  return toggle(list, option);
 }
 
 /** '과외 경험 없음'은 다른 경험과 함께 고를 수 없습니다. */

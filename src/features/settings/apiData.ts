@@ -47,7 +47,10 @@ function curriculumView(pass: CurriculumPassResponse): SettingsView['curriculum'
     };
   if (pass.hasPendingRequest) return { label: '승인 대기', active: false };
   const used = pass.items?.find((item) => item.status === 'USED');
-  if (!used) return { label: '없음', active: false };
+  if (!used) {
+    const expired = pass.items?.some((item) => item.status === 'EXPIRED');
+    return { label: expired ? '만료' : '없음', active: false };
+  }
   return {
     label: used.usedStudentName ? `사용함 · ${used.usedStudentName}` : '사용함',
     active: false,

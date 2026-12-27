@@ -27,6 +27,7 @@ import { gap, padding, radius } from '@/styles/measurement';
 import { lineHeight, typography } from '@/styles/typography';
 import {
   MAX_OTHER_LENGTH,
+  MAX_ACHIEVEMENT_LENGTH,
   MAX_STRENGTHS,
   emptyIntroductionInput,
   experienceOptions,
@@ -73,6 +74,8 @@ export function IntroductionInputScreen({
 }: Props) {
   const [input, setInput] = useState(initialInput);
   const [firstInput] = useState(input);
+  // 한도를 채운 채 다른 강점을 눌렀을 때만 안내합니다.
+  const [strengthLimitHit, setStrengthLimitHit] = useState(false);
   // 처음 값 그대로면 알리지 않아, 손대지 않은 값이 서버 값을 가리지 않습니다.
   useEffect(() => {
     if (input !== firstInput) onChange?.(input);
@@ -187,6 +190,7 @@ export function IntroductionInputScreen({
               label="내 강점"
               hint={`(${MAX_STRENGTHS}개까지)`}
               other={otherInput('strength', input.strengths)}
+              notice={strengthLimitHit ? `최대 ${MAX_STRENGTHS}개까지 고를 수 있어요` : undefined}
             >
               {strengthOptions.map((option) => {
                 const selected = input.strengths.includes(option);
@@ -197,7 +201,11 @@ export function IntroductionInputScreen({
                     label={option}
                     selected={selected}
                     disabled={submitting}
-                    onPress={() => update({ strengths: toggleStrength(input.strengths, option) })}
+                    onPress={() => {
+                      const strengths = toggleStrength(input.strengths, option);
+                      setStrengthLimitHit(strengths === input.strengths);
+                      update({ strengths });
+                    }}
                   />
                 );
               })}
@@ -266,15 +274,22 @@ export function IntroductionInputScreen({
               ))}
             </OptionGroup>
 
-            <TextField
-              label="성과 · 내 경험 한 줄"
-              required={false}
-              editable={!submitting}
-              maxLength={apiMode ? 80 : undefined}
-              value={input.achievement}
-              onChangeText={(achievement) => update({ achievement })}
-              placeholder="예: 3등급이던 모의고사를 6개월만에 1등급으로 올렸어요"
-            />
+            <View style={s.group}>
+              <TextField
+                label="성과 · 내 경험 한 줄"
+                required={false}
+                editable={!submitting}
+                maxLength={MAX_ACHIEVEMENT_LENGTH}
+                value={input.achievement}
+                onChangeText={(achievement) => update({ achievement })}
+                placeholder="예: 3등급이던 모의고사를 6개월만에 1등급으로 올렸어요"
+              />
+              {input.achievement.length >= MAX_ACHIEVEMENT_LENGTH ? (
+                <Text role="alert" style={s.groupNotice}>
+                  {`최대 ${MAX_ACHIEVEMENT_LENGTH}자까지 입력할 수 있어요`}
+                </Text>
+              ) : null}
+            </View>
           </View>
         </ScrollView>
 
@@ -313,6 +328,8 @@ type OptionGroupProps = FieldLabelProps & {
   /** true면 선택지 사이를 8px 대신 4px로 좁힙니다. */
   tight?: boolean;
   other: Pick<TextInputProps, 'value' | 'editable' | 'onChangeText'> & { visible: boolean };
+  /** 선택지 아래에 보여 줄 안내 */
+  notice?: string;
   children: ReactNode;
 };
 
@@ -321,6 +338,7 @@ function OptionGroup({
   role = 'group',
   tight,
   other: { visible, ...inputProps },
+  notice,
   children,
   ...label
 }: OptionGroupProps) {
@@ -336,6 +354,11 @@ function OptionGroup({
       >
         {children}
       </View>
+      {notice ? (
+        <Text role="alert" style={s.groupNotice}>
+          {notice}
+        </Text>
+      ) : null}
       {visible ? (
         <TextInput
           {...inputProps}
@@ -377,6 +400,11 @@ const s = StyleSheet.create({
   form: { paddingVertical: padding[12], gap: gap[20] },
   group: { gap: gap[8] },
   groupLabel: { paddingHorizontal: padding[4] },
+  groupNotice: {
+    ...typography.caption[1].medium,
+    paddingHorizontal: padding[4],
+    color: semantic.text.brand.assistive,
+  },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: gap[8] },
   optionsTight: { gap: gap[4] },
   cta: {

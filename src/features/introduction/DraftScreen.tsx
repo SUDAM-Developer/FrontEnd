@@ -181,6 +181,11 @@ export function DraftScreen({
     );
   }
   const visibleDefinitions = definitions.filter((s) => mode === 'normal' || s.short);
+  // 서버의 totalLength는 8칸 전체 기준이라, 짧게 볼 때는 보이는 칸만 직접 셉니다.
+  const shownLength =
+    mode === 'short'
+      ? countDraftChars(draft, visibleDefinitions)
+      : (totalLength ?? countDraftChars(draft));
   function copy() {
     if (submission.pending || regenerating || (editingKey && onSaveSection)) return;
     const text = sectionDefinitions
@@ -241,7 +246,7 @@ export function DraftScreen({
             <View style={s.inlineMessage}>
               <Image source={inlineInfoImage} style={s.inlineIcon} />
               <Text style={s.inlineMessageText}>
-                지금 {totalLength ?? countDraftChars(draft)}자
+                지금 {shownLength}자
                 {typicalLength === undefined
                   ? ' · 인기 선생님 소개서는 보통 900~2,300자예요'
                   : typicalLength
@@ -384,17 +389,25 @@ function DraftField({
       </View>
       <View style={[s.box, editing && s.boxEditing]}>
         {editing ? (
-          <RNTextInput
-            multiline
-            editable={!disabled}
-            maxLength={1000}
-            autoFocus
-            scrollEnabled={false}
-            value={value}
-            onChangeText={onChange}
-            accessibilityLabel={label}
-            style={s.boxText}
-          />
+          // 입력칸은 스스로 늘어나지 않아서, 같은 글을 뒤에 깔아 높이를 맞춥니다.
+          <View>
+            <Text aria-hidden style={[s.boxText, s.boxSizer]}>
+              {`${value} `}
+            </Text>
+            <RNTextInput
+              // mobile-input.css의 16px 강제를 이 칸에서만 풉니다.
+              nativeID="introduction-draft-editor"
+              multiline
+              editable={!disabled}
+              maxLength={1000}
+              autoFocus
+              scrollEnabled={false}
+              value={value}
+              onChangeText={onChange}
+              accessibilityLabel={label}
+              style={[s.boxText, s.boxInput]}
+            />
+          </View>
         ) : (
           <Text style={s.boxText}>{value}</Text>
         )}
@@ -513,6 +526,15 @@ const s = StyleSheet.create({
     // 웹 기본 포커스 테두리를 숨기고 상자 테두리로 포커스를 표시합니다.
     outlineWidth: 0,
     outlineColor: 'transparent',
+  },
+  boxSizer: { opacity: 0 },
+  boxInput: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    textAlignVertical: 'top',
   },
   footnote: {
     paddingHorizontal: padding[4],
