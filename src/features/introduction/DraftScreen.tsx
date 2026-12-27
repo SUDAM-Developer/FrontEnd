@@ -181,6 +181,11 @@ export function DraftScreen({
     );
   }
   const visibleDefinitions = definitions.filter((s) => mode === 'normal' || s.short);
+  // 서버의 totalLength는 8칸 전체 기준이라, 짧게 볼 때는 보이는 칸만 직접 셉니다.
+  const shownLength =
+    mode === 'short'
+      ? countDraftChars(draft, visibleDefinitions)
+      : (totalLength ?? countDraftChars(draft));
   function copy() {
     if (submission.pending || regenerating || (editingKey && onSaveSection)) return;
     const text = sectionDefinitions
@@ -241,7 +246,7 @@ export function DraftScreen({
             <View style={s.inlineMessage}>
               <Image source={inlineInfoImage} style={s.inlineIcon} />
               <Text style={s.inlineMessageText}>
-                지금 {totalLength ?? countDraftChars(draft)}자
+                지금 {shownLength}자
                 {typicalLength === undefined
                   ? ' · 인기 선생님 소개서는 보통 900~2,300자예요'
                   : typicalLength

@@ -28,9 +28,11 @@ export const sectionsFor = (mode: DraftMode) =>
 /** 줄 끝 공백과 빈 줄을 뺀 글자 수입니다. */
 const countChars = (text: string) => text.replace(/[ \t]+$/gm, '').replace(/\n{2,}/g, '\n').length;
 
-/** 안내 문구에 보여 주는 글자 수. 8칸 전체를 기준으로 합니다. */
-export const countDraftChars = (draft: IntroductionDraft) =>
-  draftSections.reduce((sum, { key }) => sum + countChars(draft[key]), 0);
+/** 안내 문구에 보여 주는 글자 수. 넘겨받은 칸만 세고, 없으면 8칸 전체를 셉니다. */
+export const countDraftChars = (
+  draft: IntroductionDraft,
+  sections: readonly { key: DraftSectionKey }[] = draftSections,
+) => sections.reduce((sum, { key }) => sum + countChars(draft[key]), 0);
 
 /** 복사하기에 쓰는 글. 지금 보이는 칸만 순서대로 이어 붙입니다. */
 export const draftToText = (draft: IntroductionDraft, mode: DraftMode) =>
