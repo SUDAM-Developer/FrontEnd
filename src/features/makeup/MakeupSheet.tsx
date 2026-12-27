@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomDim } from '@/components/BottomDim';
 import { ActionButton } from '@/components/ActionButton';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
+import { todayInSeoul } from '@/features/schedule/dates';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import { CalendarPicker, TimePicker } from './DateTimePicker';
 import { candidateError, normalizeDate, timeLabel, validTime } from './dateTime';
@@ -59,7 +60,17 @@ export function MakeupSheet({
   const mainView = picker === null && notice === null;
   const bottomSpace = Math.max(insets.bottom + 24, 52);
   const error = candidateError(candidates);
-  const mayShare = !error && lesson.parentConsented && !blockedMessage;
+  const today = todayInSeoul();
+  // 서버는 내일 이후 날짜만 받습니다.
+  const tooEarly = (date: string) => {
+    const normalized = normalizeDate(date);
+    return normalized !== null && normalized <= today;
+  };
+  const mayShare =
+    !error &&
+    !candidates.some((c) => tooEarly(c.date)) &&
+    lesson.parentConsented &&
+    !blockedMessage;
   function update(id: string, patch: Partial<MakeupCandidate>) {
     if (submit.pending) return;
     submit.clearError();
@@ -258,6 +269,11 @@ export function MakeupSheet({
                         <UpDownIcon />
                       </Pressable>
                     </View>
+                    {tooEarly(candidate.date) && (
+                      <Text role="alert" style={s.candidateError}>
+                        내일 이후 날짜만 고를 수 있습니다.
+                      </Text>
+                    )}
                   </View>
                 ))}
                 {candidates.length < 3 && (

@@ -1,12 +1,14 @@
 import { saveEvent, deleteEvent } from '@/apis/events';
 import { LiveTimeChange } from '@/features/lesson-api/LiveTimeChange';
 import { LiveMakeup } from '@/features/lesson-api/LiveMakeup';
+import { LessonAdjustSheet } from '@/features/schedule/LessonAdjustSheet';
 import { lessonRef } from '@/features/lesson-api/model';
 import type { ScheduleLesson } from '@/apis/schedules';
 import { useCallback, useState } from 'react';
 import { Tabs, useRouter } from 'expo-router';
 import { Modal, Text, View } from 'react-native';
 import { ActionButton } from '@/components/ActionButton';
+import { Toast } from '@/components/Toast';
 import { getMonthlySchedule, getDailySchedule } from '@/apis/schedules';
 import { useApiResource } from '@/hooks/useApiResource';
 import { makeupResendAction } from '@/features/schedule/makeupAction';
@@ -19,6 +21,8 @@ export default function Screen() {
   const [month, setMonth] = useState(() => todayInSeoul().slice(0, 7));
   const [date, setDate] = useState(todayInSeoul);
   const [notice, setNotice] = useState<string | null>(null);
+  const [toast, setToast] = useState('');
+  const hideToast = useCallback(() => setToast(''), []);
   const monthly = useApiResource(
     useCallback((signal) => getMonthlySchedule(month, signal), [month]),
     { keepData: true },
@@ -85,77 +89,60 @@ export default function Screen() {
           }
         }}
       />
-      {adjusting && (
+      {adjusting && adjustMode === 'choose' && (
+        <LessonAdjustSheet
+          studentName={adjusting.studentName}
+          date={adjusting.date}
+          canChangeTime={adjusting.status === 'SCHEDULED' && !adjusting.hasRecord}
+          onMakeup={() => setAdjustMode('makeup')}
+          onChangeTime={() => setAdjustMode('time')}
+          onClose={() => setAdjusting(null)}
+        />
+      )}
+      {adjusting && adjustMode === 'time' && (
+        <LiveTimeChange
+          tutoringId={adjusting.tutoringId}
+          reference={lessonRef(adjusting)}
+          studentName={adjusting.studentName}
+          onClose={() => {
+            setAdjusting(null);
+            daily.retry();
+            monthly.retry();
+          }}
+          onApplied={() => {
+            setAdjusting(null);
+            setToast('수업 시간을 바꿨어요 · 학부모님께 알렸어요');
+            daily.retry();
+            monthly.retry();
+          }}
+        />
+      )}
+      {toast && <Toast message={toast} onHide={hideToast} />}
+      {adjusting && adjustMode === 'makeup' && (
         <Modal
           transparent
           visible
           animationType="slide"
           onRequestClose={() => {
-            if (adjustMode !== 'time') {
-              setAdjusting(null);
-              if (adjustMode === 'makeup') daily.retry();
-            }
+            setAdjusting(null);
+            daily.retry();
           }}
         >
           <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' }}>
-            {adjustMode === 'choose' ? (
-              <View
-                style={{
-                  width: '100%',
-                  maxWidth: 440,
-                  alignSelf: 'center',
-                  padding: 24,
-                  backgroundColor: '#fff',
-                  borderTopLeftRadius: 16,
-                  borderTopRightRadius: 16,
-                  gap: 16,
-                }}
-              >
-                <Text role="heading">수업 조율</Text>
-                <Text>
-                  {adjusting.studentName} · {adjusting.date} {adjusting.startTime}
-                </Text>
-                {adjusting.status === 'SCHEDULED' && !adjusting.hasRecord && (
-                  <ActionButton label="수업 시간 변경" onPress={() => setAdjustMode('time')} />
-                )}
-                <ActionButton
-                  label="휴강·보강 조율"
-                  variant="secondary"
-                  onPress={() => setAdjustMode('makeup')}
-                />
-                <ActionButton
-                  label="조율 닫기"
-                  variant="secondary"
-                  onPress={() => setAdjusting(null)}
-                />
-              </View>
-            ) : adjustMode === 'time' ? (
-              <LiveTimeChange
-                tutoringId={adjusting.tutoringId}
-                reference={lessonRef(adjusting)}
-                studentName={adjusting.studentName}
-                onClose={() => {
-                  setAdjusting(null);
-                  daily.retry();
-                  monthly.retry();
-                }}
-              />
-            ) : (
-              <LiveMakeup
-                resendRequestId={resend?.id}
-                shareOnly={resend?.shareOnly}
-                tutoringId={adjusting.tutoringId}
-                reference={lessonRef(adjusting)}
-                studentName={adjusting.studentName}
-                date={adjusting.date}
-                time={adjusting.startTime}
-                onClose={() => {
-                  setAdjusting(null);
-                  daily.retry();
-                  monthly.retry();
-                }}
-              />
-            )}
+            <LiveMakeup
+              resendRequestId={resend?.id}
+              shareOnly={resend?.shareOnly}
+              tutoringId={adjusting.tutoringId}
+              reference={lessonRef(adjusting)}
+              studentName={adjusting.studentName}
+              date={adjusting.date}
+              time={adjusting.startTime}
+              onClose={() => {
+                setAdjusting(null);
+                daily.retry();
+                monthly.retry();
+              }}
+            />
           </View>
         </Modal>
       )}
