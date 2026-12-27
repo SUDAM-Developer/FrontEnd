@@ -38,6 +38,7 @@ export function handoffFields(v: CurriculumHandoff): {
           ? ''
           : String(primary.startPosition),
       schedules: minuteSchedules(v.schedules),
+      extraBooks: v.textbooks.slice(1),
     },
     settlement: {
       count: v.policy.settlementSessionCount,

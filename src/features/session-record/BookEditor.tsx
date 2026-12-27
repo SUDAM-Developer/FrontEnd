@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 import { Chip } from '@/components/Chip';
 import { TextInput } from '@/components/TextInput';
 import { r } from './recordStyles';
@@ -11,10 +12,21 @@ type Props = {
   disabled: boolean;
   /** 등록한 교재가 없으면 닫을 곳이 없으므로 취소를 숨깁니다. */
   cancellable: boolean;
+  /** true면 시작 진도를 숫자로만 받습니다. (T-05 는 서버가 숫자만 받습니다) */
+  numericStart?: boolean;
+  style?: StyleProp<ViewStyle>;
   onRegister: (book: Omit<Textbook, 'id'>) => void;
   onCancel: () => void;
 };
-export function BookEditor({ number, disabled, cancellable, onRegister, onCancel }: Props) {
+export function BookEditor({
+  number,
+  disabled,
+  cancellable,
+  numericStart = false,
+  style,
+  onRegister,
+  onCancel,
+}: Props) {
   const [name, setName] = useState('');
   const [unit, setUnit] = useState<string>('');
   const [customUnit, setCustomUnit] = useState('');
@@ -36,7 +48,7 @@ export function BookEditor({ number, disabled, cancellable, onRegister, onCancel
   }
   const required = <Text style={r.required}>*</Text>;
   return (
-    <View style={r.editor}>
+    <View style={[r.editor, style]}>
       <View style={r.editorHeader}>
         <Text style={r.editorTitle}>교재 {number}</Text>
         <View style={r.editorActions}>
@@ -109,7 +121,8 @@ export function BookEditor({ number, disabled, cancellable, onRegister, onCancel
           <TextInput
             accessibilityLabel="시작 진도"
             value={start}
-            onChangeText={setStart}
+            onChangeText={(v) => setStart(numericStart ? v.replace(/[^0-9]/g, '') : v)}
+            keyboardType={numericStart ? 'number-pad' : 'default'}
             editable={!disabled}
             maxLength={60}
             placeholder="예: 워크북 42~45p"
