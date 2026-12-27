@@ -17,6 +17,8 @@ export type ShareOptions = {
   sourceId?: number;
   tutoringId?: number;
   recipients?: ShareRecipient[];
+  /** 받는 사람별로 미리 만든 공유 기록. 있으면 새로 만들지 않아 기록이 겹치지 않습니다. */
+  payloads?: Record<number, ApiShareResponse>;
 };
 export type ShareDialog = {
   options: ShareOptions;

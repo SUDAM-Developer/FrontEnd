@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { Tabs, useFocusEffect, useRouter } from 'expo-router';
 import { HomeScreen } from '@/features/home/HomeScreen';
@@ -15,6 +15,9 @@ import { enableTeacherPush } from '@/features/home/teacherPush';
 import { InstallSheet } from '@/features/home/InstallSheet';
 import { MakeupReselect } from '@/features/home/MakeupReselect';
 import { loadHomeSummary } from '@/features/home/apiData';
+import { loadUnsentShare } from '@/features/home/unsentShare';
+import { useKakaoShare } from '@/features/sharing/useKakaoShare';
+import { confirmShareSent } from '@/apis/shares';
 import { usePreparation } from '@/features/home/PreparationProvider';
 import { homeIntroductionCard, preparationView, stepIds } from '@/features/home/preparationModel';
 import { lessonRef } from '@/features/lesson-api/model';
@@ -44,6 +47,8 @@ export default function Screen() {
   const hide = useSubmission();
   const handoff = useSubmission();
   const draft = useTutoringDraft();
+  const sharing = useKakaoShare();
+  const openingUnsent = useRef(false);
   const [installOpen, setInstallOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [makeup, setMakeup] = useState<{ tutoringId: number; requestId: number } | null>(null);
@@ -107,6 +112,25 @@ export default function Screen() {
     weekday: 'long',
     timeZone: 'Asia/Seoul',
   }).format(new Date(`${daily.date}T00:00:00+09:00`));
+  const unsentList = () => router.push('/settings/sent-records?status=unsent');
+  // 가장 오래된 카드의 카톡 공유 창을 바로 엽니다.
+  const reopenUnsent = async (task: (typeof daily.tasks)[number]) => {
+    if (openingUnsent.current) return;
+    openingUnsent.current = true;
+    const unsent = task.unsent!;
+    try {
+      const options = await loadUnsentShare(unsent, task.count ?? 0).catch(() => null);
+      if (!options) return unsentList();
+      await sharing.share(options);
+      // 새로 보낸 것과 같은 안내라 처음 기록도 보냄으로 바꿉니다.
+      await confirmShareSent(unsent.shareId);
+    } catch {
+      /* 닫거나 실패하면 '안 보낸 카톡'에 그대로 남습니다. */
+    } finally {
+      openingUnsent.current = false;
+      summary.retry();
+    }
+  };
   const openFromCurriculum = (curriculumId: number) => {
     // 이미 불러온 커리큘럼이면 고치던 값을 그대로 둡니다.
     if (draft.curriculumHandoff?.curriculumId === curriculumId) {
@@ -233,9 +257,11 @@ export default function Screen() {
             if (task.tutoringId && task.makeupRequestId)
               setMakeup({ tutoringId: task.tutoringId, requestId: task.makeupRequestId });
             else router.push('/schedule');
-          } else router.push('/settings/sent-records?status=unsent');
+          } else if (task.id === 'messages' && task.unsent) void reopenUnsent(task);
+          else unsentList();
         }}
       />
+      {sharing.dialog}
       {makeup && (
         <MakeupReselect
           {...makeup}

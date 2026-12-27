@@ -124,6 +124,7 @@ export const s = StyleSheet.create({
   dayText: { ...t.body[4].regular, color: c.text.default.normal },
   selectedDay: { backgroundColor: c.action.default },
   selectedDayText: { color: c.text.default.inverse },
+  disabledDayText: { color: c.text.default.weak, opacity: 0.4 },
   weekText: { ...t.caption[1].medium, color: c.text.default.weak },
   timeOption: {
     minHeight: 44,

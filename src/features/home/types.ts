@@ -1,3 +1,4 @@
+import type { HomeTodos } from '@/apis/home';
 export type HomeLesson = {
   id: string;
   studentName: string;
@@ -21,6 +22,8 @@ export type HomeTask = {
   tutoringId?: number;
   /** 다시 고를 보강 요청 ID */
   makeupRequestId?: number;
+  /** '안 보낸 카톡' 줄에서 다시 열 가장 오래된 공유 */
+  unsent?: NonNullable<HomeTodos['oldestUnsentShare']>;
 };
 export type HomeData = {
   teacherLabel: string;

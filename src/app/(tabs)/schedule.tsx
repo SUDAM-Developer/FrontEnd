@@ -11,7 +11,7 @@ import { ActionButton } from '@/components/ActionButton';
 import { Toast } from '@/components/Toast';
 import { getMonthlySchedule, getDailySchedule } from '@/apis/schedules';
 import { useApiResource } from '@/hooks/useApiResource';
-import { makeupResendAction } from '@/features/schedule/makeupAction';
+import { makeupResendAction, makeupTapAction } from '@/features/schedule/makeupAction';
 import { ScheduleScreen } from '@/features/schedule/ScheduleScreen';
 import { todayInSeoul, moveMonth } from '@/features/schedule/dates';
 export default function Screen() {
@@ -31,7 +31,7 @@ export default function Screen() {
     useCallback((signal) => getDailySchedule(date, signal), [date]),
     { keepData: true },
   );
-  const resend = adjusting ? makeupResendAction(adjusting) : null;
+  const resend = adjusting ? (makeupResendAction(adjusting) ?? makeupTapAction(adjusting)) : null;
   return (
     <>
       <Tabs.Screen options={{ headerShown: false }} />
@@ -82,7 +82,9 @@ export default function Screen() {
         onAdjust={(lesson) => {
           try {
             lessonRef(lesson);
-            setAdjustMode(makeupResendAction(lesson) === null ? 'choose' : 'makeup');
+            setAdjustMode(
+              lesson.status === 'CANCELED' || makeupResendAction(lesson) ? 'makeup' : 'choose',
+            );
             setAdjusting(lesson);
           } catch {
             setNotice('수업 정보를 확인할 수 없어요. 다시 조회해 주세요.');

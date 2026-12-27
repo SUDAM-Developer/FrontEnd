@@ -9,7 +9,7 @@ import addImage from '../../../assets/images/ic_add_header.svg';
 import calendarImage from '../../../assets/images/icons/calendar_16.svg';
 import { ActionButton } from '@/components/ActionButton';
 import { ScheduleListCard } from '@/components/ScheduleListCard';
-import { makeupResendAction } from './makeupAction';
+import { makeupResendAction, makeupTapAction } from './makeupAction';
 import type { DailySchedule, MonthlySchedule, ScheduleLesson } from '@/apis/schedules';
 import type { Resource } from '@/hooks/useApiResource';
 import { MonthCalendar } from './MonthCalendar';
@@ -67,6 +67,7 @@ export function ScheduleScreen({
     const finished = lesson.hasRecord || lesson.status === 'COMPLETED';
     const editable = lesson.hasRecord && lesson.sessionId != null && lesson.status !== 'CANCELED';
     const resend = makeupResendAction(lesson);
+    const tap = makeupTapAction(lesson);
     const cycle = lesson.cycle;
     const details = [
       cycle.startsNewCycle
@@ -105,6 +106,8 @@ export function ScheduleScreen({
                 : '기록하기'
         }
         finished={finished}
+        onPress={tap ? () => onAdjust(lesson) : undefined}
+        pressLabel={tap?.shareOnly ? '보강 후보 카톡 보내기' : '보강 후보 고르기'}
         showAction={
           Boolean(resend) || finished || lesson.action === 'RECORD' || lesson.action === 'ADJUST'
         }

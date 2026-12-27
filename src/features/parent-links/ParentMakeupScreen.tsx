@@ -7,7 +7,7 @@ import { AppGraphic } from '@/components/AppGraphic';
 import { NotificationThumbnail } from '@/components/NotificationThumbnail';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import { makeupPhase, parentDateLabel } from './makeupModel';
-import type { ParentMakeupAnswer, ParentMakeupData } from './makeupModel';
+import type { ParentMakeupAnswer, ParentMakeupCandidate, ParentMakeupData } from './makeupModel';
 import { s } from './styles';
 export function ParentMakeupScreen({
   data,
@@ -26,6 +26,8 @@ export function ParentMakeupScreen({
 }) {
   const [selected, setSelected] = useState(initialSelection);
   const submit = useSubmission();
+  // 서버 응답에는 확정한 후보가 없어, 이 화면에서 고른 값만 보여 줍니다.
+  const [picked, setPicked] = useState<ParentMakeupCandidate | null>(null);
   const insets = useSafeAreaInsets();
   const busy = submit.pending || externalPending;
   const phase = makeupPhase(data);
@@ -39,17 +41,28 @@ export function ParentMakeupScreen({
     const answer: ParentMakeupAnswer = other
       ? { choice: 'OTHER_DATE' }
       : { choice: 'CANDIDATE', candidateIndex: candidate!.index };
-    void submit.run((signal) => onAnswer(answer, signal), onAnswered);
+    const chosen = other ? null : candidate!;
+    void submit.run(
+      (signal) => onAnswer(answer, signal),
+      (result) => {
+        setPicked(chosen);
+        onAnswered(result);
+      },
+    );
   }
   const title =
     phase === 'confirmed'
-      ? '이미 일정이 확정되었어요'
+      ? picked
+        ? '일정이 확정되었어요'
+        : '이미 일정이 확정되었어요'
       : phase === 'expired'
         ? '후보가 모두 만료되었어요'
         : '다른 날짜를 요청했어요';
   const description =
     phase === 'confirmed'
-      ? '확정된 일정을 확인해주세요'
+      ? picked
+        ? `${parentDateLabel(picked.date, true)} ${picked.startTime}`
+        : '확정된 일정을 확인해주세요'
       : phase === 'expired'
         ? '선생님께 새 날짜를 요청해 주세요'
         : '선생님이 새 후보를 보내면 다시 선택할 수 있어요';

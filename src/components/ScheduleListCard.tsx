@@ -17,6 +17,8 @@ type Props = {
   actionLabel?: string;
   /** 넘기면 카드 전체가 버튼이 됩니다. 안쪽에 동작 버튼이 없는 카드에만 씁니다. */
   onPress?: () => void;
+  /** 카드를 누를 때 일어나는 일. 화면 읽기 프로그램에 알려 줍니다. */
+  pressLabel?: string;
 };
 
 /** 일정 목록 카드. 날짜·학생·회차는 사용하는 화면에서 전달합니다. */
@@ -33,6 +35,7 @@ export function ScheduleListCard({
   canceled = false,
   actionLabel,
   onPress,
+  pressLabel = '수정',
 }: Props) {
   const actionable = showAction ?? type !== 'schedule';
   const buttonLabel =
@@ -44,7 +47,7 @@ export function ScheduleListCard({
     <Card
       {...(onPress && {
         role: 'button' as const,
-        accessibilityLabel: [title, detail, '수정'].filter(Boolean).join(' '),
+        accessibilityLabel: [title, detail, pressLabel].filter(Boolean).join(' '),
         onPress,
       })}
       style={[s.card, type === 'reschedule' && s.reschedule, finished && s.finished]}

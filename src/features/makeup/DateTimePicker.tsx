@@ -12,17 +12,20 @@ export function CalendarPicker({
   calendarLabel = '보강 날짜 달력',
   onChange,
   onCancel,
+  min,
 }: {
   value: string;
   fallback: string;
+  /** 이 날짜(YYYY-MM-DD)보다 앞은 고를 수 없습니다. */
+  min?: string;
   title?: string;
   calendarLabel?: string;
   onChange: (date: string) => void;
   onCancel: () => void;
 }) {
-  const initial = (normalizeDate(value) ?? normalizeDate(fallback) ?? '2026-01-01')
-    .split('-')
-    .map(Number);
+  let first = normalizeDate(value) ?? normalizeDate(fallback) ?? '2026-01-01';
+  if (min && first < min) first = min;
+  const initial = first.split('-').map(Number);
   const [month, setMonth] = useState({ year: initial[0], month: initial[1] });
   // 일정 화면 달력과 같게 월요일부터 시작합니다.
   const start = (new Date(Date.UTC(month.year, month.month - 1, 1)).getUTCDay() + 6) % 7;
@@ -75,6 +78,7 @@ export function CalendarPicker({
             {Array.from({ length: 7 }, (_, col) => {
               const day = row * 7 + col - start + 1;
               const date = `${month.year}-${String(month.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+              const disabled = Boolean(min && date < min);
               return day < 1 || day > count ? (
                 <View key={col} style={s.day} />
               ) : (
@@ -82,11 +86,18 @@ export function CalendarPicker({
                   key={col}
                   role="button"
                   accessibilityLabel={`${month.year}년 ${month.month}월 ${day}일`}
-                  accessibilityState={{ selected: normalizeDate(value) === date }}
+                  accessibilityState={{ selected: normalizeDate(value) === date, disabled }}
+                  disabled={disabled}
                   onPress={() => onChange(date)}
                   style={[s.day, normalizeDate(value) === date && s.selectedDay]}
                 >
-                  <Text style={[s.dayText, normalizeDate(value) === date && s.selectedDayText]}>
+                  <Text
+                    style={[
+                      s.dayText,
+                      normalizeDate(value) === date && s.selectedDayText,
+                      disabled && s.disabledDayText,
+                    ]}
+                  >
                     {day}
                   </Text>
                 </Pressable>
@@ -106,8 +117,10 @@ export function TimePicker({
   value,
   onChange,
   onCancel,
+  options = times,
 }: {
   value: string;
+  options?: string[];
   onChange: (time: string) => void;
   onCancel: () => void;
 }) {
@@ -117,7 +130,7 @@ export function TimePicker({
         시간 선택
       </Text>
       <ScrollView style={s.timeList} keyboardShouldPersistTaps="handled">
-        {times.map((time) => (
+        {options.map((time) => (
           <Pressable
             key={time}
             role="button"
