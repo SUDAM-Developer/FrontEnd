@@ -3,6 +3,7 @@ import { TUTORING_TEXTBOOK_DRAFT, useTutoringDraft } from './TutoringDraftProvid
 import {
   MAX_TEXTBOOKS,
   endsTooEarly,
+  formatClock,
   minuteSchedules,
   offTimeUnit,
   validSchedule,
@@ -194,10 +195,15 @@ export function TextbookScreen({ prefillSource }: TextbookScreenProps) {
             label={`${['월', '화', '수', '목', '금', '토', '일'][item.dayOfWeek - 1]}요일 시작 시간`}
             placeholder="HH:mm (예: 18:00)"
             value={item.startTime}
+            keyboardType="number-pad"
             errorMessage={offTimeUnit(item.startTime) ? TIME_UNIT_MESSAGE : undefined}
             onChangeText={(value) =>
               setSchedules((prev) =>
-                prev.map((v) => (v.dayOfWeek === item.dayOfWeek ? { ...v, startTime: value } : v)),
+                prev.map((v) =>
+                  v.dayOfWeek === item.dayOfWeek
+                    ? { ...v, startTime: formatClock(v.startTime, value) }
+                    : v,
+                ),
               )
             }
           />
@@ -205,6 +211,7 @@ export function TextbookScreen({ prefillSource }: TextbookScreenProps) {
             label={`${['월', '화', '수', '목', '금', '토', '일'][item.dayOfWeek - 1]}요일 종료 시간`}
             placeholder="HH:mm (예: 19:30)"
             value={item.endTime}
+            keyboardType="number-pad"
             errorMessage={
               offTimeUnit(item.endTime)
                 ? TIME_UNIT_MESSAGE
@@ -214,7 +221,11 @@ export function TextbookScreen({ prefillSource }: TextbookScreenProps) {
             }
             onChangeText={(value) =>
               setSchedules((prev) =>
-                prev.map((v) => (v.dayOfWeek === item.dayOfWeek ? { ...v, endTime: value } : v)),
+                prev.map((v) =>
+                  v.dayOfWeek === item.dayOfWeek
+                    ? { ...v, endTime: formatClock(v.endTime, value) }
+                    : v,
+                ),
               )
             }
             helperText={END_TIME_MESSAGE}

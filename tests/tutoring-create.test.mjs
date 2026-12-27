@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTutoringRequest, validSchedule } from '../src/features/tutoring/createModel.ts';
+import {
+  buildTutoringRequest,
+  formatClock,
+  validSchedule,
+} from '../src/features/tutoring/createModel.ts';
 const draft = () => ({
   operation: {
     reportFrequency: 'EVERY_LESSON',
@@ -113,4 +117,18 @@ test('추가한 교재를 첫 교재 뒤에 담고, 5권을 넘거나 이름이 
   assert.throws(() => buildTutoringRequest(d, parents, ''));
   d.textbook.extraBooks = [{ name: ' ', progressUnit: 'UNIT' }];
   assert.throws(() => buildTutoringRequest(d, parents, ''));
+});
+
+test('시각은 숫자만 쳐도 콜론이 붙고, 지울 때는 다시 붙이지 않는다', () => {
+  const type = (keys, value = '') => [...keys].reduce((v, k) => formatClock(v, v + k), value);
+  assert.equal(type('13'), '13:');
+  assert.equal(type('1330'), '13:30');
+  assert.equal(type('13:30'), '13:30');
+  assert.equal(type('930'), '09:30');
+  assert.equal(type('9:30'), '09:30');
+  assert.equal(type('13305'), '13:30');
+  assert.equal(formatClock('', '1800'), '18:00');
+  assert.equal(formatClock('13:', '13'), '13');
+  assert.equal(formatClock('13', '1'), '1');
+  assert.equal(formatClock('13:30', '1:30'), '1:30');
 });

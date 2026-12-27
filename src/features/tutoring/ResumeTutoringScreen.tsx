@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { formatPhone } from '@/utils/phone';
 import { getCurrentTutoringDraft } from '@/apis/tutoringDrafts';
 import { useApiResource } from '@/hooks/useApiResource';
 import { ApiState } from '@/components/ApiState';
@@ -132,10 +133,12 @@ export default function ResumeTutoringScreen() {
           {p.invite.parents.map((v, i) => (
             <Text key={i} style={s.text}>
               {{ MOTHER: '어머니', FATHER: '아버지', GUARDIAN: '보호자' }[v.label ?? 'GUARDIAN']} ·{' '}
-              {v.phone}
+              {formatPhone(v.phone)}
             </Text>
           ))}
-          {p.invite.studentPhone && <Text style={s.text}>학생 · {p.invite.studentPhone}</Text>}
+          {p.invite.studentPhone && (
+            <Text style={s.text}>학생 · {formatPhone(p.invite.studentPhone)}</Text>
+          )}
         </View>
         {saved.paymentRequestId && (
           <ActionButton
