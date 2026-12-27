@@ -72,6 +72,17 @@ const frequency = {
   NONE: 'NONE',
 } as const;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+/**
+ * 시각 입력에 콜론을 넣습니다. 끝에 이어 칠 때만 바꾸고, 지우거나 중간을 고칠 때는 그대로 둡니다.
+ * 앞 두 자리가 시가 될 수 없으면(예: 930) 한 자리 시로 보고 09:30으로 만듭니다.
+ */
+export function formatClock(previous: string, next: string) {
+  if (next.length <= previous.length || !next.startsWith(previous)) return next;
+  let digits = next.replace(/\D/g, '');
+  if (/^\d:$/.test(next) || Number(digits.slice(0, 2)) > 23) digits = `0${digits}`;
+  digits = digits.slice(0, 4);
+  return digits.length < 2 ? digits : `${digits.slice(0, 2)}:${digits.slice(2)}`;
+}
 /** 서버는 10분 단위가 아닌 수업 시간을 거절합니다. 다 입력한 시각만 검사합니다. */
 export const offTimeUnit = (time: string) => CLOCK.test(time) && !time.endsWith('0');
 /** 예전 저장값의 0초만 제거하며, 실제 초 단위 값은 그대로 두어 검증에서 거절합니다. */
