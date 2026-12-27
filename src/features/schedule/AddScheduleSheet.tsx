@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { semantic } from '@/styles/colors';
+import { BottomDim } from '@/components/BottomDim';
 import { getTutoringRecipients } from '@/apis/tutorings';
 import { apiMessage } from '@/hooks/useApiResource';
 import { UncertainEventError } from '@/apis/events';
@@ -109,8 +111,8 @@ export function AddScheduleSheet({
           : !selected
             ? '학생을 선택하면 학부모 링크 공유 여부를 설정할 수 있어요'
             : visible && shareable
-              ? '학부모 링크에도 보여요. 회차와 정산에는 영향이 없어요'
-              : '선생님만 보는 일정이에요. 회차와 정산에는 영향이 없어요';
+              ? '학부모 링크에도 보여요. 회차와 정산에는 영향이 없어요.'
+              : '선생님만 보는 일정이에요. 회차와 정산에는 영향이 없어요.';
   useEffect(() => {
     if (Platform.OS === 'ios' && selectedId !== undefined)
       AccessibilityInfo.announceForAccessibility(parentHint);
@@ -344,6 +346,7 @@ export function AddScheduleSheet({
                 )}
               </ScrollView>
               <View style={s.footer}>
+                <BottomDim color={semantic.surface.subtle} />
                 <ActionButton
                   label={
                     initialEvent ? '수정 저장하기' : submission.error ? '다시 추가하기' : '추가하기'

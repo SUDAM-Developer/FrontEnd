@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BottomDim } from '@/components/BottomDim';
 import { ActionButton } from '@/components/ActionButton';
 import { Chip } from '@/components/Chip';
 import { FieldLabel, TextField } from '@/components/FormFields';
@@ -126,8 +127,8 @@ export function IntroductionInputScreen({
           <View style={s.notice}>
             <Text style={s.noticeText}>
               {referenceCount === null
-                ? '소개서 정보를 입력해 주세요. 진단과 미리보기는 무료예요'
-                : `인기 선생님 소개서 ${referenceCount}건을 바탕으로 만들어요.\n진단과 미리보기는 무료예요`}
+                ? '소개서 정보를 입력해 주세요. 진단과 미리보기는 무료예요.'
+                : `인기 선생님 소개서 ${referenceCount}건을 바탕으로 만들어요.\n진단과 미리보기는 무료예요.`}
             </Text>
           </View>
 
@@ -278,6 +279,7 @@ export function IntroductionInputScreen({
         </ScrollView>
 
         <View style={s.cta}>
+          <BottomDim />
           {complete ? null : (
             <Text style={s.helpText}>필수항목을 모두 채우면 진단받을 수 있어요.</Text>
           )}

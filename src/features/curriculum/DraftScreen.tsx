@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BottomDim } from '@/components/BottomDim';
 import { AiDraftTag } from '@/components/AiDraftTag';
 import { Chip } from '@/components/Chip';
 import { TextInput } from '@/components/TextInput';
@@ -255,7 +256,12 @@ export function DraftScreen({
           )}
         </ScrollView>
 
-        {footer ? <View style={s.cta}>{footer}</View> : null}
+        {footer ? (
+          <View style={s.cta}>
+            <BottomDim />
+            {footer}
+          </View>
+        ) : null}
       </View>
       {children}
     </SafeAreaView>

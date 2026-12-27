@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BottomDim } from '@/components/BottomDim';
 import { getRecordForm, updateLessonRecord } from '@/apis/lessons';
 import { ActionButton } from '@/components/ActionButton';
 import { ApiState } from '@/components/ApiState';
@@ -238,6 +239,7 @@ function Editor({
           </View>
         </ScrollView>
         <View style={s.footer}>
+          <BottomDim />
           {error ? (
             <Text role="alert" style={s.warning}>
               {error}

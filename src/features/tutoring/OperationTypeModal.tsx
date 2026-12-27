@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BottomDim } from '@/components/BottomDim';
 import { ActionButton } from '@/components/ActionButton';
 import { semantic } from '@/styles/colors';
 import { gap, padding, radius } from '@/styles/measurement';
@@ -71,6 +72,7 @@ export function OperationTypeModal({
             <Text style={s.hint}>과외마다 언제든 바꿀 수 있어요</Text>
           </ScrollView>
           <View style={s.footer}>
+            <BottomDim color={semantic.surface.subtle} />
             <ActionButton label="이대로 시작하기" onPress={onConfirm} />
           </View>
         </View>

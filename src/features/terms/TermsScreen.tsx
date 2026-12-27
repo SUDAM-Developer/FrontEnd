@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { BottomDim } from '@/components/BottomDim';
 import { ActionButton } from '@/components/ActionButton';
 import { ListFooter } from '@/components/ListFooter';
 import { Loading } from '@/components/Loading';
@@ -149,6 +150,7 @@ export default function TermsScreen({ onSave, documents, initialChecked = false 
           ))}
         </ScrollView>
         <View style={s.footer}>
+          <BottomDim />
           <ListFooter
             label="개인정보처리방침"
             accessibilityLabel="개인정보처리방침 보기"

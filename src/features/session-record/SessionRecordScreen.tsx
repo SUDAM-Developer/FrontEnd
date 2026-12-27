@@ -1,3 +1,4 @@
+import { BottomDim } from '@/components/BottomDim';
 import { TextbookProgressCard } from '@/components/TextbookProgressCard';
 import { useRef, useState } from 'react';
 import {
@@ -424,6 +425,7 @@ export function SessionRecordScreen({
           </View>
         </ScrollView>
         <View style={r.footer}>
+          <BottomDim />
           {submit.error || saveError ? (
             <View role="alert" style={s.toast}>
               <Text style={s.toastText}>{saveError ?? '다시 시도해주세요'}</Text>

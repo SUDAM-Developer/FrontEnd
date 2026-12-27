@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { semantic } from '@/styles/colors';
+import { BottomDim } from '@/components/BottomDim';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
 import { ActionButton } from '@/components/ActionButton';
 import { FullPaymentConfirmDialog } from '@/features/income/FullPaymentConfirmDialog';
@@ -117,6 +119,7 @@ export function FirstInvoiceSheet({
           )}
         </ScrollView>
         <View style={s.actions}>
+          <BottomDim color={semantic.surface.subtle} />
           {(state.status === 'error' || uncertain) && (
             <ActionButton
               label="입금 상태 다시 확인"

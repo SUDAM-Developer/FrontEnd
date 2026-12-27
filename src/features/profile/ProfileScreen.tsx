@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { BottomDim } from '@/components/BottomDim';
 import { ActionButton } from '@/components/ActionButton';
 import { ChipSelectField, FieldLabel, isTooLong, TOO_LONG_MESSAGE } from '@/components/FormFields';
 import { Loading } from '@/components/Loading';
@@ -201,6 +202,7 @@ export default function ProfileScreen({
           />
         </ScrollView>
         <View style={s.footer}>
+          <BottomDim />
           {failed && (
             <View role="alert" accessibilityLiveRegion="assertive" style={s.error}>
               <Text style={s.errorText}>연결이 불안정해요. 다시 시도해 주세요.</Text>

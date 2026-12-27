@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BottomDim } from '@/components/BottomDim';
 import { ActionButton } from '@/components/ActionButton';
 import { semantic as c } from '@/styles/colors';
 import { typography as t } from '@/styles/typography';
@@ -55,6 +56,7 @@ export function CancellationComplete({ result, teacherLabel, onHome, onCoordinat
           </View>
         </ScrollView>
         <View style={[s.footer, { paddingBottom: 40 }]}>
+          <BottomDim />
           {!result.parentConsented && (
             <Text style={v.consentHint}>
               {result.makeupUnavailableMessage ??

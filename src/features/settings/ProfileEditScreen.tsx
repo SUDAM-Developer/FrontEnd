@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomDim } from '@/components/BottomDim';
 import { ActionButton } from '@/components/ActionButton';
 import { Chip } from '@/components/Chip';
 import { FieldLabel } from '@/components/FormFields';
@@ -151,7 +152,7 @@ export function ProfileEditScreen({
             </View>
             <View style={s.notice}>
               <Text style={s.noticeText}>
-                바꾼 이름은 이후에 보내는 카톡 카드부터 적용돼요. 이미 보낸 리포트는 그대로예요
+                바꾼 이름은 이후에 보내는 카톡 카드부터 적용돼요. 이미 보낸 리포트는 그대로예요.
               </Text>
             </View>
           </View>
@@ -194,6 +195,7 @@ export function ProfileEditScreen({
         </ScrollView>
         {/* 시안의 버튼은 화면 맨 아래에서 56 떨어져 있습니다. */}
         <View style={[s.footer, { paddingBottom: Math.max(56 - insets.bottom, padding[20]) }]}>
+          <BottomDim />
           {failed && (
             <Text role="alert" style={s.error}>
               저장하지 못했어요. 다시 시도해 주세요.

@@ -258,7 +258,7 @@ function InvoiceSection({ token, invoice }: { token: string; invoice: ParentRepo
       </View>
       {current?.status === 'PAID' && (
         <Text role="status" style={s.paid}>
-          ✓ 선생님이 입금을 확인했어요
+          ✓ 선생님이 입금을 확인했어요.
         </Text>
       )}
       {current?.status === 'CONFIRM_REQUESTED' && (

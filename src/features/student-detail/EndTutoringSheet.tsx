@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { semantic } from '@/styles/colors';
+import { BottomDim } from '@/components/BottomDim';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
 import { ActionButton } from '@/components/ActionButton';
 import { endTutoring, getStudentDetail } from '@/apis/studentDetail';
@@ -87,6 +89,7 @@ export function EndTutoringSheet({
         )}
       </ScrollView>
       <View style={s.actions}>
+        <BottomDim color={semantic.surface.subtle} />
         {uncertain && submission.error ? (
           <ActionButton label="종료 상태 다시 확인" onPress={() => sheet.close(onReload)} />
         ) : (

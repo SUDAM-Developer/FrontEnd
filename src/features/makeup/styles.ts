@@ -28,12 +28,11 @@ export const s = StyleSheet.create({
   },
   heading: { ...t.heading[1].bold, color: c.text.default.strong, marginBottom: gap[8] },
   description: { ...t.body[4].medium, color: c.text.default.weak, marginBottom: gap[16] },
-  content: { paddingBottom: 0 },
+  content: { paddingBottom: padding[12] },
   // 시트 좌우 여백을 넘어 흰 배경이 끝까지 이어지게 합니다.
   cta: {
     flexShrink: 0,
     gap: gap[8],
-    marginTop: gap[12],
     marginHorizontal: -padding[24],
     paddingHorizontal: padding[24],
     paddingTop: padding[20],

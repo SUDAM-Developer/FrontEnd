@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BottomDim } from '@/components/BottomDim';
 import { ActionButton } from '@/components/ActionButton';
 import { Loading } from '@/components/Loading';
 import { ProgressBar } from '@/components/ProgressBar';
@@ -18,7 +19,7 @@ export type PrefillSource = 'lastTutoring' | 'curriculum';
 
 const PREFILL_NOTICE: Record<PrefillSource, string> = {
   lastTutoring: '지난 과외 계좌를 불러왔어요.',
-  curriculum: '커리큘럼에서 학생 정보, 교재, 요일을 채워두었어요',
+  curriculum: '커리큘럼에서 학생 정보, 교재, 요일을 채워두었어요.',
 };
 
 export const isPrefillSource = (value: unknown): value is PrefillSource =>
@@ -109,6 +110,7 @@ export function TutoringFormLayout({
         </ScrollView>
 
         <View style={s.cta}>
+          <BottomDim />
           {toast ? (
             <View pointerEvents="none" style={s.toastSlot}>
               <View role="alert" accessibilityLiveRegion="assertive" style={s.toast}>

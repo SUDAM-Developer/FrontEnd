@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { semantic } from '@/styles/colors';
+import { BottomDim } from '@/components/BottomDim';
 import { ActionButton } from '@/components/ActionButton';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
 import { sheet as s } from './styles';
@@ -36,6 +38,7 @@ export function StartTutoringSheet({
         </Text>
       </ScrollView>
       <View style={s.actions}>
+        <BottomDim color={semantic.surface.subtle} />
         <ActionButton
           label="학생 정보로 커리큘럼 받기"
           onPress={() =>

@@ -7,6 +7,7 @@ import arrowRightImage from '../../../assets/images/arrow_right_16.svg';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BottomDim } from '@/components/BottomDim';
 import { getStudentDetail, saveSharingSettings } from '@/apis/studentDetail';
 import { useApiResource, apiMessage } from '@/hooks/useApiResource';
 import { ApiState } from '@/components/ApiState';
@@ -440,6 +441,7 @@ function Detail({
         </View>
         {active && d.endPreview && (
           <View style={s.footer}>
+            <BottomDim />
             <ActionButton
               label="수업 종료"
               accessibilityLabel="수업 종료 안내 보기"

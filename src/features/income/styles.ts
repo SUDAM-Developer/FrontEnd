@@ -140,11 +140,11 @@ export const sheet = StyleSheet.create({
   },
   handleArea: { alignItems: 'center', paddingTop: 12, paddingBottom: 24 },
   handle: { width: 56, height: 4, borderRadius: 4, backgroundColor: '#E8EAF2' },
-  body: { paddingHorizontal: 32, gap: 8 },
+  body: { paddingHorizontal: 32, paddingBottom: 16, gap: 8 },
   title: { fontSize: 20, lineHeight: 26, fontWeight: '700', color: '#383D48' },
   description: { fontSize: 14, lineHeight: 22, color: '#848A91' },
   label: { fontSize: 13, lineHeight: 20, fontWeight: '600', color: '#383D48' },
-  cta: { paddingHorizontal: 24, paddingTop: 40, paddingBottom: 20, gap: 8 },
+  cta: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 20, gap: 8 },
   row: { flexDirection: 'row', gap: 8 },
   flex: { flex: 1 },
   outstanding: {
