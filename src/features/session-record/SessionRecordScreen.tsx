@@ -290,7 +290,8 @@ export function SessionRecordScreen({
                         style={(value === '안 함' || value === '직접') && r.shortChip}
                       >
                         <Chip
-                          label={value}
+                          // 저장 값은 숫자 그대로 두고 글자에만 단위를 붙입니다.
+                          label={book.unit && /^\d+$/.test(value) ? `${book.unit} ${value}` : value}
                           muted
                           fill
                           selected={progress[book.id] === value}
