@@ -24,6 +24,7 @@ import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { CalendarPicker } from '@/features/makeup/DateTimePicker';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import type { ScheduleStudent } from '@/apis/schedules';
+const MEMO_MAX = 40;
 export const eventCategories = ['학교 시험', '교재비', '생일', '상담', '기타'] as const;
 export type ScheduleEventInput = {
   category: string;
@@ -113,11 +114,14 @@ export function AddScheduleSheet({
     if (Platform.OS === 'ios' && selectedId !== undefined)
       AccessibilityInfo.announceForAccessibility(parentHint);
   }, [parentHint, selectedId]);
+  const memoLength = memo.trim().length;
+  const memoTooLong = memoLength > MEMO_MAX;
+  const memoCount = `(${memoLength}/${MEMO_MAX})`;
   const valid =
     category.length > 0 &&
     student !== null &&
     validEventDate(date) &&
-    memo.trim().length <= 40 &&
+    !memoTooLong &&
     (student === 'none' || !!selected) &&
     (!visible || shareable);
   const close = () => {
@@ -161,7 +165,7 @@ export function AddScheduleSheet({
       onChangeText={setMemo}
       editable={!submission.pending}
       placeholder={category === '기타' ? '직접 입력해주세요' : '메모를 입력해 주세요'}
-      maxLength={40}
+      errorMessage={memoTooLong ? `메모는 ${MEMO_MAX}자까지 입력할 수 있어요` : undefined}
     />
   );
   return (
@@ -221,7 +225,12 @@ export function AddScheduleSheet({
                     ))}
                   </View>
                   {/* 서버에 따로 담을 항목이 없어 '기타' 내용은 메모로 저장합니다. */}
-                  {category === '기타' && <View style={s.otherInput}>{memoInput}</View>}
+                  {category === '기타' && (
+                    <View style={s.otherInput}>
+                      <Text style={[s.count, memoTooLong && s.error]}>{memoCount}</Text>
+                      {memoInput}
+                    </View>
+                  )}
                 </View>
                 <View>
                   <Label text="학생" />
@@ -301,7 +310,7 @@ export function AddScheduleSheet({
                 </View>
                 {category !== '기타' && (
                   <View>
-                    <Label text="메모" optional />
+                    <Label text="메모" optional count={memoCount} over={memoTooLong} />
                     {memoInput}
                   </View>
                 )}
@@ -414,11 +423,22 @@ export function AddScheduleSheet({
     </Modal>
   );
 }
-function Label({ text, optional = false }: { text: string; optional?: boolean }) {
+function Label({
+  text,
+  optional = false,
+  count,
+  over = false,
+}: {
+  text: string;
+  optional?: boolean;
+  count?: string;
+  over?: boolean;
+}) {
   return (
     <Text style={s.label}>
       {text}
       {!optional && <Text style={s.selectedText}>*</Text>}
+      {count && <Text style={[s.count, over && s.error]}> {count}</Text>}
     </Text>
   );
 }
@@ -444,7 +464,8 @@ const s = StyleSheet.create({
   subtitle: { fontSize: 13, lineHeight: 20, color: '#848A91', marginTop: -12 },
   label: { fontSize: 13, lineHeight: 20, fontWeight: '600', color: '#383D48', marginBottom: 8 },
   chips: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
-  otherInput: { marginTop: 8 },
+  otherInput: { marginTop: 8, gap: 4 },
+  count: { color: '#848A91', fontSize: 12, fontWeight: '400', textAlign: 'right' },
   select: {
     minHeight: 46,
     minWidth: 88,
