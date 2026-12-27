@@ -67,7 +67,11 @@ export function shareMessage(share: ApiShareResponse, kind: ShareKind, origin: s
       imageHeight: square ? 320 : 400,
       link,
     },
-    buttons: share.buttonTitle ? [{ title: share.buttonTitle.slice(0, 8), link }] : [],
+    // 수업 시간 변경은 서버가 버튼 문구를 내려줘도 버튼 없이 보냅니다.
+    buttons:
+      kind !== 'TIME_CHANGE' && share.buttonTitle
+        ? [{ title: share.buttonTitle.slice(0, 8), link }]
+        : [],
     serverCallbackArgs: { shareId: String(share.shareId) },
   };
 }
