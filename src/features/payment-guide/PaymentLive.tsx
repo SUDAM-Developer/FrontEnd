@@ -134,7 +134,8 @@ function Status({ id }: { id: string }) {
       data={paymentView(result)}
       showIntroduction={result.product === 'BUNDLE'}
       subtitle={
-        result.status === 'APPROVED'
+        // 기본 문구는 소개서가 포함된 묶음 상품용이라 다른 상품에는 쓰지 않습니다.
+        result.status === 'APPROVED' && result.product !== 'BUNDLE'
           ? '상품 이용 상태는 서버의 승인 결과에 따라 반영됩니다.'
           : undefined
       }
