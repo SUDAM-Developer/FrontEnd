@@ -169,23 +169,37 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
 
   // 첫 번째 학부모 번호는 필수, 나머지 번호는 입력했다면 올바른 형식이어야 합니다.
   const optionalOk = (phone: string) => phone.length === 0 || isValidPhone(phone);
-  // 저장한 뒤 초대 공유 창을 닫으면 다음으로 넘어갑니다.
-  const shareClosed = savedId !== null && !sharing.dialog;
+  // 초대를 보냈거나 저장한 뒤 뒤로 가기를 누르면 다음으로 넘어갑니다. 공유를 취소하면 이 화면에 남습니다.
+  const [finished, setFinished] = useState(false);
   useEffect(() => {
-    if (shareClosed && firstInvoiceId === null) router.replace('/home');
-  }, [shareClosed, firstInvoiceId, router]);
+    if (finished && firstInvoiceId === null) router.replace('/home');
+  }, [finished, firstInvoiceId, router]);
+
+  function shareInvite(tutoringId: number) {
+    void sharing
+      .share({ kind: 'INVITE', tutoringId })
+      .then(() => {
+        if (active.current) setFinished(true);
+      })
+      .catch(() => {});
+  }
 
   const canProceed =
-    savedId === null &&
-    (uncertain ||
-      (Boolean(saved || (draft.student && draft.textbook && draft.settlement)) &&
-        !uncertain &&
-        isValidPhone(parents[0].phone) &&
-        parents.slice(1).every((p) => optionalOk(p.phone)) &&
-        optionalOk(studentPhone)));
+    savedId !== null
+      ? !sharing.dialog && !finished
+      : uncertain ||
+        (Boolean(saved || (draft.student && draft.textbook && draft.settlement)) &&
+          isValidPhone(parents[0].phone) &&
+          parents.slice(1).every((p) => optionalOk(p.phone)) &&
+          optionalOk(studentPhone));
 
   async function submit() {
     if (!canProceed || locked.current) return;
+    // 이미 저장한 과외는 다시 저장하지 않고 초대만 다시 보냅니다.
+    if (savedId !== null) {
+      shareInvite(savedId);
+      return;
+    }
     let body: TutoringCreateRequest | undefined;
     try {
       if (!uncertain && !saved) body = buildTutoringRequest(draft, parents, studentPhone);
@@ -222,7 +236,7 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
       );
       setSavedId(result.tutoringId);
       setSavedFrequency(reportFrequency);
-      void sharing.share({ kind: 'INVITE', tutoringId: result.tutoringId }).catch(() => {});
+      shareInvite(result.tutoringId);
       // 과외 저장 성공은 카카오 초대 발송 완료가 아닙니다.
       // 저장본으로 만든 경우에는 따로 작성 중인 입력을 지우지 않습니다.
       if (!saved) draft.reset();
@@ -255,12 +269,20 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
       canProceed={canProceed}
       submitting={submitting}
       onNext={submit}
-      ctaLabel={uncertain ? '같은 저장 요청 다시 확인' : '저장하고 초대 링크 보내기'}
+      ctaLabel={
+        savedId !== null
+          ? '초대 링크 보내기'
+          : uncertain
+            ? '같은 저장 요청 다시 확인'
+            : '저장하고 초대 링크 보내기'
+      }
+      // 저장한 뒤에는 앞 단계의 입력이 비어 있어 되돌아가지 않습니다.
+      onBack={savedId !== null ? () => setFinished(true) : undefined}
       loadingOverlay={false}
       toast={message || undefined}
     >
       {sharing.dialog}
-      {shareClosed && firstInvoiceId !== null && (
+      {finished && savedId !== null && firstInvoiceId !== null && (
         <FirstInvoiceAction
           autoOpen
           invoiceId={firstInvoiceId}
@@ -283,7 +305,7 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
         <ActionButton label="학생 목록에서 확인하기" onPress={() => router.replace('/students')} />
       ) : null}
       <View
-        pointerEvents={submitting || uncertain ? 'none' : 'auto'}
+        pointerEvents={submitting || uncertain || savedId !== null ? 'none' : 'auto'}
         accessibilityElementsHidden={submitting}
       >
         {parents.map((parent, index) => (

@@ -43,6 +43,8 @@ export type TutoringFormLayoutProps = {
   canProceed: boolean;
   submitting: boolean;
   onNext: () => void;
+  /** 있으면 뒤로 가기 버튼이 이전 화면 대신 이 동작을 합니다. */
+  onBack?: () => void;
   /** 하단 버튼 글자. 기본값은 "다음" */
   ctaLabel?: string;
   /** false면 로딩 중에 가운데 로딩 카드 없이 버튼만 로딩으로 바뀝니다. */
@@ -63,6 +65,7 @@ export function TutoringFormLayout({
   canProceed,
   submitting,
   onNext,
+  onBack,
   ctaLabel = '다음',
   loadingOverlay = true,
   toast,
@@ -72,7 +75,8 @@ export function TutoringFormLayout({
 }: TutoringFormLayoutProps) {
   const back = () => {
     if (submitting) return;
-    if (router.canGoBack()) router.back();
+    if (onBack) onBack();
+    else if (router.canGoBack()) router.back();
     else router.replace('/home');
   };
 
