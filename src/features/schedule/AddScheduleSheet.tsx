@@ -106,11 +106,9 @@ export function AddScheduleSheet({
         ? '학부모 링크를 사용할 수 없어요. 공유를 끄거나 다른 학생을 선택해 주세요'
         : selected && !shareable
           ? '연결된 학부모가 없어 공유할 수 없어요'
-          : !selected
-            ? '학생을 선택하면 학부모 링크 공유 여부를 설정할 수 있어요'
-            : visible && shareable
-              ? '학부모 링크에도 보여요. 회차와 정산에는 영향이 없어요'
-              : '선생님만 보는 일정이에요. 회차와 정산에는 영향이 없어요';
+          : visible && shareable
+            ? '학부모 링크에도 보여요. 회차와 정산에는 영향이 없어요'
+            : '선생님만 보는 일정이에요. 회차와 정산에는 영향이 없어요';
   useEffect(() => {
     if (Platform.OS === 'ios' && selectedId !== undefined)
       AccessibilityInfo.announceForAccessibility(parentHint);
@@ -307,20 +305,22 @@ export function AddScheduleSheet({
                     {memoInput}
                   </View>
                 )}
-                <View>
-                  <View style={s.toggle}>
-                    <Text style={s.label}>학부모님 링크에도 보이기</Text>
-                    <ToggleSwitch
-                      accessibilityLabel="학부모님 링크에도 보이기"
-                      value={visible}
-                      onValueChange={setVisible}
-                      disabled={(!shareable && !visible) || submission.pending}
-                    />
+                {selected && (
+                  <View>
+                    <View style={s.toggle}>
+                      <Text style={s.label}>학부모님 링크에도 보이기</Text>
+                      <ToggleSwitch
+                        accessibilityLabel="학부모님 링크에도 보이기"
+                        value={visible}
+                        onValueChange={setVisible}
+                        disabled={(!shareable && !visible) || submission.pending}
+                      />
+                    </View>
+                    <Text style={s.hint} role="status" accessibilityLiveRegion="polite">
+                      {parentHint}
+                    </Text>
                   </View>
-                  <Text style={s.hint} role="status" accessibilityLiveRegion="polite">
-                    {parentHint}
-                  </Text>
-                </View>
+                )}
                 {selected && linkState?.error && (
                   <ActionButton
                     label="학부모 연결 다시 확인"
