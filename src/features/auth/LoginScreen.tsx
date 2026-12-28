@@ -13,7 +13,7 @@ import { Toast } from '@/components/Toast';
 import { semantic } from '@/styles/colors';
 import { gap, grid, padding, radius } from '@/styles/measurement';
 import { typography } from '@/styles/typography';
-import { clearLoginNotice, peekLoginNotice } from './loginNotice';
+import { clearLoginNotice, peekLoginNotice, loginNoticeMessage } from './loginNotice';
 
 /** 카카오 로그인 디자인 가이드의 브랜드 색입니다. 서비스 토큰이 아니라 고정값으로 둡니다. */
 const KAKAO_YELLOW = '#FEE500';
@@ -52,7 +52,7 @@ type Props = {
 export default function LoginScreen({ onLogin = startKakaoLogin }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(() => peekLoginNotice() === 'failed');
+  const [failure, setFailure] = useState(() => loginNoticeMessage(peekLoginNotice()));
   const [withdrawn, setWithdrawn] = useState(() => peekLoginNotice() === 'withdrawn');
   const hideWithdrawn = useCallback(() => setWithdrawn(false), []);
   const inFlight = useRef(false);
@@ -79,7 +79,7 @@ export default function LoginScreen({ onLogin = startKakaoLogin }: Props) {
   async function login() {
     if (inFlight.current) return;
     inFlight.current = true;
-    setFailed(false);
+    setFailure(null);
     setWithdrawn(false);
     const request = new AbortController();
     controller.current = request;
@@ -90,7 +90,7 @@ export default function LoginScreen({ onLogin = startKakaoLogin }: Props) {
       if (!mounted.current || request.signal.aborted) return;
       router.replace('/terms');
     } catch {
-      if (mounted.current && !request.signal.aborted) setFailed(true);
+      if (mounted.current && !request.signal.aborted) setFailure('로그인하지 못했어요');
     } finally {
       inFlight.current = false;
       if (mounted.current) setLoading(false);
@@ -143,9 +143,9 @@ export default function LoginScreen({ onLogin = startKakaoLogin }: Props) {
               <Text style={s.kakaoLabel}>카카오로 시작하기</Text>
             </Pressable>
             <View style={s.feedbackSlot}>
-              {failed && (
+              {failure && (
                 <View role="alert" accessibilityLiveRegion="assertive" style={s.toast}>
-                  <Text style={s.toastText}>로그인하지 못했어요</Text>
+                  <Text style={s.toastText}>{failure}</Text>
                   <Pressable
                     role="button"
                     accessibilityLabel="카카오 로그인 다시 시도"
@@ -220,7 +220,7 @@ const s = StyleSheet.create({
   kakaoPressed: { opacity: 0.8 },
   kakaoSymbol: { width: 24, height: 24 },
   kakaoLabel: { ...typography.body[1].semiBold, color: semantic.text.default.neutral },
-  feedbackSlot: { height: 24, alignItems: 'center', justifyContent: 'center' },
+  feedbackSlot: { minHeight: 24, alignItems: 'center', justifyContent: 'center' },
   toast: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -229,8 +229,12 @@ const s = StyleSheet.create({
     paddingLeft: padding[12],
     gap: gap[8],
   },
-  toastText: { ...typography.caption[1].regular, color: semantic.text.default.inverse },
-  retry: { minHeight: 32, justifyContent: 'center', paddingRight: padding[12] },
+  toastText: {
+    flexShrink: 1,
+    ...typography.caption[1].regular,
+    color: semantic.text.default.inverse,
+  },
+  retry: { flexShrink: 0, minHeight: 32, justifyContent: 'center', paddingRight: padding[12] },
   retryText: {
     ...typography.caption[1].semiBold,
     color: semantic.text.default.inverse,

@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OnboardingProvider } from '@/features/onboarding/OnboardingProvider';
 import { PushBannerProvider } from '@/features/notifications/PushBannerProvider';
+import { TeacherPushReceiver } from '@/features/notifications/TeacherPushReceiver';
 import { useAppFonts } from '@/styles/fonts';
 export default function RootLayout() {
   const fontsReady = useAppFonts();
@@ -19,6 +20,7 @@ export default function RootLayout() {
         <AuthenticationRedirector />
         <TutoringDraftProvider>
           <PushBannerProvider>
+            <TeacherPushReceiver />
             <StatusBar style="dark" />
             <Stack
               screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#fff' } }}

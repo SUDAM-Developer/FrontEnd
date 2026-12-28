@@ -1,3 +1,4 @@
+import { releaseTeacherPush } from '@/features/home/teacherPush';
 import { API_URL } from '@/config/api';
 import { request, setAccessToken } from './client';
 
@@ -24,6 +25,8 @@ export function getMe(signal?: AbortSignal) {
 
 export async function logout() {
   try {
+    // 기기 알림 정리에 실패해도 로그인 세션 종료는 계속 진행합니다.
+    await releaseTeacherPush().catch(() => {});
     await request<null>('/api/v1/auth/logout', { method: 'POST' });
   } finally {
     setAccessToken(null);

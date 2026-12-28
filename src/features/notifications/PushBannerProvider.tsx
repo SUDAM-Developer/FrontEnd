@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { ReactNode } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { subscribeSession } from '@/apis/session';
 import { PushBanner } from '@/components/PushBanner';
 import type { NotificationThumbnailType } from '@/components/NotificationThumbnail';
 export type BannerNotification = {
@@ -44,6 +45,7 @@ export function PushBannerProvider({ children }: { children: ReactNode }) {
       setQueue((current) => (id ? current.filter((item) => item.id !== id) : current.slice(1))),
     [],
   );
+  useEffect(() => subscribeSession(() => setQueue([])), []);
   useEffect(() => {
     const sub = AppState.addEventListener('change', setAppState);
     return () => sub.remove();
