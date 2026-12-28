@@ -57,3 +57,65 @@ test('입금 전 안내는 일부 입금을 가정하지 않고 청구 이름과
   assert.match(text, /360,000원/);
   assert.doesNotMatch(text, /일부|이번.*월/);
 });
+
+test('확정 입금은 카드·합계를 함께 갱신하며 같은 응답을 다시 반영해도 중복 가산하지 않는다', async () => {
+  const { applyConfirmedPayment } = await import('../src/features/income/paymentResult.ts');
+  const first = { ...base, receivedAmount: 0, balance: 360000, status: 'PENDING' };
+  const other = { ...first, id: '2', billedAmount: 200000, balance: 200000 };
+  const data = {
+    summary: { expectedAmount: 560000, receivedAmount: 0, outstandingAmount: 560000 },
+    invoices: [first, other],
+  };
+  const partial = { ...first, receivedAmount: 120000, balance: 240000, status: 'PARTIAL' };
+  const saved = applyConfirmedPayment(data, partial);
+  assert.deepEqual(saved.summary, {
+    expectedAmount: 560000,
+    receivedAmount: 120000,
+    outstandingAmount: 440000,
+  });
+  assert.equal(saved.invoices[0], partial);
+  assert.equal(saved.invoices[1], other);
+  assert.deepEqual(applyConfirmedPayment(saved, partial), saved);
+  assert.equal(data.invoices[0], first);
+});
+test('두 번째 일부 입금과 전액 완료는 이미 확인한 금액을 다시 더하지 않는다', async () => {
+  const { applyConfirmedPayment } = await import('../src/features/income/paymentResult.ts');
+  const partial = { ...base, balance: 240000, status: 'PARTIAL' };
+  const data = {
+    summary: { expectedAmount: 560000, receivedAmount: 120000, outstandingAmount: 440000 },
+    invoices: [partial],
+  };
+  const next = { ...partial, receivedAmount: 200000, balance: 160000 };
+  const saved = applyConfirmedPayment(data, next);
+  assert.deepEqual(saved.summary, {
+    expectedAmount: 560000,
+    receivedAmount: 200000,
+    outstandingAmount: 360000,
+  });
+  const paid = applyConfirmedPayment(saved, {
+    ...next,
+    receivedAmount: 360000,
+    balance: 0,
+    status: 'PAID',
+  });
+  assert.deepEqual(paid.summary, {
+    expectedAmount: 560000,
+    receivedAmount: 360000,
+    outstandingAmount: 200000,
+  });
+  assert.equal(paid.invoices[0].status, 'PAID');
+});
+test('서버의 실제 잔액을 사용하고 현재 목록 밖 청구는 합계에 가산하지 않는다', async () => {
+  const { applyConfirmedPayment } = await import('../src/features/income/paymentResult.ts');
+  const before = { ...base, balance: 300000, status: 'PARTIAL' };
+  const data = {
+    summary: { expectedAmount: 500000, receivedAmount: 120000, outstandingAmount: 380000 },
+    invoices: [before],
+  };
+  assert.equal(
+    applyConfirmedPayment(data, { ...before, receivedAmount: 200000, balance: 210000 }).summary
+      .outstandingAmount,
+    290000,
+  );
+  assert.equal(applyConfirmedPayment(data, { ...before, id: 'outside' }), data);
+});
