@@ -1,4 +1,11 @@
 import type { LessonContext, SessionRecord, Textbook } from '../session-record/types';
+export const homeworkResultCodes = { 완료: 'DONE', 일부: 'PARTIAL', 안함: 'NOT_DONE' } as const;
+export const hasPreviousHomework = (value: string | null | undefined) => Boolean(value?.trim());
+export const validProgressValue = (value: string, minimum = 0) =>
+  /^\d+$/.test(value) &&
+  Number.isSafeInteger(Number(value)) &&
+  Number(value) >= minimum &&
+  Number(value) <= 2147483647;
 export type LessonRef = { sessionId: number } | { scheduleId: number; originalDate: string };
 export const positiveId = (v: unknown): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
@@ -127,10 +134,12 @@ export function toLesson(form: RecordForm, teacherLabel: string): LessonContext 
       name: b.name,
       unit: units[b.progressUnit] ?? b.customUnitLabel ?? '',
       previousProgress: `${units[b.progressUnit] ?? b.customUnitLabel ?? ''} ${b.lastPosition}`,
-      suggestions: [1, 2, 3].map((n) => String(b.lastPosition + n)),
+      suggestions: [1, 2, 3]
+        .map((n) => String(b.lastPosition + n))
+        .filter((v) => validProgressValue(v)),
     })),
     homeworkSuggestions: [],
-    previousHomework: form.previousHomework,
+    previousHomework: form.previousHomework?.trim() || null,
   };
 }
 export function recordBody(ref: LessonRef, form: RecordForm, record: SessionRecord) {
@@ -140,11 +149,7 @@ export function recordBody(ref: LessonRef, form: RecordForm, record: SessionReco
     if (!book || seen.has(p.book.id)) throw new Error('교재 정보를 다시 확인해 주세요.');
     seen.add(p.book.id);
     if (p.skipped) return [];
-    if (
-      !/^\d+$/.test(p.value) ||
-      !Number.isSafeInteger(Number(p.value)) ||
-      Number(p.value) < book.lastPosition + 1
-    )
+    if (!validProgressValue(p.value, book.lastPosition + 1))
       throw new Error('진도는 지난 진도보다 큰 숫자로 입력해 주세요.');
     return [
       {
@@ -154,17 +159,20 @@ export function recordBody(ref: LessonRef, form: RecordForm, record: SessionReco
       },
     ];
   });
+  if (
+    hasPreviousHomework(form.previousHomework) &&
+    !Object.hasOwn(homeworkResultCodes, record.previousHomework)
+  )
+    throw new Error('지난 숙제 수행을 선택해 주세요.');
   if (record.nextHomework.length > 100 || record.observation.length > 100)
     throw new Error('숙제와 관찰 메모는 각각 100자 이내로 입력해 주세요.');
   return {
     ...ref,
     progress,
     understanding: ({ 상: 'HIGH', 중: 'MEDIUM', 하: 'LOW' } as const)[record.understanding],
-    ...(form.previousHomework
+    ...(hasPreviousHomework(form.previousHomework)
       ? {
-          previousHomeworkResult: ({ 완료: 'DONE', 일부: 'PARTIAL', 안함: 'NOT_DONE' } as const)[
-            record.previousHomework
-          ],
+          previousHomeworkResult: homeworkResultCodes[record.previousHomework],
         }
       : {}),
     nextHomework: record.nextHomework,
