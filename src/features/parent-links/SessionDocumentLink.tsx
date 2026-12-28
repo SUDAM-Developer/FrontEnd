@@ -22,6 +22,27 @@ export function SessionDocumentLink({
   const params = useLocalSearchParams<{ token?: string; sessionId?: string }>();
   const token = typeof params.token === 'string' ? params.token : '',
     id = typeof params.sessionId === 'string' ? params.sessionId : '';
+  return (
+    <Content
+      key={`${audience}:${token}:${id}:${kind}`}
+      token={token}
+      id={id}
+      kind={kind}
+      audience={audience}
+    />
+  );
+}
+function Content({
+  token,
+  id,
+  kind,
+  audience,
+}: {
+  token: string;
+  id: string;
+  kind: 'lesson-update' | 'homework';
+  audience: 'parent' | 'student';
+}) {
   const { state, retry } = useApiResource(
     useCallback(
       (signal) => getSessionDocument(token, id, kind, audience, signal),

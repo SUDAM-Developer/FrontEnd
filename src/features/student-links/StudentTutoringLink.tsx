@@ -18,6 +18,9 @@ const eventLabels: Record<string, string> = {
 export function StudentTutoringLink() {
   const params = useLocalSearchParams<{ token?: string }>();
   const token = typeof params.token === 'string' ? params.token : '';
+  return <Content key={token} token={token} />;
+}
+function Content({ token }: { token: string }) {
   const { state, retry } = useApiResource(
     useCallback((signal) => getStudentLink(token, signal), [token]),
   );

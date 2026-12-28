@@ -191,3 +191,30 @@ test('숙제 알림 동의 철회는 공개 DELETE 뒤 서버 상태가 해제�
     delete globalThis.__publicRequest;
   }
 });
+
+test('공개 계획서의 교재 단위를 Unit·단원·Chapter로 구분하고 알 수 없는 단위를 만들지 않는다', () => {
+  const value = tutoring();
+  value.info.textbooks = [
+    { name: 'Unit 교재', progressUnit: 'UNIT', startPosition: 3 },
+    { name: '단원 교재', progressUnit: 'SECTION', startPosition: 2 },
+    { name: 'Chapter 교재', progressUnit: 'CHAPTER', startPosition: 4 },
+    { name: '직접 단위', progressUnit: 'CUSTOM', customUnitLabel: '강', startPosition: 5 },
+  ];
+  assert.deepEqual(
+    parseParentTutoring(value).info.textbooks.map((v) => v.start),
+    ['Unit 3', '2단원', 'Chapter 4', '5강'],
+  );
+  value.info.textbooks = [{ name: '교재', progressUnit: 'UNKNOWN', startPosition: 2 }];
+  assert.throws(() => parseParentTutoring(value));
+});
+test('지난 미납은 별도 필드로 보존하고 이번 금액·입금액·잔액에 합산하지 않는다', () => {
+  const v = parseParentInvoice(
+    { ...invoice(), previousUnpaidAmount: 50000, status: 'CONFIRM_REQUESTED' },
+    '4',
+  );
+  assert.equal(v.previousUnpaidAmount, 50000);
+  assert.equal(v.amount, 375000);
+  assert.equal(v.paidAmount, 100000);
+  assert.equal(v.balance, 275000);
+  assert.equal(mayRequestConfirmation(v), false);
+});

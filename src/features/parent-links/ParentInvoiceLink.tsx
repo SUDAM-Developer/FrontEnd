@@ -83,6 +83,9 @@ function Content({ token, id }: { token: string; id: string }) {
           <Text role="status" style={s.note}>
             {labels[d.status]}
           </Text>
+          {(d.previousUnpaidAmount ?? 0) > 0 && (
+            <Text style={s.text}>지난 미납액 {won(d.previousUnpaidAmount!)}</Text>
+          )}
           {d.adjustmentReason && <Text style={s.text}>수정 사유: {d.adjustmentReason}</Text>}
         </View>
         {d.status !== 'CANCELED' && (

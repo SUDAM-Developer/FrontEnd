@@ -2,7 +2,7 @@ import { ApiError, request } from './client';
 import { parseParentMakeup, validAnswer } from '@/features/parent-links/makeupModel';
 import type { ParentMakeupAnswer } from '@/features/parent-links/makeupModel';
 function path(token: string, id: string) {
-  if (!token.trim() || !/^[1-9]\d*$/.test(id))
+  if (!token.trim() || !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id)))
     throw new Error('링크 주소를 확인해 주세요. 선생님께 새 링크를 요청할 수 있어요.');
   return `/api/v1/links/${encodeURIComponent(token)}/makeup-requests/${encodeURIComponent(id)}`;
 }
