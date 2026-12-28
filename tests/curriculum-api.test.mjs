@@ -103,3 +103,38 @@ test('쓸 이용권이 있거나 이미 만든 학생은 입금 확인 중이어
   assert.equal(voucherStatusFor(false, passes(0, false)), 'required');
   assert.equal(voucherStatusFor(true, passes(0, true)), 'used');
 });
+
+test('연장 응답 유실은 동일 이용권의 실제 연장 결과로 복구하고 POST는 반복하지 않는다', async () => {
+  let reads = 0,
+    posts = 0;
+  const extended = {
+    ...pass(),
+    extended: true,
+    extendable: false,
+    expiresAt: '2027-02-15T10:00:00',
+  };
+  globalThis.__passSettings = async () => ({
+    curriculumPass: {
+      availableCount: 1,
+      hasPendingRequest: false,
+      items: [++reads === 1 ? pass() : extended],
+    },
+  });
+  globalThis.__passRequest = async () => {
+    posts++;
+    throw new TypeError('응답 유실');
+  };
+  assert.deepEqual(await api.extendCurriculumPass('21', new AbortController().signal), extended);
+  assert.equal(reads, 2);
+  assert.equal(posts, 1);
+  reads = 0;
+  globalThis.__passSettings = async () => ({
+    curriculumPass: {
+      availableCount: 1,
+      hasPendingRequest: false,
+      items: [++reads === 1 ? pass() : { ...extended, passId: 22 }],
+    },
+  });
+  await assert.rejects(api.extendCurriculumPass('21', new AbortController().signal), /응답 유실/);
+  assert.equal(posts, 2);
+});
