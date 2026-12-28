@@ -1,4 +1,5 @@
 import { BottomDim } from '@/components/BottomDim';
+import { hasPreviousHomework, validProgressValue } from '@/features/lesson-api/model';
 import { TextbookProgressCard } from '@/components/TextbookProgressCard';
 import { useRef, useState } from 'react';
 import {
@@ -131,7 +132,7 @@ export function SessionRecordScreen({
         (progress[book.id] !== '직접' || Boolean(customProgress[book.id]?.trim())) &&
         (!numericProgress ||
           progress[book.id] === '안 함' ||
-          /^\d+$/.test(
+          validProgressValue(
             progress[book.id] === '직접'
               ? (customProgress[book.id] ?? '')
               : (progress[book.id] ?? ''),
@@ -141,7 +142,7 @@ export function SessionRecordScreen({
     !saveBlocked &&
     validProgress &&
     selectedUnderstanding !== null &&
-    (homework !== null || (numericProgress && !lesson.previousHomework)) &&
+    (homework !== null || (numericProgress && !hasPreviousHomework(lesson.previousHomework))) &&
     !editingBook;
   const dirty =
     Object.values(progress).some(Boolean) ||
@@ -156,7 +157,7 @@ export function SessionRecordScreen({
       !canSave ||
       submit.pending ||
       !selectedUnderstanding ||
-      (!homework && (!numericProgress || Boolean(lesson.previousHomework)))
+      (!homework && (!numericProgress || hasPreviousHomework(lesson.previousHomework)))
     )
       return;
     Keyboard.dismiss();
@@ -252,7 +253,7 @@ export function SessionRecordScreen({
       />
     );
   // 지난 숙제가 없는 운영 회차는 수행 여부를 고를 수 없어 필수 표시를 하지 않습니다.
-  const homeworkRequired = !(numericProgress && !lesson.previousHomework);
+  const homeworkRequired = !(numericProgress && !hasPreviousHomework(lesson.previousHomework));
   const hasBooks = books.length > 0;
   const required = <Text style={r.required}>*</Text>;
   return (
@@ -359,9 +360,16 @@ export function SessionRecordScreen({
                     accessibilityLabel={`${book.name} 진도 직접 입력`}
                     value={customProgress[book.id] ?? ''}
                     editable={!submit.pending}
-                    maxLength={numericProgress ? 9 : 100}
+                    maxLength={numericProgress ? 10 : 100}
                     keyboardType={numericProgress ? 'number-pad' : 'default'}
                     placeholder="진도를 직접 입력해주세요"
+                    errorMessage={
+                      numericProgress &&
+                      Boolean(customProgress[book.id]) &&
+                      !validProgressValue(customProgress[book.id])
+                        ? '진도는 0부터 2,147,483,647까지의 숫자로 입력해 주세요.'
+                        : undefined
+                    }
                     onChangeText={(value) => {
                       submit.clearError();
                       setCustomProgress((current) => ({ ...current, [book.id]: value }));
@@ -433,7 +441,10 @@ export function SessionRecordScreen({
                 label="지난 숙제 수행"
                 options={['완료', '일부', '안함'] as const}
                 value={homework}
-                disabled={submit.pending || (numericProgress && !lesson.previousHomework)}
+                disabled={
+                  submit.pending ||
+                  (numericProgress && !hasPreviousHomework(lesson.previousHomework))
+                }
                 onChange={(value) => {
                   submit.clearError();
                   setHomework(value);
@@ -489,7 +500,11 @@ export function SessionRecordScreen({
               <Text style={s.toastText}>{saveError ?? '다시 시도해주세요'}</Text>
             </View>
           ) : (
-            <Text style={s.hint}>진도 · 이해도 · 지난 숙제를 고르면 저장할 수 있어요</Text>
+            <Text style={s.hint}>
+              {homeworkRequired
+                ? '진도 · 이해도 · 지난 숙제를 고르면 저장할 수 있어요'
+                : '진도와 이해도를 고르면 저장할 수 있어요'}
+            </Text>
           )}
           <ActionButton
             label={submit.error ? '다시 저장' : '저장하기'}

@@ -5,6 +5,8 @@ import {
   parseRecordForm,
   toLesson,
   recordBody,
+  validProgressValue,
+  hasPreviousHomework,
 } from '../src/features/lesson-api/model.ts';
 const form = () => ({
   sessionId: null,
@@ -85,4 +87,37 @@ test('잘못된 기록 응답과 이미 작성된 기록을 새 기록 화면으
     change(f);
     assert.throws(() => parseRecordForm(f));
   }
+});
+
+test('숙제가 없는 회차는 수행 결과를 만들지 않고 숙제가 있으면 세 선택지만 저장한다', () => {
+  const f = form();
+  f.previousHomework = '   ';
+  assert.equal(hasPreviousHomework(f.previousHomework), false);
+  assert.equal(toLesson(f, '선생님').previousHomework, null);
+  assert.equal('previousHomeworkResult' in recordBody(lessonRef(f), f, record()), false);
+  f.previousHomework = '지난 숙제';
+  for (const [label, code] of [
+    ['완료', 'DONE'],
+    ['일부', 'PARTIAL'],
+    ['안함', 'NOT_DONE'],
+  ])
+    assert.equal(
+      recordBody(lessonRef(f), f, { ...record(), previousHomework: label }).previousHomeworkResult,
+      code,
+    );
+  assert.throws(() => recordBody(lessonRef(f), f, { ...record(), previousHomework: '미평가' }));
+});
+test('작성·수정 진도는 서버 정수 범위 안에 있고 범위를 넘는 추천·저장을 만들지 않는다', () => {
+  assert.equal(validProgressValue('2147483647'), true);
+  for (const v of ['2147483648', '-1', '1.5', '1e3', ''])
+    assert.equal(validProgressValue(v), false);
+  const f = form();
+  f.textbooks[0].lastPosition = 2147483646;
+  assert.deepEqual(toLesson(f, '선생님').textbooks[0].suggestions, ['2147483647']);
+  assert.throws(() =>
+    recordBody(lessonRef(form()), form(), {
+      ...record(),
+      progress: [{ ...record().progress[0], value: '2147483648' }],
+    }),
+  );
 });

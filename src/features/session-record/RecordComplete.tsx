@@ -38,17 +38,21 @@ export function RecordComplete({
 }: Props) {
   const hasHomework = Boolean(record.nextHomework.trim());
   const [sent, setSent] = useState<Partial<Record<RecordShareTarget, boolean>>>({});
+  const [shareError, setShareError] = useState<string | null>(null);
   const [sending, setSending] = useState<RecordShareTarget | null>(null);
   const locked = useRef(false);
   async function share(target: RecordShareTarget) {
     if (locked.current || sent[target]) return;
     locked.current = true;
     setSending(target);
+    setShareError(null);
     try {
       await onShare(target);
       setSent((value) => ({ ...value, [target]: true }));
-    } catch {
-      // 공유를 취소하거나 전송하지 않았으면 다시 보낼 수 있습니다.
+    } catch (error) {
+      setShareError(
+        error instanceof Error ? error.message : '공유를 준비하지 못했어요. 다시 시도해 주세요.',
+      );
     } finally {
       locked.current = false;
       setSending(null);
@@ -64,7 +68,9 @@ export function RecordComplete({
               {result.sessionNumber ?? lesson.sessionNumber}회차 기록 완료
             </Text>
           </View>
-          <Text style={v.sectionLabel}>카톡으로 보내기</Text>
+          {(parentUpdateEnabled || homeworkShareEnabled) && (
+            <Text style={v.sectionLabel}>카톡으로 보내기</Text>
+          )}
           {parentUpdateEnabled && (
             <View style={v.shareCard}>
               <View style={v.shareDescription}>
@@ -112,10 +118,17 @@ export function RecordComplete({
           <View style={v.info}>
             <Text style={v.infoText}>
               {sharingAvailable
-                ? '카카오톡 공유 창에서 받는 사람을 고르면 보내져요. 안 보내면 홈 할 일에 남아요.'
+                ? parentUpdateEnabled || homeworkShareEnabled
+                  ? '카카오톡에서 실제로 보낸 뒤 ‘보냈어요’를 눌러 발송을 확인해 주세요.'
+                  : '현재 설정에 따라 근황·숙제 카톡을 보내지 않아요.'
                 : (sharingUnavailableMessage ?? '기록은 저장했어요. 공유 설정을 확인해 주세요.')}
             </Text>
           </View>
+          {shareError && (
+            <Text role="alert" style={s.warning}>
+              {shareError}
+            </Text>
+          )}
           {!sharingAvailable && onRetrySharing && (
             <ActionButton
               label="공유 설정 다시 확인"
@@ -131,7 +144,7 @@ export function RecordComplete({
               <Text style={v.tick}>✓</Text>
               <Text style={v.detailText}>
                 {sharingAvailable && parentUpdateEnabled
-                  ? '학부모님께 보낼 오늘 근황 카드를 만들었어요'
+                  ? '학부모님께 오늘 근황을 공유할 수 있어요'
                   : '수업 기록을 저장했어요'}
               </Text>
             </View>
@@ -140,7 +153,7 @@ export function RecordComplete({
               <Text style={v.detailText}>
                 {hasHomework
                   ? sharingAvailable && homeworkShareEnabled
-                    ? `${homeworkToParent ? '학부모님' : '학생'}에게 보낼 숙제 알림 카드를 만들었어요\n· ${record.nextHomework}`
+                    ? `${homeworkToParent ? '학부모님' : '학생'}에게 숙제 알림을 공유할 수 있어요\n· ${record.nextHomework}`
                     : `다음 숙제를 기록했어요\n· ${record.nextHomework}`
                   : '다음 숙제는 등록하지 않았어요'}
               </Text>

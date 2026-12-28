@@ -234,7 +234,7 @@ export default function LiveRecord() {
             !savedSession.current ||
             (target === 'parent-summary' ? !parentUpdateEnabled : !homeworkShareEnabled)
           )
-            return;
+            throw new Error('공유할 수업과 알림 설정을 다시 확인해 주세요.');
           return sharing.share({
             kind: target === 'parent-summary' ? 'LESSON_UPDATE' : 'HOMEWORK',
             sourceId: savedSession.current,

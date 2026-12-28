@@ -14,13 +14,12 @@ import { apiMessage, useApiResource } from '@/hooks/useApiResource';
 import { Choices } from '@/features/session-record/Choices';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import { s } from '@/features/session-record/styles';
-import { positiveId } from './model';
+import { positiveId, hasPreviousHomework, homeworkResultCodes, validProgressValue } from './model';
 import type { RecordDetail, RecordForm } from './model';
 
 const understandingLabels = { HIGH: '상', MEDIUM: '중', LOW: '하' } as const;
 const homeworkLabels = { DONE: '완료', PARTIAL: '일부', NOT_DONE: '안함' } as const;
 const understandingCodes = { 상: 'HIGH', 중: 'MEDIUM', 하: 'LOW' } as const;
-const homeworkCodes = { 완료: 'DONE', 일부: 'PARTIAL', 안함: 'NOT_DONE', 미평가: null } as const;
 
 export default function LiveRecordEdit() {
   const params = useLocalSearchParams<{ tutoringId?: string; sessionId?: string }>();
@@ -56,6 +55,7 @@ export default function LiveRecordEdit() {
       sessionId={sessionId}
       onBack={back}
       onSchedule={() => router.replace('/schedule')}
+      onReports={() => router.push('/reports')}
     />
   );
 }
@@ -66,12 +66,14 @@ function Editor({
   sessionId,
   onBack,
   onSchedule,
+  onReports,
 }: {
   form: RecordForm;
   record: RecordDetail;
   sessionId: number;
   onBack: () => void;
   onSchedule: () => void;
+  onReports: () => void;
 }) {
   const [progress, setProgress] = useState(() =>
     form.textbooks.map((book) => {
@@ -84,8 +86,8 @@ function Editor({
     }),
   );
   const [understanding, setUnderstanding] = useState(understandingLabels[record.understanding]);
-  const [homework, setHomework] = useState<keyof typeof homeworkCodes>(
-    record.previousHomeworkResult ? homeworkLabels[record.previousHomeworkResult] : '미평가',
+  const [homework, setHomework] = useState<keyof typeof homeworkResultCodes | null>(
+    record.previousHomeworkResult ? homeworkLabels[record.previousHomeworkResult] : null,
   );
   const [nextHomework, setNextHomework] = useState(record.nextHomework ?? '');
   const [memo, setMemo] = useState(record.observationMemo ?? '');
@@ -96,18 +98,24 @@ function Editor({
   const hasInvalidProgress = progress.some(
     ({ start, end }) =>
       (start !== '' || end !== '') &&
-      (!/^\d+$/.test(start) ||
-        !/^\d+$/.test(end) ||
-        Number(end) > 2147483647 ||
-        Number(start) > Number(end)),
+      (!validProgressValue(start) || !validProgressValue(end) || Number(start) > Number(end)),
   );
+  const homeworkRequired = hasPreviousHomework(form.previousHomework);
+  const homeworkValid = !homeworkRequired || homework !== null;
   function changeProgress(id: number, field: 'start' | 'end', value: string) {
     setProgress((items) =>
       items.map((item) => (item.textbookId === id ? { ...item, [field]: value } : item)),
     );
   }
   function save() {
-    if (!editable || hasInvalidProgress || nextHomework.length > 100 || memo.length > 100) return;
+    if (
+      !editable ||
+      !homeworkValid ||
+      hasInvalidProgress ||
+      nextHomework.length > 100 ||
+      memo.length > 100
+    )
+      return;
     setError('');
     void submit.run(async (signal) => {
       try {
@@ -122,7 +130,8 @@ function Editor({
                 endPosition: Number(item.end),
               })),
             understanding: understandingCodes[understanding],
-            previousHomeworkResult: form.previousHomework ? homeworkCodes[homework] : null,
+            previousHomeworkResult:
+              homeworkRequired && homework ? homeworkResultCodes[homework] : null,
             nextHomework: nextHomework.trim() || null,
             observationMemo: memo.trim() || null,
           },
@@ -189,7 +198,8 @@ function Editor({
             <Text style={s.hint}>기록하지 않을 교재는 두 칸을 비워 주세요</Text>
             {hasInvalidProgress && (
               <Text role="alert" style={s.warning}>
-                시작·끝 진도를 숫자로 입력하고 끝 진도를 시작 진도 이상으로 입력해 주세요.
+                시작·끝 진도는 0부터 2,147,483,647까지의 숫자로 입력하고 끝 진도를 시작 진도
+                이상으로 입력해 주세요.
               </Text>
             )}
           </View>
@@ -205,17 +215,24 @@ function Editor({
           </View>
           <View style={s.section}>
             <Text style={s.label}>지난 숙제 수행</Text>
-            <Text style={s.description}>{form.previousHomework ?? '지난 숙제가 없어요'}</Text>
-            {form.previousHomework && (
+            <Text style={s.description}>
+              {homeworkRequired ? form.previousHomework : '지난 숙제가 없어요'}
+            </Text>
+            {homeworkRequired && (
               <Choices
                 label="지난 숙제"
-                options={['완료', '일부', '안함', '미평가']}
+                options={['완료', '일부', '안함'] as const}
                 value={homework}
                 disabled={!editable}
                 onChange={setHomework}
               />
             )}
           </View>
+          {homeworkRequired && homework === null && (
+            <Text role="status" style={s.hint}>
+              지난 숙제 수행을 선택해 주세요.
+            </Text>
+          )}
           <View style={s.section}>
             <Text style={s.label}>다음 숙제</Text>
             <TextInput
@@ -252,10 +269,17 @@ function Editor({
             <>
               <Text role="status" style={s.savedNotice}>
                 {saved.reportRecalculated
-                  ? '기록을 수정했어요. 정산 리포트 코멘트를 다시 확인해 주세요'
+                  ? '기록을 수정했어요. 정산 리포트에서 코멘트를 확인하고 초안을 다시 만들 수 있어요.'
                   : '기록을 수정했어요'}
               </Text>
-              <ActionButton label="일정으로" onPress={onSchedule} />
+              {saved.reportRecalculated && (
+                <ActionButton label="정산 리포트 목록 보기" onPress={onReports} />
+              )}
+              <ActionButton
+                label="일정으로"
+                variant={saved.reportRecalculated ? 'secondary' : 'primary'}
+                onPress={onSchedule}
+              />
             </>
           ) : (
             <ActionButton
@@ -263,7 +287,11 @@ function Editor({
               onPress={save}
               loading={submit.pending}
               disabled={
-                !editable || hasInvalidProgress || nextHomework.length > 100 || memo.length > 100
+                !editable ||
+                !homeworkValid ||
+                hasInvalidProgress ||
+                nextHomework.length > 100 ||
+                memo.length > 100
               }
             />
           )}
