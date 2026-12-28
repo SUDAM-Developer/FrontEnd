@@ -10,7 +10,13 @@ import { apiMessage } from '@/hooks/useApiResource';
 import { formatWonInput, nextWonDigits } from '@/utils/won';
 import { FullPaymentConfirmDialog } from './FullPaymentConfirmDialog';
 import { sheet as s } from './styles';
-import { partialPaymentDelta, paymentReminderText, remainingAmount, won } from './types';
+import {
+  canSharePaymentReminder,
+  partialPaymentDelta,
+  paymentReminderText,
+  remainingAmount,
+  won,
+} from './types';
 import type { IncomeInvoice } from './types';
 type Props = {
   invoice: IncomeInvoice;
@@ -20,6 +26,7 @@ type Props = {
 };
 export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
   const [step, setStep] = useState<'amount' | 'share'>('amount');
+  const [sharing, setSharing] = useState(false);
   const [confirmFull, setConfirmFull] = useState(false);
   const [amount, setAmount] = useState('');
   const [pending, setPending] = useState(false);
@@ -78,10 +85,14 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
       setNotice('정산 현황에 일부 입금으로 기록되었어요');
     });
   };
+  const partial = current.receivedAmount > 0;
+  const canShare = canSharePaymentReminder(current);
+  // 공유 창을 띄울 때 입금 시트가 함께 남아 터치와 포커스를 가로채지 않게 합니다.
+  if (sharing) return null;
   return (
     <BottomSheet
       sheet={bottomSheet}
-      accessibilityLabel={step === 'amount' ? '입금액 저장' : '일부 입금 안내 공유'}
+      accessibilityLabel={step === 'amount' ? '입금액 저장' : '교육비 입금 안내 공유'}
       dismissLabel="입금 확인 닫기"
       dismissDisabled={pending}
       onDismiss={close}
@@ -141,7 +152,8 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
           ) : (
             <>
               <Text role="heading" style={s.title}>
-                일부 입금된 금액 정산 안내{'\n'}카톡으로 공유할까요?
+                {partial ? '일부 입금된 금액 정산 안내' : '교육비 입금 안내'}
+                {'\n'}카톡으로 공유할까요?
               </Text>
               <Text style={s.outstanding}>미입금액 {won(remainingAmount(current))}</Text>
               <View style={s.sectionGap} />
@@ -189,32 +201,53 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
         <View style={s.cta}>
           <BottomDim color={semantic.surface.subtle} />
           {step === 'amount' ? (
-            <View style={s.row}>
-              <View style={s.flex}>
+            <>
+              <View style={s.row}>
+                <View style={s.flex}>
+                  <ActionButton
+                    label="취소하기"
+                    variant="neutral"
+                    disabled={pending}
+                    onPress={close}
+                  />
+                </View>
+                <View style={s.flex}>
+                  <ActionButton
+                    label={error ? '다시 저장하기' : '저장하기'}
+                    loading={pending}
+                    disabled={!valid}
+                    onPress={inputSave}
+                  />
+                </View>
+              </View>
+              {canShare && (
                 <ActionButton
-                  label="취소하기"
-                  variant="neutral"
+                  label="입금 안내 다시 보내기"
+                  variant="text"
                   disabled={pending}
-                  onPress={close}
+                  onPress={() => {
+                    setError(null);
+                    setStep('share');
+                  }}
                 />
-              </View>
-              <View style={s.flex}>
-                <ActionButton
-                  label={error ? '다시 저장하기' : '저장하기'}
-                  loading={pending}
-                  disabled={!valid}
-                  onPress={inputSave}
-                />
-              </View>
-            </View>
+              )}
+            </>
           ) : (
             <>
               <ActionButton
                 label="전송하기"
                 loading={pending}
-                disabled={!recipient}
+                disabled={!recipient || !canShare}
                 onPress={() => {
-                  if (recipient) void run(() => onResend(recipient));
+                  if (!recipient || !canShare) return;
+                  void run(async () => {
+                    setSharing(true);
+                    try {
+                      await onResend(recipient);
+                    } finally {
+                      if (active.current) setSharing(false);
+                    }
+                  });
                 }}
               />
               <ActionButton label="취소하기" variant="text" disabled={pending} onPress={close} />

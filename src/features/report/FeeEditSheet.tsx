@@ -5,7 +5,9 @@ import { ActionButton } from '@/components/ActionButton';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
 import { TextField } from '@/features/tutoring/FormFields';
 import { useSubmission } from '@/features/session-record/useSubmission';
-import { formatWonInput, nextWonDigits } from '@/utils/won';
+import { formatWonInput } from '@/utils/won';
+import { nextFeeDigits, validFeeEdit } from './feeInput';
+import { formatWon } from './types';
 import { feeSheet as s } from './styles';
 import type { FeeEdit } from './types';
 
@@ -20,16 +22,11 @@ type Props = {
 /** T-14 교육비 수정 시트 */
 export function FeeEditSheet({ currentTotal, onClose, onSave, onSaved }: Props) {
   const [reason, setReason] = useState('');
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(String(currentTotal));
   const submit = useSubmission();
   const insets = useSafeAreaInsets();
   const sheet = useBottomSheet();
-  const canSave =
-    reason.trim().length > 0 &&
-    reason.length <= 200 &&
-    amount !== '' &&
-    Number(amount) >= 0 &&
-    Number(amount) <= 10000000;
+  const canSave = validFeeEdit(amount, reason);
 
   const save = () => {
     if (!canSave || submit.pending) return;
@@ -59,15 +56,21 @@ export function FeeEditSheet({ currentTotal, onClose, onSave, onSaved }: Props) 
               교육비 수정사항을 저장할까요?
             </Text>
             <Text style={s.description}>수정 전 · 후 금액과 사유가 함께 저장돼요</Text>
+            <Text style={s.description}>현재 교육비 {formatWon(currentTotal)}</Text>
           </View>
           <TextField
             label="금액"
             placeholder="금액을 입력해주세요"
             value={formatWonInput(amount)}
-            onChangeText={(text) => setAmount(nextWonDigits(amount, text))}
+            onChangeText={(text) => setAmount(nextFeeDigits(amount, text))}
             keyboardType="number-pad"
             inputMode="numeric"
             editable={!submit.pending}
+            errorMessage={
+              amount !== '' && Number(amount) > 10000000
+                ? '교육비는 0원부터 10,000,000원까지 입력해 주세요.'
+                : undefined
+            }
           />
           <TextField
             label="사유"

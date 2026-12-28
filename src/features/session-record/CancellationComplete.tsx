@@ -14,8 +14,15 @@ type Props = {
   teacherLabel: string;
   onHome: () => void;
   onCoordinate: () => void;
+  onReport?: () => void;
 };
-export function CancellationComplete({ result, teacherLabel, onHome, onCoordinate }: Props) {
+export function CancellationComplete({
+  result,
+  teacherLabel,
+  onHome,
+  onCoordinate,
+  onReport,
+}: Props) {
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.phone}>
@@ -53,6 +60,17 @@ export function CancellationComplete({ result, teacherLabel, onHome, onCoordinat
                   : (result.makeupUnavailableMessage ?? '보강 날짜 조율은 수신 동의 후 가능해요')}
               </Text>
             </View>
+            {result.reportReady && (
+              <>
+                <View style={v.rule} />
+                <View style={v.summaryRow}>
+                  <Text style={v.tick}>✓</Text>
+                  <Text style={v.summaryText}>
+                    정산 {result.totalCount}회차가 채워져 정산 리포트와 교육비 안내를 만들었어요
+                  </Text>
+                </View>
+              </>
+            )}
           </View>
         </ScrollView>
         <View style={[s.footer, { paddingBottom: 40 }]}>
@@ -62,6 +80,9 @@ export function CancellationComplete({ result, teacherLabel, onHome, onCoordinat
               {result.makeupUnavailableMessage ??
                 '학부모 연락처 동의 후 보강 날짜를 물어볼 수 있어요.'}
             </Text>
+          )}
+          {result.reportReady && onReport && (
+            <ActionButton label="정산 리포트 확인하기" onPress={onReport} />
           )}
           <ActionButton label="홈으로" onPress={onHome} />
           {result.parentConsented && (

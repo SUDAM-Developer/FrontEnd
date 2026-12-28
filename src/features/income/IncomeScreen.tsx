@@ -10,6 +10,7 @@ import { s } from './styles';
 import { DelayedIncomeSkeleton } from './IncomeSkeleton';
 import { InvoiceCard } from './InvoiceCard';
 import { PaymentSheet } from './PaymentSheet';
+import { applyConfirmedPayment } from './paymentResult';
 import { groupLabel, incomeFilters, invoiceGroup, paymentReminderText, won } from './types';
 import type { IncomeData, IncomeFilter, IncomeGroup, IncomeInvoice, IncomeState } from './types';
 type Props = {
@@ -43,7 +44,7 @@ export function IncomeScreen({
     const timer = setTimeout(() => setToast(null), 3000);
     return () => clearTimeout(timer);
   }, [toast]);
-  const data = state.status === 'ready' ? state.data : cached;
+  const data = cached;
   const groups: IncomeGroup[] =
     filter === 'all' ? ['confirmation', 'unpaid', 'partial', 'paid'] : [filter];
   const empty =
@@ -55,16 +56,7 @@ export function IncomeScreen({
   async function confirm(amount?: number) {
     if (!selected || !onConfirmPayment) throw new Error('입금 확인을 연결하지 못했어요.');
     const result = await onConfirmPayment(selected.id, amount);
-    setCached((current) =>
-      current
-        ? {
-            ...current,
-            invoices: current.invoices.map((invoice) =>
-              invoice.id === result.id ? result : invoice,
-            ),
-          }
-        : current,
-    );
+    setCached((current) => (current ? applyConfirmedPayment(current, result) : current));
     setSelected(result);
     if (invoiceGroup(result) === 'paid') {
       setSelected(null);
@@ -219,9 +211,9 @@ export function IncomeScreen({
             if (!onResend) throw new Error('입금 안내 공유를 연결하지 못했어요.');
             await onResend(selected.id, participantId, paymentReminderText(selected));
             setSelected(null);
-            setFilter('partial');
+            setFilter(invoiceGroup(selected) ?? 'all');
             setSavedId(null);
-            setToast(`${selected.studentName} 학부모님께 일부 입금 안내를 공유했어요`);
+            setToast(`${selected.studentName} 학부모님께 입금 안내를 공유했어요`);
           }}
         />
       )}

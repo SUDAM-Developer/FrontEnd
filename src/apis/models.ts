@@ -42,6 +42,7 @@ export type ApiReportInvoiceResponse = {
   deductionAmount: number;
   calculatedAmount: number;
   amount: number;
+  previousUnpaidAmount?: number;
   recognizedCount: number | null;
   bankCode: string | null;
   bankName: string;

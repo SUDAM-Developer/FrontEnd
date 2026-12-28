@@ -49,6 +49,7 @@ export function ReportDetailScreen({
   // 서버 발송 상태는 편집 제한에만 사용하고 학부모별 공유는 계속 제공합니다.
   const status = report.status;
   const readOnly = status === 'sent';
+  const [serverComment, setServerComment] = useState(report.comment);
   const [comment, setComment] = useState(report.comment.draft);
   const [source, setSource] = useState(report.comment.source);
   // 선생님이 코멘트를 한 번이라도 고쳤는지. 고친 뒤에는 "직접 수정" 대신 "다시 수정"을 보여 줍니다.
@@ -98,6 +99,19 @@ export function ReportDetailScreen({
     setGeneration(next);
     setEdited(next.draft !== '' && next.source !== 'AI_DRAFT');
   }, []);
+  // 재조회는 저장된 내용을 갱신하되 아직 저장하지 않은 입력은 덮어쓰지 않습니다.
+  if (report.comment !== serverComment && !pending) {
+    setServerComment(report.comment);
+    if (comment === savedComment) {
+      applyComment(
+        report.comment,
+        Boolean(report.comment.reviewed && (readOnly || !report.comment.recordChanged)),
+      );
+    } else {
+      setChecked(false);
+      setNotice('최신 코멘트를 불러왔어요. 작성 중인 내용은 유지했으니 확인 후 저장해 주세요.');
+    }
+  }
   useEffect(() => {
     if (!drafting) return;
     const controller = new AbortController();
@@ -413,17 +427,36 @@ export function ReportDetailScreen({
                 highlight={{ label: '총 교육비', value: formatWon(fee.total) }}
                 rows={[
                   ['적용설정', fee.setting],
+                  ...((fee.previousUnpaidAmount ?? 0) > 0
+                    ? [['지난 미납액', formatWon(fee.previousUnpaidAmount!)] as [string, string]]
+                    : []),
                   ...(fee.editReason
                     ? [['교육비 수정 사유', fee.editReason] as [string, string]]
                     : []),
-                  [
-                    '인정 회차 × 회당 단가',
-                    `${fee.countedSessions}회 × ${formatWon(fee.unitPrice)}`,
-                  ],
+                  ...(fee.countedSessions !== null
+                    ? [
+                        [
+                          fee.calculationNote ? '인정 회차 · 회당 단가' : '인정 회차 × 회당 단가',
+                          `${fee.countedSessions}회${fee.calculationNote ? ' · ' : ' × '}${formatWon(fee.unitPrice)}`,
+                        ] as [string, string],
+                      ]
+                    : []),
+                  ...(fee.calculatedAmount !== undefined
+                    ? [['자동 계산 교육비', formatWon(fee.calculatedAmount)] as [string, string]]
+                    : []),
+                  ...(fee.calculatedAmount !== undefined && fee.total !== fee.calculatedAmount
+                    ? [
+                        [
+                          '교육비 조정',
+                          `${fee.total > fee.calculatedAmount ? '+' : ''}${formatWon(fee.total - fee.calculatedAmount)}`,
+                        ] as [string, string],
+                      ]
+                    : []),
                   ['휴강', fee.cancellation],
                   ['입금 계좌', fee.account],
                 ]}
               />
+              {fee.calculationNote && <Text style={s.helpText}>{fee.calculationNote}</Text>}
             </View>
             {readOnly && (
               <InfoCard
@@ -471,9 +504,11 @@ export function ReportDetailScreen({
               )}
               <Text role={notice ? 'status' : undefined} style={s.helpText}>
                 {notice ??
-                  (checked
-                    ? '카카오톡 공유 창에서 학부모님을 선택해 주세요.'
-                    : '코멘트를 확인해야 리포트를 전송할 수 있어요')}
+                  (parents.length === 0
+                    ? '공유할 학부모가 연결되어 있지 않아요.'
+                    : checked
+                      ? '카카오톡 공유 창에서 학부모님을 선택해 주세요.'
+                      : '코멘트를 확인해야 리포트를 전송할 수 있어요')}
               </Text>
               <ActionButton
                 label="카톡으로 보내기"
@@ -483,6 +518,7 @@ export function ReportDetailScreen({
                   drafting ||
                   !checked ||
                   !validComment ||
+                  parents.length === 0 ||
                   (parents.length > 1 && !recipient)
                 }
                 onPress={() => void send()}
