@@ -22,7 +22,16 @@ export function invoiceFee(invoice: ApiReportInvoiceResponse): ReportDetail['fee
     total: invoice.amount,
     previousUnpaidAmount: invoice.previousUnpaidAmount,
     setting: `${invoice.settlementSessionCnt}회차 · ${invoice.paymentTiming === 'PREPAID' ? '선불' : '후불'}${invoice.billedCycleStartDate ? ` · ${formatMonthDay(invoice.billedCycleStartDate)} 사이클` : ''}`,
-    countedSessions: invoice.recognizedCount ?? invoice.settlementSessionCnt,
+    countedSessions: invoice.recognizedCount,
+    calculatedAmount: invoice.calculatedAmount,
+    calculationNote:
+      invoice.recognizedCount !== null &&
+      typeof invoice.calculatedAmount === 'number' &&
+      invoice.recognizedCount * invoice.unitPrice !== invoice.calculatedAmount
+        ? invoice.paymentTiming === 'PREPAID'
+          ? '선불 교육비는 다음 사이클의 수업료 정책으로 계산돼요. 회당 단가는 원 미만을 버린 값이에요.'
+          : '정산 회차를 채운 교육비는 설정 수업료로 청구돼요. 회당 단가는 원 미만을 버린 값이에요.'
+        : undefined,
     unitPrice: invoice.unitPrice,
     cancellation: `${invoice.canceledCount ? `${invoice.canceledCount}회` : '없음'} · ${invoice.deductionAmount ? `${invoice.deductionAmount.toLocaleString('ko-KR')}원 차감` : '차감 없음'}`,
     account: `${invoice.bankName} ****${invoice.accountLast4} ${invoice.accountHolder}`,

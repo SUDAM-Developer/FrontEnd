@@ -34,6 +34,7 @@ export type SessionRecord = {
 };
 export type CancellationInput = { lessonId: string; reason: CancellationReason };
 export type CancellationResult = {
+  reportReady?: boolean;
   makeupUnavailableMessage?: string;
   reason: CancellationReason;
   counted: boolean;

@@ -177,3 +177,37 @@ test('교육비 조정은 보고서 ID가 아닌 청구 ID로 0원과 사유를 
     delete globalThis.__reportRequest;
   }
 });
+
+test('정산 교육비는 선불 새 정책·원 미만 버림·직접 조정이 있어도 서버 금액을 보존한다', () => {
+  const prepaid = data.invoiceFee({
+    ...invoice,
+    paymentTiming: 'PREPAID',
+    recognizedCount: 8,
+    settlementSessionCnt: 4,
+    unitPrice: 100000,
+    calculatedAmount: 400000,
+    amount: 415000,
+  });
+  assert.equal(prepaid.total, 415000);
+  assert.equal(prepaid.calculatedAmount, 400000);
+  assert.equal(prepaid.countedSessions, 8);
+  assert.match(prepaid.calculationNote, /다음 사이클/);
+  const rounded = data.invoiceFee({
+    ...invoice,
+    recognizedCount: 8,
+    settlementSessionCnt: 8,
+    unitPrice: 45000,
+    calculatedAmount: 360001,
+    amount: 360001,
+  });
+  assert.equal(rounded.total, 360001);
+  assert.equal(rounded.calculatedAmount, 360001);
+  assert.match(rounded.calculationNote, /원 미만/);
+  const first = data.invoiceFee({
+    ...invoice,
+    recognizedCount: null,
+    calculatedAmount: 360000,
+    amount: 360000,
+  });
+  assert.equal(first.countedSessions, null);
+});

@@ -1,6 +1,7 @@
 import { lessonKey, readRecovery, saveRecovery } from './recovery';
 import type { SessionRecord, SessionRecordResult } from '@/features/session-record/types';
 import type { RecordForm } from './model';
+import { recordCompletion, settlementCompletion } from './settlement';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { useCallback, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -157,25 +158,10 @@ export default function LiveRecord() {
           }
           return mutation.run(async () => {
             const result = await saveLessonRecord(tutoringId, body, signal);
-            if (
-              !positiveId(result.sessionId) ||
-              !result.cycle ||
-              !Number.isInteger(result.cycle.recognizedCount) ||
-              !Number.isInteger(result.cycle.settlementSessionCount) ||
-              typeof result.settlement?.settled !== 'boolean'
-            )
-              throw new Error('기록 결과를 확인해 주세요.');
+            const { reportId: generatedReportId, completion } = recordCompletion(result);
             setCompletedForm({ status: 'ready', data: { form, reference, teacher } });
             savedSession.current = result.sessionId;
-            reportId.current = positiveId(result.settlement.reportId)
-              ? result.settlement.reportId
-              : null;
-            const completion = {
-              sessionNumber: result.noInCycle,
-              completedCount: result.cycle.recognizedCount,
-              totalCount: result.cycle.settlementSessionCount,
-              reportReady: result.settlement.settled && reportId.current !== null,
-            };
+            reportId.current = generatedReportId;
             saveRecovery(recoveryKey, {
               form,
               reference,
@@ -216,6 +202,12 @@ export default function LiveRecord() {
               !Number.isInteger(result.settlementSessionCount)
             )
               throw new Error('휴강 결과를 확인해 주세요.');
+            const settlement = settlementCompletion(
+              result.settlement,
+              result.recognizedCount,
+              result.settlementSessionCount,
+            );
+            reportId.current = settlement.reportId;
             setCompletedForm({ status: 'ready', data: { form, reference, teacher } });
             setCanceled({
               ref: { sessionId: result.sessionId },
@@ -223,6 +215,7 @@ export default function LiveRecord() {
             });
             return {
               reason: input.reason,
+              reportReady: settlement.reportReady,
               makeupUnavailableMessage: result.canRequestMakeup
                 ? undefined
                 : '이 회차는 현재 보강 조율이 가능하지 않아요.',

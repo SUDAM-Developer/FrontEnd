@@ -248,6 +248,7 @@ export function SessionRecordScreen({
         teacherLabel={lesson.teacherLabel}
         onHome={onHome}
         onCoordinate={onCoordinate}
+        onReport={onReport}
       />
     );
   // 지난 숙제가 없는 운영 회차는 수행 여부를 고를 수 없어 필수 표시를 하지 않습니다.

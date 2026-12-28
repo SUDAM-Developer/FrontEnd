@@ -433,14 +433,30 @@ export function ReportDetailScreen({
                   ...(fee.editReason
                     ? [['교육비 수정 사유', fee.editReason] as [string, string]]
                     : []),
-                  [
-                    '인정 회차 × 회당 단가',
-                    `${fee.countedSessions}회 × ${formatWon(fee.unitPrice)}`,
-                  ],
+                  ...(fee.countedSessions !== null
+                    ? [
+                        [
+                          fee.calculationNote ? '인정 회차 · 회당 단가' : '인정 회차 × 회당 단가',
+                          `${fee.countedSessions}회${fee.calculationNote ? ' · ' : ' × '}${formatWon(fee.unitPrice)}`,
+                        ] as [string, string],
+                      ]
+                    : []),
+                  ...(fee.calculatedAmount !== undefined
+                    ? [['자동 계산 교육비', formatWon(fee.calculatedAmount)] as [string, string]]
+                    : []),
+                  ...(fee.calculatedAmount !== undefined && fee.total !== fee.calculatedAmount
+                    ? [
+                        [
+                          '교육비 조정',
+                          `${fee.total > fee.calculatedAmount ? '+' : ''}${formatWon(fee.total - fee.calculatedAmount)}`,
+                        ] as [string, string],
+                      ]
+                    : []),
                   ['휴강', fee.cancellation],
                   ['입금 계좌', fee.account],
                 ]}
               />
+              {fee.calculationNote && <Text style={s.helpText}>{fee.calculationNote}</Text>}
             </View>
             {readOnly && (
               <InfoCard

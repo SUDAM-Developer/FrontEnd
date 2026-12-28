@@ -107,7 +107,10 @@ export type ReportDetail = {
     setting: string;
     /** 수정 사유. 조회 응답에 없어 이 화면에서 방금 수정했을 때만 있습니다. */
     editReason?: string;
-    countedSessions: number;
+    countedSessions: number | null;
+    /** 교육비 수정 전 서버 자동 계산 금액입니다. */
+    calculatedAmount?: number;
+    calculationNote?: string;
     unitPrice: number;
     /** 예: "없음 · 차감 없음" */
     cancellation: string;
