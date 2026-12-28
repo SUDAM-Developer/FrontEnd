@@ -35,6 +35,7 @@ export type ParentInvoice = {
   status: 'PENDING' | 'CONFIRM_REQUESTED' | 'PARTIAL' | 'PAID' | 'CANCELED';
   paidAmount: number;
   balance: number;
+  previousUnpaidAmount?: number;
   confirmRequestedAt: string | null;
   account: { bankName: string; accountNumber: string; accountHolder: string };
 };
@@ -77,10 +78,10 @@ function date(v: unknown) {
   return d;
 }
 const progressUnits = new Map([
-  ['UNIT', '단원'],
-  ['SECTION', '절'],
-  ['CHAPTER', '장'],
-  ['PAGE', '쪽'],
+  ['UNIT', 'Unit'],
+  ['SECTION', '단원'],
+  ['CHAPTER', 'Chapter'],
+  ['PAGE', 'p'],
   ['ROUND', '회'],
 ]);
 function nullableText(v: unknown) {
@@ -159,7 +160,14 @@ export function parseParentTutoring(value: unknown): ParentTutoring {
           book.progressUnit === 'CUSTOM'
             ? nullableText(book.customUnitLabel)
             : progressUnits.get(String(book.progressUnit));
-        return { name, start: `${integer(book.startPosition)}${unit ?? ''}` };
+        if (!unit?.trim()) throw new Error('교재 진도 단위를 확인할 수 없어요.');
+        const position = integer(book.startPosition);
+        return {
+          name,
+          start: ['UNIT', 'CHAPTER'].includes(String(book.progressUnit))
+            ? `${unit} ${position}`
+            : `${position}${unit}`,
+        };
       }),
       settlementSessionCount: integer(i.settlementSessionCount, 1),
       paymentTiming: timing(i.paymentTiming),
@@ -188,6 +196,8 @@ export function parseParentInvoice(value: unknown, id: string): ParentInvoice {
     adjustmentReason: nullableText(v.adjustmentReason),
     status: v.status as ParentInvoice['status'],
     paidAmount: integer(v.paidAmount),
+    previousUnpaidAmount:
+      v.previousUnpaidAmount == null ? undefined : integer(v.previousUnpaidAmount),
     balance: integer(v.balance, Number.MIN_SAFE_INTEGER),
     confirmRequestedAt: nullableText(v.confirmRequestedAt),
     account: { bankName: text(a.bankName), accountNumber, accountHolder: text(a.accountHolder) },

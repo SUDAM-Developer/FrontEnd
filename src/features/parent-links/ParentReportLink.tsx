@@ -24,6 +24,9 @@ export function ParentReportLink() {
   const { token, reportId } = useLocalSearchParams<{ token?: string; reportId?: string }>();
   const linkToken = typeof token === 'string' ? token : '';
   const id = typeof reportId === 'string' ? reportId : '';
+  return <Content key={`${linkToken}:${id}`} linkToken={linkToken} id={id} />;
+}
+function Content({ linkToken, id }: { linkToken: string; id: string }) {
   const { state, retry } = useApiResource(
     useCallback((signal) => getParentReport(linkToken, id, signal), [linkToken, id]),
   );
@@ -175,8 +178,14 @@ function InvoiceSection({ token, invoice }: { token: string; invoice: ParentRepo
           return await requestParentConfirmation(token, id, signal);
         } catch (error) {
           if (!signal.aborted) {
-            setNotice(apiMessage(error));
-            retry();
+            try {
+              const recovered = await getParentInvoice(token, id, signal);
+              if (!signal.aborted) setLatest({ source, result: recovered });
+              if (['CONFIRM_REQUESTED', 'PAID'].includes(recovered.status)) return recovered;
+            } catch {
+              /* 기존 오류 안내 유지 */
+            }
+            if (!signal.aborted) setNotice(apiMessage(error));
           }
           throw error;
         }
@@ -225,8 +234,24 @@ function InvoiceSection({ token, invoice }: { token: string; invoice: ParentRepo
             </Text>
           </View>
         )}
-        {current?.status === 'PARTIAL' && (
-          <Text style={s.text}>남은 금액 {formatWon(Math.max(0, current.balance))}</Text>
+        {current && current.status !== 'CANCELED' && (
+          <>
+            <Text style={s.text}>입금 확인된 금액 {formatWon(current.paidAmount)}</Text>
+            <Text style={s.text}>남은 금액 {formatWon(Math.max(0, current.balance))}</Text>
+          </>
+        )}
+        {(current?.previousUnpaidAmount ?? invoice.previousUnpaidAmount ?? 0) > 0 && (
+          <Text style={s.text}>
+            지난 미납액 {formatWon(current?.previousUnpaidAmount ?? invoice.previousUnpaidAmount!)}
+          </Text>
+        )}
+        {current?.adjustmentReason && (
+          <Text style={s.text}>수정 사유: {current.adjustmentReason}</Text>
+        )}
+        {current && mayRequestConfirmation(current) && (
+          <Text style={s.text}>
+            실제 이체 후 눌러 주세요. 선생님이 통장을 확인하면 입금 완료로 바뀝니다.
+          </Text>
         )}
         {current && mayRequestConfirmation(current) && (
           <ActionButton

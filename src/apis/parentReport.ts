@@ -8,7 +8,8 @@ export type ParentReport = {
   sentAt: string;
 };
 export async function getParentReport(token: string, id: string, signal: AbortSignal) {
-  if (!token.trim() || !/^[1-9]\d*$/.test(id)) throw new Error('리포트 링크를 확인해 주세요.');
+  if (!token.trim() || !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id)))
+    throw new Error('리포트 링크를 확인해 주세요.');
   const result = await request<ParentReport>(
     `/api/v1/links/${encodeURIComponent(token)}/reports/${id}`,
     { auth: false, credentials: 'omit', signal },
@@ -33,9 +34,14 @@ export async function getParentReport(token: string, id: string, signal: AbortSi
     typeof result.comment !== 'string' ||
     !result.report.period?.startDate ||
     !result.report.period?.endDate ||
-    !Number.isFinite(result.invoice.amount) ||
-    !Number.isFinite(result.invoice.unitPrice) ||
-    !Number.isInteger(result.invoice.settlementSessionCnt) ||
+    !Number.isSafeInteger(result.invoice.invoiceId) ||
+    result.invoice.invoiceId < 1 ||
+    !Number.isSafeInteger(result.invoice.amount) ||
+    result.invoice.amount < 0 ||
+    !Number.isSafeInteger(result.invoice.unitPrice) ||
+    result.invoice.unitPrice < 0 ||
+    !Number.isSafeInteger(result.invoice.settlementSessionCnt) ||
+    result.invoice.settlementSessionCnt < 1 ||
     result.report.progress.some(
       (v) =>
         typeof v.textbookName !== 'string' ||

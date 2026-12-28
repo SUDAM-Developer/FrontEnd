@@ -10,10 +10,18 @@ import { semantic } from '@/styles/colors';
 import { gap, lineWeight, radius } from '@/styles/measurement';
 import checkboxCheckedImage from '../../../assets/images/checkbox-checked.svg';
 import { publicStyles } from './PublicSections';
+import type { ParentTutoring } from './publicModel';
 
 /** 학부모가 자녀의 숙제 알림에 동의하는 카드. 동의와 철회를 서버에 저장합니다. */
-export function HomeworkConsentCard({ token, agreed }: { token: string; agreed: boolean }) {
-  const [done, setDone] = useState(agreed);
+export function HomeworkConsentCard({
+  token,
+  consent,
+}: {
+  token: string;
+  consent: ParentTutoring['homeworkConsent'];
+}) {
+  const [latest, setLatest] = useState<{ source: typeof consent; value: boolean } | null>(null);
+  const done = latest?.source === consent ? latest.value : consent.agreed;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const controller = useRef<AbortController | null>(null);
@@ -28,13 +36,13 @@ export function HomeworkConsentCard({ token, agreed }: { token: string; agreed: 
     try {
       if (done) await revokeGuardianConsent(token, current.signal);
       else await agreeGuardianConsent(token, current.signal);
-      if (!current.signal.aborted) setDone(!done);
+      if (!current.signal.aborted) setLatest({ source: consent, value: !done });
     } catch (e) {
       // 응답이 유실돼도 화면의 체크 상태는 서버의 실제 값에 맞춥니다.
       try {
         const latest = await getParentTutoring(token, current.signal);
         if (!current.signal.aborted) {
-          setDone(latest.homeworkConsent.agreed);
+          setLatest({ source: consent, value: latest.homeworkConsent.agreed });
           if (latest.homeworkConsent.agreed !== done) return;
         }
       } catch {

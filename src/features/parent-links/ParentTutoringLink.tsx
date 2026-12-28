@@ -16,6 +16,9 @@ const days = ['월', '화', '수', '목', '금', '토', '일'];
 export function ParentTutoringLink() {
   const params = useLocalSearchParams<{ token?: string }>();
   const token = typeof params.token === 'string' ? params.token : '';
+  return <Content key={token} token={token} />;
+}
+function Content({ token }: { token: string }) {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [toast, setToast] = useState('');
   const hideToast = useCallback(() => setToast(''), []);
@@ -141,7 +144,7 @@ export function ParentTutoringLink() {
           <ActionButton label="내 캘린더에 추가" onPress={() => setCalendarOpen(true)} />
         )}
         {d.homeworkConsent.visible && (
-          <HomeworkConsentCard key={token} token={token} agreed={d.homeworkConsent.agreed} />
+          <HomeworkConsentCard token={token} consent={d.homeworkConsent} />
         )}
       </ScrollView>
       {calendarOpen && (
