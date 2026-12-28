@@ -59,13 +59,14 @@ export function IntroductionEntry() {
         state.data.status === 'UNLOCKED'
           ? `/introduction/full${query}`
           : state.data.status === 'NONE'
-            ? '/introduction/input'
+            ? `/introduction/input${query}`
             : `/introduction/diagnosis${query}`
       }
     />
   );
 }
 export function IntroductionInputLive() {
+  const { query } = useIntroductionBack();
   const draft = useIntroductionDraft();
   const router = useRouter();
   const { state, retry } = useApiResource(getIntroduction, { keepData: true });
@@ -104,7 +105,7 @@ export function IntroductionInputLive() {
           draft.resume();
           if (!signal.aborted) {
             // 이미 만드는 중이면 새로 요청하지 않고 진행 상태를 보여 줍니다.
-            if (errorCode(e) === 'INTRO409_1') router.push('/introduction/diagnosis');
+            if (errorCode(e) === 'INTRO409_1') router.push(`/introduction/diagnosis${query}`);
             else setError(generationMessage(e));
           }
           throw e;
@@ -114,7 +115,11 @@ export function IntroductionInputLive() {
       },
       (next) =>
         // 뒤로 가면 입력 화면이 그대로 남아 있도록 쌓습니다.
-        router.push(next.status === 'UNLOCKED' ? '/introduction/full' : '/introduction/diagnosis'),
+        router.push(
+          next.status === 'UNLOCKED'
+            ? `/introduction/full${query}`
+            : `/introduction/diagnosis${query}`,
+        ),
     );
   return (
     <>
@@ -139,7 +144,7 @@ export function IntroductionInputLive() {
           void draft.flush().then((saved) => {
             if (saved) {
               if (router.canGoBack()) router.back();
-              else router.replace('/home');
+              else router.replace(query ? '/settings' : '/home');
             }
           });
         }}
@@ -179,7 +184,7 @@ export function IntroductionDiagnosisLive() {
           return await generateIntroduction(signal);
         } catch (e) {
           if (!signal.aborted) {
-            if (errorCode(e) === 'INTRO404_1') router.push('/introduction/input');
+            if (errorCode(e) === 'INTRO404_1') router.push(`/introduction/input${query}`);
             else if (errorCode(e) === 'INTRO409_1') retry();
             else setError(generationMessage(e));
           }
@@ -221,7 +226,7 @@ export function IntroductionDiagnosisLive() {
           onRetry={retry}
           onGenerate={intro.inputs && intro.aiStatus !== 'PENDING' ? generate : undefined}
           generateLabel={intro.aiStatus === 'FAILED' || error ? '다시 시도' : '무료 진단 받기'}
-          onInput={() => router.push('/introduction/input')}
+          onInput={() => router.push(`/introduction/input${query}`)}
           onHome={() => router.replace('/home')}
         />
         <GeneratingOverlay visible={submit.pending} onCancel={submit.cancel} />
@@ -282,6 +287,14 @@ export function IntroductionFullLive() {
   const back = () => router.dismissTo(query ? '/settings' : '/home');
   const [latest, setLatest] = useState<{ source: IntroResponse; data: IntroResponse } | null>(null);
   const [version, setVersion] = useState(0);
+  const [editorSource, setEditorSource] = useState<{
+    source: IntroResponse;
+    revision: number;
+  } | null>(null);
+  if (state.status === 'ready' && state.data !== editorSource?.source) {
+    setEditorSource({ source: state.data, revision: (editorSource?.revision ?? 0) + 1 });
+    setVersion(0);
+  }
   usePendingRefresh(state.status === 'ready' && state.data.aiStatus === 'PENDING', retry);
   if (state.status !== 'ready')
     return (
@@ -306,18 +319,19 @@ export function IntroductionFullLive() {
             : '승인된 소개서 내용이 아직 준비되지 않았어요. 임의의 초안을 표시하지 않습니다.'
         }
         onRetry={retry}
-        onInput={() => router.push('/introduction/input')}
+        onInput={() => router.push(`/introduction/input${query}`)}
         onHome={() => router.replace('/home')}
       />
     );
   return (
     <DraftScreen
-      key={version}
+      key={`${editorSource?.revision ?? 0}:${version}`}
       initialToast={version > 0}
       confirmRegenerate
       onRegenerate={async (signal) => {
         try {
           const next = await generateIntroduction(signal);
+          if (signal.aborted) throw new Error('소개서 생성 대기를 취소했어요.');
           if (next.status !== 'UNLOCKED' || next.sections.some((s) => s.isLocked))
             throw new Error('새 초안을 확인할 수 없어요.');
           setLatest({ source, data: next });
@@ -326,7 +340,7 @@ export function IntroductionFullLive() {
           return fullDraft(next);
         } catch (e) {
           if (!signal.aborted) {
-            if (errorCode(e) === 'INTRO404_1') router.push('/introduction/input');
+            if (errorCode(e) === 'INTRO404_1') router.push(`/introduction/input${query}`);
             else if (errorCode(e) === 'INTRO409_1') retry();
           }
           throw e;
@@ -344,6 +358,7 @@ export function IntroductionFullLive() {
         aiDraft: s.isAiDraft,
       }))}
       onBack={back}
+      onEditInput={() => router.push(`/introduction/input${query}`)}
       initialCopied={Boolean(intro.copiedAt)}
       onSaveSection={async (key, body, signal) => {
         const code = (Object.keys(keys) as IntroKey[]).find((k) => keys[k] === key)!;
