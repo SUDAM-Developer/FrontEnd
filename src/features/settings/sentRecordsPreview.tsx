@@ -41,6 +41,7 @@ export function SentRecordsPreview() {
     records = { status: 'error', message: '연결이 불안정해요. 다시 시도해 주세요.' };
   return (
     <SentRecordsScreen
+      availableStatuses={sentRecordTabs.map((item) => item.status)}
       records={records}
       initialStatus={sentRecordTabs.find((item) => item.status === tab)?.status}
       onBack={() => {

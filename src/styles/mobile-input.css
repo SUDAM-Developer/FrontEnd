@@ -13,9 +13,10 @@
     font-size: 14px;
   }
 
-  /* 소개서 초안 수정칸은 보기 글자와 같은 크기를 씁니다. iOS에서는 화면이 자동 확대될 수 있습니다. */
+  /* 보기·높이 측정·수정 글자를 맞추고 iOS 입력 포커스의 자동 확대를 예방합니다. */
+  [id^='introduction-draft-text-'],
   textarea#introduction-draft-editor {
-    font-size: 13px !important;
-    line-height: 18px !important;
+    font-size: 16px !important;
+    line-height: 24px !important;
   }
 }

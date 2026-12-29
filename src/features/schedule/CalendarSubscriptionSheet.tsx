@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
 import { ActionButton } from '@/components/ActionButton';
@@ -21,31 +21,43 @@ export function CalendarSubscriptionSheet({
   const insets = useSafeAreaInsets();
   const [error, setError] = useState('');
   const [opening, setOpening] = useState(false);
+  const openingLock = useRef(false);
   const { state, retry } = useApiResource(
     useCallback((signal: AbortSignal) => loadSubscription(signal), [loadSubscription]),
   );
   const subscription = state.status === 'ready' ? state.data : null;
 
   function open(provider: '구글' | '애플') {
-    if (!subscription || opening) return;
+    if (!subscription || openingLock.current) return;
+    openingLock.current = true;
+    setOpening(true);
     const url = provider === '구글' ? subscription.googleUrl : subscription.webcalUrl;
     setError('');
     if (Platform.OS === 'web') {
-      if (provider === '구글') {
-        // 조회를 마친 뒤 사용자 클릭 안에서 직접 열어 팝업 차단을 피합니다.
-        const tab = window.open(url, '_blank');
-        if (!tab) {
-          setError('새 창이 차단됐어요. 팝업을 허용하고 다시 눌러 주세요.');
-          return;
-        }
-        tab.opener = null;
-      } else window.location.assign(url);
-      sheet.close(() => onOpened(provider));
+      try {
+        if (provider === '구글') {
+          // 조회를 마친 뒤 사용자 클릭 안에서 직접 열어 팝업 차단을 피합니다.
+          const tab = window.open(url, '_blank');
+          if (!tab) {
+            openingLock.current = false;
+            setOpening(false);
+            setError('새 창이 차단됐어요. 팝업을 허용하고 다시 눌러 주세요.');
+            return;
+          }
+          tab.opener = null;
+        } else window.location.assign(url);
+        sheet.close(() => onOpened(provider));
+      } catch {
+        openingLock.current = false;
+        setOpening(false);
+        setError('캘린더 링크를 열지 못했어요. 다시 시도해 주세요.');
+      }
     } else {
       setOpening(true);
       void Linking.openURL(url)
         .then(() => sheet.close(() => onOpened(provider)))
         .catch(() => {
+          openingLock.current = false;
           setError('캘린더를 열지 못했어요. 캘린더 앱 설치 여부를 확인해 주세요.');
           setOpening(false);
         });

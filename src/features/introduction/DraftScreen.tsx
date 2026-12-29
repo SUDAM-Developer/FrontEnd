@@ -42,6 +42,7 @@ type Props = {
   /** 선생님 정보 요약 (예: 이화여대 영어교육과 · 영어 · 고등학생) */
   summary: string;
   onBack: () => void;
+  onEditInput?: () => void;
   onRegenerate?: RegenerateDraft;
   /** true면 다시 만들기 전에 고친 내용이 사라진다고 확인받습니다. */
   confirmRegenerate?: boolean;
@@ -67,6 +68,7 @@ export function DraftScreen({
   initialDraft,
   summary,
   onBack,
+  onEditInput,
   onRegenerate,
   confirmRegenerate = false,
   onSaveSection,
@@ -105,8 +107,7 @@ export function DraftScreen({
   useEffect(() => () => controller.current?.abort(), []);
 
   async function regenerate() {
-    if (regenerating || !onRegenerate) return;
-    controller.current?.abort();
+    if (controller.current || !onRegenerate) return;
     const request = new AbortController();
     controller.current = request;
     setEditingKey(null);
@@ -121,12 +122,14 @@ export function DraftScreen({
     } catch {
       if (!request.signal.aborted) setToast(TOAST_FAILED);
     } finally {
+      if (controller.current === request) controller.current = null;
       if (!request.signal.aborted) setRegenerating(false);
     }
   }
 
   function cancelRegenerate() {
     controller.current?.abort();
+    controller.current = null;
     setRegenerating(false);
   }
 
@@ -285,6 +288,7 @@ export function DraftScreen({
             {visibleDefinitions.map(({ key, label }) => (
               <DraftField
                 key={key}
+                fieldKey={key}
                 label={label}
                 value={draft[key]}
                 editing={editingKey === key}
@@ -314,6 +318,14 @@ export function DraftScreen({
               </View>
             </View>
           ) : null}
+          {onEditInput && (
+            <ActionButton
+              label="입력 정보 수정"
+              variant="text"
+              disabled={submission.pending || regenerating || Boolean(editingKey)}
+              onPress={onEditInput}
+            />
+          )}
           <View style={s.actions}>
             {onRegenerate && (
               <View style={s.action}>
@@ -322,7 +334,7 @@ export function DraftScreen({
                   fullWidth
                   label="다시 만들기"
                   loading={regenerating}
-                  disabled={submission.pending}
+                  disabled={submission.pending || Boolean(editingKey && onSaveSection)}
                   onPress={() => (confirmRegenerate ? setAsking(true) : void regenerate())}
                 />
               </View>
@@ -353,6 +365,7 @@ export function DraftScreen({
 }
 
 function DraftField({
+  fieldKey,
   label,
   value,
   editing,
@@ -361,6 +374,7 @@ function DraftField({
   onToggle,
   onChange,
 }: {
+  fieldKey: DraftSectionKey;
   label: string;
   value: string;
   editing: boolean;
@@ -391,11 +405,14 @@ function DraftField({
         {editing ? (
           // 입력칸은 스스로 늘어나지 않아서, 같은 글을 뒤에 깔아 높이를 맞춥니다.
           <View>
-            <Text aria-hidden style={[s.boxText, s.boxSizer]}>
+            <Text
+              nativeID={`introduction-draft-text-${fieldKey}`}
+              aria-hidden
+              style={[s.boxText, s.boxSizer]}
+            >
               {`${value} `}
             </Text>
             <RNTextInput
-              // mobile-input.css의 16px 강제를 이 칸에서만 풉니다.
               nativeID="introduction-draft-editor"
               multiline
               editable={!disabled}
@@ -409,7 +426,9 @@ function DraftField({
             />
           </View>
         ) : (
-          <Text style={s.boxText}>{value}</Text>
+          <Text nativeID={`introduction-draft-text-${fieldKey}`} style={s.boxText}>
+            {value}
+          </Text>
         )}
       </View>
     </View>

@@ -10,7 +10,13 @@ import { gap, grid, lineWeight, padding, radius } from '@/styles/measurement';
 import { fontWeight, typography } from '@/styles/typography';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import sentImage from '../../../assets/images/sent_16.svg';
-import { channelLabel, formatRecordTime, recordsOf, sentRecordTabs } from './sentRecords';
+import {
+  channelLabel,
+  formatRecordTime,
+  recordsOf,
+  sentRecordTabs,
+  supportedRecordStatuses,
+} from './sentRecords';
 import type { SentRecord, SentRecordStatus } from './sentRecords';
 
 type SentRecordsScreenProps = {
@@ -20,6 +26,8 @@ type SentRecordsScreenProps = {
   reportsOnly?: boolean;
   onBack: () => void;
   onRetry: () => void;
+  /** 실제 조회 가능한 상태만 탭으로 표시합니다. */
+  availableStatuses?: readonly SentRecordStatus[];
 };
 
 /** T-21 발송 기록 */
@@ -29,8 +37,11 @@ export function SentRecordsScreen({
   reportsOnly = false,
   onBack,
   onRetry,
+  availableStatuses = supportedRecordStatuses,
 }: SentRecordsScreenProps) {
-  const [status, setStatus] = useState(initialStatus);
+  const tabs = sentRecordTabs.filter((tab) => availableStatuses.includes(tab.status));
+  const [selectedStatus, setStatus] = useState(initialStatus);
+  const status = availableStatuses.includes(selectedStatus) ? selectedStatus : tabs[0].status;
   return (
     <SafeAreaView style={s.page}>
       <View style={s.phone}>
@@ -57,7 +68,7 @@ export function SentRecordsScreen({
             </Text>
           </View>
           <View role="tablist" accessibilityLabel="발송 상태" style={s.tabs}>
-            {sentRecordTabs.map((tab) => {
+            {tabs.map((tab) => {
               const selected = tab.status === status;
               return (
                 <Pressable
@@ -185,9 +196,8 @@ const s = StyleSheet.create({
     borderBottomWidth: lineWeight.regular,
     borderColor: semantic.border.default,
   },
-  // 시안의 탭은 폭을 다섯 칸으로 나눈 크기(342 중 68.4)입니다.
   tab: {
-    width: '20%',
+    flex: 1,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',

@@ -5,6 +5,7 @@ import { reissueCalendarSubscription } from '@/apis/calendarSubscription';
 import { extendCurriculumPass } from '@/apis/curriculum';
 import type { CurriculumPass } from '@/features/curriculum/model';
 import { deleteAccount, getSettings } from '@/apis/users';
+import type { ApiSettingsResponse } from '@/apis/models';
 import { ApiState } from '@/components/ApiState';
 import { useOnboarding } from '@/features/onboarding/OnboardingProvider';
 import { setLoginNotice } from '@/features/auth/loginNotice';
@@ -37,7 +38,10 @@ export default function Screen() {
   const { state: sentRecords } = useApiResource(loadSentRecords, { keepData: true });
   const { state: deposits } = useApiResource(loadDepositLabel, { keepData: true });
   // 연장 응답을 바로 반영해 화면 전체를 다시 불러오지 않습니다.
-  const [extended, setExtended] = useState<CurriculumPass | null>(null);
+  const [extended, setExtended] = useState<{
+    source: ApiSettingsResponse;
+    pass: CurriculumPass;
+  } | null>(null);
   const { setAgreed, setName, setSelected, setProfile } = useOnboarding();
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
@@ -47,7 +51,9 @@ export default function Screen() {
       response && {
         ...response.curriculumPass,
         items: response.curriculumPass.items?.map((item) =>
-          item.passId === extended?.passId ? extended : item,
+          extended?.source === response && item.passId === extended.pass.passId
+            ? extended.pass
+            : item,
         ),
       },
     [response, extended],
@@ -103,7 +109,7 @@ export default function Screen() {
     const target = curriculumPass && extendablePass(curriculumPass);
     if (!target) return;
     const result = await extendCurriculumPass(String(target.passId), new AbortController().signal);
-    setExtended(result);
+    if (response) setExtended({ source: response, pass: result });
     const [, month, day] = result.expiresAt.slice(0, 10).split('-').map(Number);
     setToast(`${month}월 ${day}일까지 연장했어요 · 연장은 한 번만 돼요`);
   }

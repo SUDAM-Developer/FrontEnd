@@ -60,7 +60,8 @@ function curriculumView(pass: CurriculumPassResponse): SettingsView['curriculum'
 function subscriptionLabel(subscription: ApiSettingsResponse['subscription']) {
   if (subscription.hasPendingRequest) return '승인 대기';
   if (subscription.status === 'NONE') return '학생 1명 무료';
-  return subscription.nextBillingOn ? '이용 중' : '-';
+  const labels: Record<string, string> = { ACTIVE: '이용 중', GRACE: '갱신 필요', EXPIRED: '만료' };
+  return labels[subscription.status] ?? '-';
 }
 
 export function toSettingsView(data: ApiSettingsResponse): SettingsView {
@@ -87,7 +88,7 @@ export async function loadDepositLabel(signal: AbortSignal): Promise<string> {
   );
   if (!latest.size) return '없음';
   return [...latest.values()]
-    .reverse()
+    .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))
     .map((item) => `${item.productName} ${paymentStatus[item.status]}`)
     .join('\n');
 }
@@ -141,6 +142,8 @@ export async function loadSentRecords(signal: AbortSignal): Promise<SentRecord[]
         for (const item of v.items) {
           if (
             !Number.isSafeInteger(item.shareId) ||
+            item.shareId <= 0 ||
+            !['PARENT', 'STUDENT'].includes(item.recipientRole) ||
             typeof item.studentName !== 'string' ||
             !labels[item.kind] ||
             !['KAKAO_SHARE', 'LINK_PAGE', 'APP'].includes(item.channel)

@@ -13,6 +13,8 @@ export type SentRecord = {
   at?: string;
 };
 
+export const supportedRecordStatuses: readonly SentRecordStatus[] = ['sent', 'viewed', 'unsent'];
+
 export const channelLabel = { kakao: '카톡 공유', link: '링크 화면', app: '앱' };
 
 /** empty 뒤에 '카톡이 없어요' 또는 '리포트가 없어요'를 붙입니다. */
