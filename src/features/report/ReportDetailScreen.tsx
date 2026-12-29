@@ -413,51 +413,57 @@ export function ReportDetailScreen({
                 </>
               )}
             </View>
-            <View>
-              <View style={s.sectionHeader}>
-                <Text style={s.sectionLabel}>교육비 안내</Text>
-                {!readOnly && (
-                  <LinkButton
-                    label="수정"
-                    onPress={!busy && onSaveFee ? () => setFeeSheetOpen(true) : undefined}
-                  />
-                )}
+            {fee ? (
+              <View>
+                <View style={s.sectionHeader}>
+                  <Text style={s.sectionLabel}>교육비 안내</Text>
+                  {!readOnly && (
+                    <LinkButton
+                      label="수정"
+                      onPress={!busy && onSaveFee ? () => setFeeSheetOpen(true) : undefined}
+                    />
+                  )}
+                </View>
+                <InfoCard
+                  highlight={{ label: '총 교육비', value: formatWon(fee.total) }}
+                  rows={[
+                    ['적용설정', fee.setting],
+                    ...((fee.previousUnpaidAmount ?? 0) > 0
+                      ? [['지난 미납액', formatWon(fee.previousUnpaidAmount!)] as [string, string]]
+                      : []),
+                    ...(fee.editReason
+                      ? [['교육비 수정 사유', fee.editReason] as [string, string]]
+                      : []),
+                    ...(fee.countedSessions !== null
+                      ? [
+                          [
+                            fee.calculationNote ? '인정 회차 · 회당 단가' : '인정 회차 × 회당 단가',
+                            `${fee.countedSessions}회${fee.calculationNote ? ' · ' : ' × '}${formatWon(fee.unitPrice)}`,
+                          ] as [string, string],
+                        ]
+                      : []),
+                    ...(fee.calculatedAmount !== undefined
+                      ? [['자동 계산 교육비', formatWon(fee.calculatedAmount)] as [string, string]]
+                      : []),
+                    ...(fee.calculatedAmount !== undefined && fee.total !== fee.calculatedAmount
+                      ? [
+                          [
+                            '교육비 조정',
+                            `${fee.total > fee.calculatedAmount ? '+' : ''}${formatWon(fee.total - fee.calculatedAmount)}`,
+                          ] as [string, string],
+                        ]
+                      : []),
+                    ['휴강', fee.cancellation],
+                    ['입금 계좌', fee.account],
+                  ]}
+                />
+                {fee.calculationNote && <Text style={s.helpText}>{fee.calculationNote}</Text>}
               </View>
-              <InfoCard
-                highlight={{ label: '총 교육비', value: formatWon(fee.total) }}
-                rows={[
-                  ['적용설정', fee.setting],
-                  ...((fee.previousUnpaidAmount ?? 0) > 0
-                    ? [['지난 미납액', formatWon(fee.previousUnpaidAmount!)] as [string, string]]
-                    : []),
-                  ...(fee.editReason
-                    ? [['교육비 수정 사유', fee.editReason] as [string, string]]
-                    : []),
-                  ...(fee.countedSessions !== null
-                    ? [
-                        [
-                          fee.calculationNote ? '인정 회차 · 회당 단가' : '인정 회차 × 회당 단가',
-                          `${fee.countedSessions}회${fee.calculationNote ? ' · ' : ' × '}${formatWon(fee.unitPrice)}`,
-                        ] as [string, string],
-                      ]
-                    : []),
-                  ...(fee.calculatedAmount !== undefined
-                    ? [['자동 계산 교육비', formatWon(fee.calculatedAmount)] as [string, string]]
-                    : []),
-                  ...(fee.calculatedAmount !== undefined && fee.total !== fee.calculatedAmount
-                    ? [
-                        [
-                          '교육비 조정',
-                          `${fee.total > fee.calculatedAmount ? '+' : ''}${formatWon(fee.total - fee.calculatedAmount)}`,
-                        ] as [string, string],
-                      ]
-                    : []),
-                  ['휴강', fee.cancellation],
-                  ['입금 계좌', fee.account],
-                ]}
-              />
-              {fee.calculationNote && <Text style={s.helpText}>{fee.calculationNote}</Text>}
-            </View>
+            ) : (
+              <Text style={s.helpText}>
+                조회할 교육비 청구가 없어요. 리포트 내용은 계속 확인할 수 있어요.
+              </Text>
+            )}
             {readOnly && (
               <InfoCard
                 rows={[
@@ -526,7 +532,7 @@ export function ReportDetailScreen({
             </View>
           )}
         </View>
-        {feeSheetOpen && onSaveFee && (
+        {feeSheetOpen && onSaveFee && report.fee && (
           <FeeEditSheet
             currentTotal={report.fee.total}
             onClose={() => setFeeSheetOpen(false)}

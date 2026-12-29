@@ -95,3 +95,12 @@ export const isIntroductionInputComplete = (input: IntroductionInput) =>
   input.experiences.length > 0 &&
   input.strengths.length > 0 &&
   input.lessonStyles.length > 0;
+
+/** 잘 맞는 학생은 선택 순서를 유지하며 최대 세 개까지 고릅니다. */
+export function toggleFit(
+  list: IntroductionInput['fits'],
+  option: IntroductionInput['fits'][number],
+) {
+  if (!list.includes(option) && list.length >= 3) return list;
+  return toggle(list, option);
+}

@@ -1,3 +1,4 @@
+import { TUTORING_FIELD_ERRORS, matchingFieldError } from './fieldErrors';
 import { TUTORING_STUDENT_DRAFT, useTutoringDraft } from './TutoringDraftProvider';
 import type { StudentDraft } from './createModel';
 import { useEffect, useState } from 'react';
@@ -43,12 +44,18 @@ export function StudentInfoScreen({ prefillSource }: StudentInfoScreenProps) {
     );
 
   const otherSubjectSelected = subjects.includes('기타');
+  const serverNameError = matchingFieldError(
+    formDrafts.get(TUTORING_FIELD_ERRORS),
+    'studentName',
+    name,
+  );
   const nameTooLong = isTooLong(name, NAME_MAX_LENGTH);
   const otherGradeTooLong = isTooLong(otherGrade, OTHER_MAX_LENGTH);
   const otherSubjectTooLong = isTooLong(otherSubject, OTHER_MAX_LENGTH);
   const canProceed =
     name.trim().length > 0 &&
     !nameTooLong &&
+    !serverNameError &&
     grade !== null &&
     (grade !== '기타' || (otherGrade.trim().length > 0 && !otherGradeTooLong)) &&
     subjects.length > 0 &&
@@ -76,7 +83,7 @@ export function StudentInfoScreen({ prefillSource }: StudentInfoScreenProps) {
         label="학생 이름"
         value={name}
         onChangeText={setName}
-        errorMessage={nameTooLong ? TOO_LONG_MESSAGE : undefined}
+        errorMessage={nameTooLong ? TOO_LONG_MESSAGE : serverNameError}
         placeholder="학생 이름을 입력해 주세요"
       />
       <ChipSelectField

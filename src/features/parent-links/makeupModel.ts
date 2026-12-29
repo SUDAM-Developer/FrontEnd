@@ -8,6 +8,8 @@ export type ParentMakeupData = {
   canceledDate: string;
   status: 'SENT' | 'SELECTED' | 'OTHER_DATE_REQUESTED';
   candidates: ParentMakeupCandidate[];
+  selectedDate?: string | null;
+  selectedStartTime?: string | null;
 };
 export type ParentMakeupAnswer =
   { choice: 'CANDIDATE'; candidateIndex: number } | { choice: 'OTHER_DATE' };
@@ -37,6 +39,16 @@ export function parseParentMakeup(value: unknown): ParentMakeupData {
     (value.status === 'SENT' && !value.candidates.length)
   )
     throw invalid();
+  const selectedDate = value.selectedDate ?? null;
+  const selectedStartTime = value.selectedStartTime ?? null;
+  if (
+    (selectedDate !== null && !dateValid(selectedDate)) ||
+    (selectedStartTime !== null &&
+      (typeof selectedStartTime !== 'string' ||
+        !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(selectedStartTime))) ||
+    (selectedDate === null) !== (selectedStartTime === null)
+  )
+    throw invalid();
   const seen = new Set<number>();
   const candidates = value.candidates.map((item: unknown) => {
     if (
@@ -64,6 +76,8 @@ export function parseParentMakeup(value: unknown): ParentMakeupData {
     canceledDate: value.canceledDate,
     status: value.status as ParentMakeupData['status'],
     candidates,
+    selectedDate,
+    selectedStartTime,
   };
 }
 export function makeupPhase(data: ParentMakeupData) {
@@ -86,4 +100,15 @@ export function validAnswer(answer: ParentMakeupAnswer) {
       answer.candidateIndex >= 0 &&
       answer.candidateIndex <= 2)
   );
+}
+
+/** 후보를 추측하지 않고 서버가 반환한 최신 확정 시각만 표시합니다. */
+export function confirmedMakeupNotice(data: ParentMakeupData, justConfirmed = false) {
+  return {
+    title: justConfirmed ? '보강 일정이 확정되었어요' : '이미 일정이 확정되었어요',
+    description:
+      data.selectedDate && data.selectedStartTime
+        ? `${parentDateLabel(data.selectedDate, true)} ${data.selectedStartTime}`
+        : '확정된 날짜와 시간을 현재 확인할 수 없어요.',
+  };
 }

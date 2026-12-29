@@ -109,3 +109,10 @@ test('만료·권한 없는 공개 링크는 로그인 재시도 없이 새 링�
     assert.equal(calls, 1);
   }
 });
+
+test('학부모 근황 모델은 예전 응답에 관찰 메모가 있어도 보관하지 않는다', () => {
+  const value = parseLessonUpdate({ ...lesson(), observationMemo: '선생님 비공개 관찰 메모' });
+  assert.equal(Object.hasOwn(value, 'observationMemo'), false);
+  assert.equal(JSON.stringify(value).includes('선생님 비공개 관찰 메모'), false);
+  assert.equal(value.progress[0].endLabel, 'Unit 3');
+});

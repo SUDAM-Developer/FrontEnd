@@ -1,3 +1,4 @@
+import { ApiError } from '@/apis/client';
 import { getMe } from '@/apis/auth';
 import { getReport, getReportComment, getReportDeliveries, getReportInvoice } from '@/apis/reports';
 import type {
@@ -17,9 +18,10 @@ export function reportStatus(value: string): ReportStatus {
   if (!(value in statuses)) throw new Error('리포트 발송 상태를 확인할 수 없어요.');
   return statuses[value];
 }
-export function invoiceFee(invoice: ApiReportInvoiceResponse): ReportDetail['fee'] {
+export function invoiceFee(invoice: ApiReportInvoiceResponse): NonNullable<ReportDetail['fee']> {
   return {
     total: invoice.amount,
+    editReason: invoice.adjustmentReason ?? undefined,
     previousUnpaidAmount: invoice.previousUnpaidAmount,
     setting: `${invoice.settlementSessionCnt}회차 · ${invoice.paymentTiming === 'PREPAID' ? '선불' : '후불'}${invoice.billedCycleStartDate ? ` · ${formatMonthDay(invoice.billedCycleStartDate)} 사이클` : ''}`,
     countedSessions: invoice.recognizedCount,
@@ -61,33 +63,38 @@ export function settlementMonthLabel(value: string) {
 export async function loadReports(signal: AbortSignal): Promise<ReportData> {
   const result = await getReportDeliveries(signal);
   if (!Array.isArray(result.items)) throw new Error('리포트 목록 응답 형식을 확인할 수 없어요.');
-  const reports: ReportItem[] = await Promise.all(
-    result.items.map(async (item) => {
-      if (!item || typeof item.reportId !== 'number')
-        throw new Error('리포트 목록의 reportId를 확인할 수 없어요.');
-      // 목록에는 기간이 없으므로 실제 상세 응답의 인정 회차 기간을 사용합니다.
-      const detail = await getReport(String(item.reportId), signal);
-      return {
-        id: String(item.reportId),
-        studentName: item.studentName,
-        settlementMonth: settlementMonthLabel(item.settlementMonth),
-        periodStart: detail.period.startDate,
-        periodEnd: detail.period.endDate,
-        status: reportStatus(item.status),
-        parentReadAt: item.viewedAt ?? undefined,
-      };
-    }),
-  );
+  const reports: ReportItem[] = result.items.map((item) => {
+    if (!item || !Number.isSafeInteger(item.reportId) || item.reportId <= 0)
+      throw new Error('리포트 목록의 reportId를 확인할 수 없어요.');
+    return {
+      id: String(item.reportId),
+      studentName: item.studentName,
+      settlementMonth: settlementMonthLabel(item.settlementMonth),
+      periodStart: item.period?.startDate,
+      periodEnd: item.period?.endDate,
+      status: reportStatus(item.status),
+      parentReadAt: item.viewedAt ?? undefined,
+    };
+  });
   return { reports };
 }
 export async function loadReportDetail(id: string, signal: AbortSignal) {
-  const [report, comment, invoice, me, deliveries] = await Promise.all([
+  const [report, comment, me, deliveries] = await Promise.all([
     getReport(id, signal),
     getReportComment(id, signal),
-    getReportInvoice(id, signal),
     getMe(signal),
     getReportDeliveries(signal),
   ]);
+  let invoice: ApiReportInvoiceResponse | null;
+  try {
+    invoice = await getReportInvoice(id, signal);
+    if (!invoice || !Number.isSafeInteger(invoice.invoiceId) || invoice.invoiceId <= 0)
+      throw new Error('교육비 안내를 확인하지 못했어요. 다시 불러와 주세요.');
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404 && error.code === 'INVOICE404_1')
+      invoice = null;
+    else throw error;
+  }
   const understanding: Record<
     NonNullable<ApiReportResponse['understandingLevel']>,
     '상' | '중' | '하'
@@ -116,7 +123,11 @@ export async function loadReportDetail(id: string, signal: AbortSignal) {
       currentLesson: item.endLabel,
     })),
     comment: reportComment(comment),
-    fee: invoiceFee(invoice),
+    fee: invoice ? invoiceFee(invoice) : null,
   };
-  return { data, invoiceId: String(invoice.invoiceId), parents: report.parents ?? [] };
+  return {
+    data,
+    invoiceId: invoice ? String(invoice.invoiceId) : null,
+    parents: report.parents ?? [],
+  };
 }

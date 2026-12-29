@@ -130,7 +130,10 @@ export function SchedulePreview() {
           eventId: index + 2,
           ...event,
           category: categoryCodes[event.category as keyof typeof categoryCodes],
-          categoryName: event.category,
+          categoryName:
+            event.category === '기타' && event.categoryOther?.trim()
+              ? event.categoryOther.trim()
+              : event.category,
           shareWithParent: event.visibleToParent,
           studentName:
             students.find((student) => student.tutoringId === event.tutoringId)?.studentName ??

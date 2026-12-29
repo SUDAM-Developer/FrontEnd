@@ -1,3 +1,4 @@
+import { studentGoals } from './input';
 import type { StudentInfo } from './input';
 export type Choice = { code: string; other: string | null; label: string };
 export type ConsultInput = {
@@ -8,20 +9,21 @@ export type ConsultInput = {
   subject: string;
   subjectOther?: string;
   currentLevel: { code: string; other?: string };
-  goal: { code: string; other?: string };
+  goals: { code: string; other?: string }[];
   period: { code: string; other?: string };
   frequency: { code: string; other?: string };
   upcomingExam?: string;
   consultMemo?: string;
 };
-export type ConsultStudent = ConsultInput & {
+export type ConsultStudent = Omit<ConsultInput, 'goals'> & {
   consultStudentId: number;
   curriculumId: number | null;
   tutoringId: number | null;
   targetTutoringId?: number | null;
   readOnly: boolean;
   currentLevel: Choice;
-  goal: Choice;
+  goals?: Choice[];
+  goal?: Choice;
   period: Choice;
   frequency: Choice;
   gradeLabel: string;
@@ -125,6 +127,9 @@ function choice(label: string | null, map: Record<string, string>, other?: strin
 }
 export function consultBody(info: StudentInfo): ConsultInput {
   const other = info.other ?? {};
+  const selected = studentGoals(info);
+  if (!selected.length || new Set(selected).size !== selected.length)
+    throw new Error('목표를 하나 이상 중복 없이 선택해 주세요.');
   if (
     !info.studentName.trim() ||
     info.studentName.trim().length > 10 ||
@@ -145,7 +150,7 @@ export function consultBody(info: StudentInfo): ConsultInput {
     subject: subjectCodes[info.subject],
     ...(info.subject === '기타' ? { subjectOther: other.subject!.trim() } : {}),
     currentLevel: choice(info.level, levels, other.level),
-    goal: choice(info.goal, goals, other.goal),
+    goals: studentGoals(info).map((g) => choice(g, goals, other.goal)),
     period: choice(info.period, periods, other.period),
     frequency: choice(info.weekly, frequencies, other.weekly),
     upcomingExam: info.exam.trim(),
@@ -176,7 +181,11 @@ export function restoreConsult(v: ConsultStudent): StudentInfo {
       ) as StudentInfo['grade']) ?? null,
     subject: reverse(subjectCodes, v.subject) as StudentInfo['subject'],
     level: reverse(levels, v.currentLevel.code) as StudentInfo['level'],
-    goal: reverse(goals, v.goal.code) as StudentInfo['goal'],
+    goals: consultGoals(v).map((g) => {
+      const label = reverse(goals, g.code);
+      if (!label) throw new Error('저장된 목표를 확인할 수 없어요.');
+      return label as NonNullable<StudentInfo['goals']>[number];
+    }),
     period: reverse(periods, v.period.code) as StudentInfo['period'],
     weekly: reverse(frequencies, v.frequency.code) as StudentInfo['weekly'],
     name: '',
@@ -186,7 +195,7 @@ export function restoreConsult(v: ConsultStudent): StudentInfo {
       grade: v.gradeOther ?? '',
       subject: v.subjectOther ?? '',
       level: v.currentLevel.other ?? '',
-      goal: v.goal.other ?? '',
+      goal: consultGoals(v).find((g) => g.code === 'OTHER')?.other ?? '',
       period: v.period.other ?? '',
       weekly: v.frequency.other ?? '',
     },
@@ -202,13 +211,13 @@ export function parseConsult(v: ConsultStudent, id?: number) {
     (v.targetTutoringId != null &&
       (!Number.isSafeInteger(v.targetTutoringId) || v.targetTutoringId < 1)) ||
     typeof v.readOnly !== 'boolean' ||
-    ![v.currentLevel, v.goal, v.period, v.frequency].every(
+    ![v.currentLevel, ...consultGoals(v), v.period, v.frequency].every(
       (c) => c && typeof c.code === 'string',
     ) ||
     !(v.gradeLevel === 0 || (v.gradeLevel >= 6 && v.gradeLevel <= 12))
   )
     throw new Error('상담 학생 정보를 확인할 수 없어요.');
-  return v;
+  return { ...v, goals: consultGoals(v) };
 }
 export function parseCurriculum(v: Curriculum, id?: number) {
   if (
@@ -238,4 +247,16 @@ export function parseCurriculum(v: Curriculum, id?: number) {
   )
     throw new Error('커리큘럼 응답을 확인할 수 없어요.');
   return v;
+}
+
+export function consultGoals(v: Pick<ConsultStudent, 'goals' | 'goal'>): Choice[] {
+  const selected = v.goals ?? (v.goal ? [v.goal] : []);
+  if (
+    !Array.isArray(selected) ||
+    !selected.length ||
+    selected.some((g) => !g || typeof g.code !== 'string') ||
+    new Set(selected.map((g) => g.code)).size !== selected.length
+  )
+    throw new Error('상담 학생 목표를 확인할 수 없어요.');
+  return selected;
 }

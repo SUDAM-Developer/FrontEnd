@@ -56,19 +56,23 @@ function ReportDetailRoute() {
         onLoadComment={loadComment}
         onRegenerateComment={(signal) => regenerateReportComment(id, signal)}
         onSaveComment={(text) => saveReportComment(id, text)}
-        onSaveFee={async (edit, signal) => {
-          const invoice = await adjustInvoice(
-            state.data.invoiceId,
-            edit.total,
-            edit.reason,
-            signal,
-          );
-          setFee({
-            reportId: id,
-            base: state.data.data.fee,
-            value: { ...invoiceFee(invoice), editReason: edit.reason },
-          });
-        }}
+        onSaveFee={
+          state.data.invoiceId
+            ? async (edit, signal) => {
+                const invoice = await adjustInvoice(
+                  state.data.invoiceId!,
+                  edit.total,
+                  edit.reason,
+                  signal,
+                );
+                setFee({
+                  reportId: id,
+                  base: state.data.data.fee,
+                  value: invoiceFee(invoice),
+                });
+              }
+            : undefined
+        }
         onSend={async (_comment, participantId) => {
           if (!participantId) throw new Error('공유할 학부모가 연결되어 있지 않아요.');
           await sharing.share({

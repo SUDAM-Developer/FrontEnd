@@ -37,8 +37,6 @@ export async function requestTimeChange(
         : '시간 목록을 다시 확인하지 못했어요. 잠시 후 다시 시도해 주세요.',
     );
   }
-  if (!options.hasAcceptedParent)
-    throw new TimeChangeNotSubmittedError('학부모님이 초대를 수락하면 보낼 수 있어요.');
   if (!options.options.includes(startTime))
     throw new TimeChangeNotSubmittedError(
       '선택한 시간을 더 이상 사용할 수 없어요. 시간 목록을 다시 불러와 주세요.',

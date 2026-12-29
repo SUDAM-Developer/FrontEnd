@@ -6,7 +6,7 @@ import { ActionButton } from '@/components/ActionButton';
 import { AppGraphic } from '@/components/AppGraphic';
 import { NotificationThumbnail } from '@/components/NotificationThumbnail';
 import { useSubmission } from '@/features/session-record/useSubmission';
-import { makeupPhase, parentDateLabel } from './makeupModel';
+import { makeupPhase, parentDateLabel, confirmedMakeupNotice } from './makeupModel';
 import type { ParentMakeupAnswer, ParentMakeupData } from './makeupModel';
 import { s } from './styles';
 export function ParentMakeupScreen({
@@ -16,6 +16,7 @@ export function ParentMakeupScreen({
   initialSelection = null,
   cancellationReason,
   externalPending = false,
+  justConfirmed = false,
 }: {
   data: ParentMakeupData;
   onAnswer: (answer: ParentMakeupAnswer, signal: AbortSignal) => Promise<ParentMakeupData>;
@@ -23,6 +24,7 @@ export function ParentMakeupScreen({
   initialSelection?: number | 'other' | null;
   cancellationReason?: string;
   externalPending?: boolean;
+  justConfirmed?: boolean;
 }) {
   const [selected, setSelected] = useState(initialSelection);
   const submit = useSubmission();
@@ -41,15 +43,16 @@ export function ParentMakeupScreen({
       : { choice: 'CANDIDATE', candidateIndex: candidate!.index };
     void submit.run((signal) => onAnswer(answer, signal), onAnswered);
   }
+  const confirmed = confirmedMakeupNotice(data, justConfirmed);
   const title =
     phase === 'confirmed'
-      ? '이미 일정이 확정되었어요'
+      ? confirmed.title
       : phase === 'expired'
         ? '후보가 모두 만료되었어요'
         : '다른 날짜를 요청했어요';
   const description =
     phase === 'confirmed'
-      ? '확정된 일정을 확인해주세요'
+      ? confirmed.description
       : phase === 'expired'
         ? '선생님께 새 날짜를 요청해 주세요'
         : '선생님이 새 후보를 보내면 다시 선택할 수 있어요';
@@ -78,7 +81,7 @@ export function ParentMakeupScreen({
       >
         {terminal ? (
           <View style={s.terminal}>
-            <AppGraphic name={phase === 'other-requested' ? 'check' : 'nothingFound'} size={100} />
+            <AppGraphic name={closed ? 'check' : 'nothingFound'} size={100} />
             <Text role="heading" style={s.terminalTitle}>
               {title}
             </Text>
@@ -147,7 +150,7 @@ export function ParentMakeupScreen({
           </>
         )}
       </ScrollView>
-      {action}
+      {phase !== 'confirmed' && action}
     </SafeAreaView>
   );
 }

@@ -14,7 +14,9 @@ export type StudentInfo = {
   grade: (typeof gradeOptions)[number] | null;
   subject: (typeof subjectOptions)[number] | null;
   level: (typeof levelOptions)[number] | null;
-  goal: (typeof goalOptions)[number] | null;
+  goals?: (typeof goalOptions)[number][];
+  /** 이전 임시 저장본 호환 */
+  goal?: (typeof goalOptions)[number] | null;
   name: string;
   exam: string;
   period: (typeof periodOptions)[number] | null;
@@ -27,7 +29,7 @@ export const emptyStudentInfo: StudentInfo = {
   grade: null,
   subject: null,
   level: null,
-  goal: null,
+  goals: [],
   name: '',
   exam: '',
   period: null,
@@ -41,7 +43,7 @@ export const isStudentInfoComplete = (info: StudentInfo) =>
   info.grade !== null &&
   info.subject !== null &&
   info.level !== null &&
-  info.goal !== null &&
+  studentGoals(info).length > 0 &&
   info.period !== null &&
   info.weekly !== null;
 
@@ -69,4 +71,9 @@ export function voucherHelpText(status: VoucherStatus, studentName: string): str
     case 'required':
       return '커리큘럼은 커리큘럼 이용권으로 받아요';
   }
+}
+
+/** 복수 선택 값이 있으면 빈 배열도 우선하며 이전 단일 저장본만 호환합니다. */
+export function studentGoals(info: StudentInfo): (typeof goalOptions)[number][] {
+  return info.goals ?? (info.goal ? [info.goal] : []);
 }

@@ -139,12 +139,13 @@ test('보관 기한에 가까운 요청과 UUID를 만들 수 없는 환경에�
 
 test('초대 재발송의 학생 대상은 서버가 보호자 동의가 불필요하다고 명시할 때만 포함한다', async () => {
   let needsGuardianConsent = false;
+  let receiveStatus = 'LINK';
   const { api } = setup(async () => ({
     tutoringId: 77,
     student: { needsGuardianConsent },
     receivers: [
-      { participantId: 1, role: 'PARENT' },
-      { participantId: 2, role: 'STUDENT' },
+      { participantId: 1, role: 'PARENT', receiveStatus },
+      { participantId: 2, role: 'STUDENT', receiveStatus },
     ],
   }));
   const ids = (values) => Array.from(values, (v) => v.participantId);
@@ -155,6 +156,9 @@ test('초대 재발송의 학생 대상은 서버가 보호자 동의가 불필�
   assert.deepEqual(ids(await api.getTutoringRecipients(77, signal(), true, true)), [1]);
   // 숙제 공유 등 기존 호출의 대상 선택은 유지합니다.
   assert.deepEqual(ids(await api.getTutoringRecipients(77, signal(), true)), [1, 2]);
+  receiveStatus = 'LINK_REVOKED';
+  assert.deepEqual(ids(await api.getTutoringRecipients(77, signal(), true)), []);
+  assert.deepEqual(ids(await api.getTutoringRecipients(77, signal(), false)), []);
 });
 
 test('수업 시간 겹침은 확정 실패로 안내하고 수정한 입력을 새 요청으로 제출한다', async () => {

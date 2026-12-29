@@ -6,15 +6,17 @@ const moduleUrl = (source) =>
   `data:text/javascript;base64,${Buffer.from(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')}`;
 const source = (path) => readFile(new URL('../src/' + path, import.meta.url), 'utf8');
 const client = moduleUrl(
-  'export const request=(path,options)=>globalThis.__reportRequest(path,options);',
+  'export class ApiError extends Error {constructor(status,code,message){super(message);this.status=status;this.code=code;}} export const request=(path,options)=>globalThis.__reportRequest(path,options);',
 );
 const reports = moduleUrl(
   (await source('apis/reports.ts')).replace("'./client'", JSON.stringify(client)),
 );
 const api = await import(reports);
+const { ApiError } = await import(client);
 const data = await import(
   moduleUrl(
     (await source('features/report/apiData.ts'))
+      .replace("'@/apis/client'", JSON.stringify(client))
       .replace(
         "'@/apis/auth'",
         JSON.stringify(
@@ -74,6 +76,7 @@ const deliveries = {
       reportId: 9,
       studentName: '테스트학생',
       settlementMonth: '2026-12',
+      period: report.period,
       status: 'GENERATED',
       sentAt: null,
       viewedAt: null,
@@ -97,6 +100,15 @@ test('리포트 목록과 상세는 실제 보고서 ID·기간·저장 코멘�
     assert.equal(list.reports[0].id, '9');
     assert.equal(list.reports[0].periodStart, '2026-12-01');
     assert.equal(list.reports[0].settlementMonth, '12월 정산');
+    assert.deepEqual(
+      calls.map((v) => v.path),
+      ['/api/v1/reports/deliveries'],
+    );
+    const unsent = await data.loadReportDetail('9', signal);
+    assert.equal(unsent.invoiceId, '41');
+    assert.equal(unsent.data.fee.total, 375000);
+    assert.ok(calls.some((v) => v.path.endsWith('/invoice')));
+    report.status = 'SENT';
     const detail = await data.loadReportDetail('9', signal);
     assert.equal(detail.invoiceId, '41');
     assert.deepEqual(detail.parents, report.parents);
@@ -107,6 +119,7 @@ test('리포트 목록과 상세는 실제 보고서 ID·기간·저장 코멘�
     assert.equal(detail.data.fee.countedSessions, 7);
     assert.ok(calls.every((v) => v.options.signal === signal));
   } finally {
+    report.status = 'GENERATED';
     delete globalThis.__reportRequest;
   }
 });
@@ -210,4 +223,139 @@ test('정산 교육비는 선불 새 정책·원 미만 버림·직접 조정이
     amount: 360000,
   });
   assert.equal(first.countedSessions, null);
+});
+
+test('목록의 기간이 없으면 상세 조회 없이 기간을 생략한다', async () => {
+  const calls = [];
+  globalThis.__reportRequest = async (path) => {
+    calls.push(path);
+    assert.equal(path, '/api/v1/reports/deliveries');
+    return { items: [{ ...deliveries.items[0], period: null }] };
+  };
+  try {
+    const list = await data.loadReports(new AbortController().signal);
+    assert.equal(list.reports[0].periodStart, undefined);
+    assert.equal(calls.length, 1);
+  } finally {
+    delete globalThis.__reportRequest;
+  }
+});
+
+test('교육비 수정 사유는 저장 응답과 재조회 응답에서 같은 값으로 복원한다', () => {
+  const saved = { ...invoice, adjustmentReason: '서버에 저장된 사유' };
+  assert.equal(data.invoiceFee(saved).editReason, '서버에 저장된 사유');
+  assert.equal(data.invoiceFee(JSON.parse(JSON.stringify(saved))).editReason, '서버에 저장된 사유');
+  assert.equal(data.invoiceFee({ ...saved, adjustmentReason: null }).editReason, undefined);
+  // 동일 금액 저장으로 서버가 사유를 유지하면 입력했던 새 사유로 덮어쓰지 않습니다.
+  assert.equal(data.invoiceFee(saved).editReason, saved.adjustmentReason);
+});
+
+function detailRequest(invoiceResult) {
+  return async (path) => {
+    if (path.endsWith('/deliveries')) return deliveries;
+    if (path.endsWith('/comment')) return comment;
+    if (path.endsWith('/me')) return { name: '선생님' };
+    if (path.endsWith('/invoice')) {
+      if (invoiceResult instanceof Error) throw invoiceResult;
+      return invoiceResult;
+    }
+    return report;
+  };
+}
+
+test('발송 전·예약·실패 리포트도 청구 ID·금액·수정 사유를 조회한다', async () => {
+  try {
+    for (const status of ['GENERATED', 'SCHEDULED', 'FAILED']) {
+      report.status = status;
+      globalThis.__reportRequest = detailRequest({
+        ...invoice,
+        adjustmentReason: '이전 수정 사유',
+      });
+      const value = await data.loadReportDetail('9', new AbortController().signal);
+      assert.equal(value.invoiceId, '41');
+      assert.equal(value.data.fee.total, 375000);
+      assert.equal(value.data.fee.editReason, '이전 수정 사유');
+    }
+  } finally {
+    report.status = 'GENERATED';
+    delete globalThis.__reportRequest;
+  }
+});
+
+test('정확한 청구 없음 응답만 별도 처리하고 리포트 본문·코멘트는 유지한다', async () => {
+  globalThis.__reportRequest = detailRequest(new ApiError(404, 'INVOICE404_1', '청구 없음'));
+  try {
+    const value = await data.loadReportDetail('9', new AbortController().signal);
+    assert.equal(value.invoiceId, null);
+    assert.equal(value.data.fee, null);
+    assert.equal(value.data.studentName, report.studentName);
+    assert.equal(value.data.comment.draft, comment.comment);
+  } finally {
+    delete globalThis.__reportRequest;
+  }
+});
+
+test('권한·서버·연결·다른 404와 잘못된 성공 응답은 청구 없음으로 숨기지 않는다', async () => {
+  try {
+    for (const error of [
+      new ApiError(403, 'FORBIDDEN', '권한 없음'),
+      new ApiError(500, 'ERROR', '서버 오류'),
+      new ApiError(404, 'REPORT404_1', '다른 오류'),
+      new TypeError('연결 끊김'),
+    ]) {
+      globalThis.__reportRequest = detailRequest(error);
+      await assert.rejects(
+        data.loadReportDetail('9', new AbortController().signal),
+        (e) => e === error,
+      );
+    }
+    for (const value of [null, {}, { ...invoice, invoiceId: 0 }]) {
+      globalThis.__reportRequest = detailRequest(value);
+      await assert.rejects(data.loadReportDetail('9', new AbortController().signal), /교육비 안내/);
+    }
+  } finally {
+    delete globalThis.__reportRequest;
+  }
+});
+
+test('발송 전 조회한 청구 ID로 수정하고 재조회 시 금액·사유와 동일 금액 저장 규칙을 보존한다', async () => {
+  const billing = await import(
+    moduleUrl((await source('apis/billing.ts')).replace("'./client'", JSON.stringify(client)))
+  );
+  let stored = { ...invoice, adjustmentReason: '기존 사유' };
+  const calls = [];
+  globalThis.__reportRequest = async (path, options) => {
+    calls.push({ path, options });
+    if (path.endsWith('/adjustments')) {
+      if (stored.amount !== options.body.amount)
+        stored = { ...stored, amount: options.body.amount, adjustmentReason: options.body.reason };
+      return stored;
+    }
+    return detailRequest(stored)(path, options);
+  };
+  try {
+    const signal = new AbortController().signal;
+    const initial = await data.loadReportDetail('9', signal);
+    assert.equal(initial.data.status, 'created');
+    const saved = await billing.adjustInvoice(initial.invoiceId, 0, '교육비 면제', signal);
+    assert.equal(data.invoiceFee(saved).editReason, '교육비 면제');
+    const reloaded = await data.loadReportDetail('9', signal);
+    assert.equal(reloaded.data.fee.total, 0);
+    assert.equal(reloaded.data.fee.editReason, '교육비 면제');
+    const unchanged = await billing.adjustInvoice(
+      reloaded.invoiceId,
+      0,
+      '저장되지 않는 새 사유',
+      signal,
+    );
+    assert.equal(data.invoiceFee(unchanged).editReason, '교육비 면제');
+    assert.ok(
+      calls
+        .filter((c) => c.options.method === 'POST')
+        .every((c) => c.path === '/api/v1/invoices/41/adjustments'),
+    );
+    assert.ok(!calls.some((c) => c.path.endsWith('/payments') || c.path.endsWith('/send')));
+  } finally {
+    delete globalThis.__reportRequest;
+  }
 });

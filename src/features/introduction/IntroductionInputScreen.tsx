@@ -1,3 +1,4 @@
+import { toggleFit } from './input';
 import { introInputError } from './apiModel';
 import arrowBackImage from '../../../assets/images/arrow_back.svg';
 import { useEffect, useState } from 'react';
@@ -234,7 +235,7 @@ export function IntroductionInputScreen({
             </OptionGroup>
 
             <OptionGroup
-              role={apiMode ? 'radiogroup' : 'group'}
+              role="group"
               label="가르칠 학생"
               required={apiMode}
               other={otherInput('target', input.targets)}
@@ -246,30 +247,28 @@ export function IntroductionInputScreen({
                   key={option}
                   compact
                   label={option}
-                  role={apiMode ? 'radio' : 'checkbox'}
+                  role="checkbox"
                   selected={input.targets.includes(option)}
-                  onPress={() =>
-                    update({ targets: apiMode ? [option] : toggle(input.targets, option) })
-                  }
+                  onPress={() => update({ targets: toggle(input.targets, option) })}
                 />
               ))}
             </OptionGroup>
 
             <OptionGroup
-              role={apiMode ? 'radiogroup' : 'group'}
-              label="잘 맞는 학생"
+              role="group"
+              label="잘 맞는 학생 (1~3개)"
               required={apiMode}
               other={otherInput('fit', input.fits)}
             >
               {fitOptions.map((option) => (
                 <Chip
-                  disabled={submitting}
+                  disabled={submitting || (input.fits.length >= 3 && !input.fits.includes(option))}
                   key={option}
                   muted
                   label={option}
-                  role={apiMode ? 'radio' : 'checkbox'}
+                  role="checkbox"
                   selected={input.fits.includes(option)}
-                  onPress={() => update({ fits: apiMode ? [option] : toggle(input.fits, option) })}
+                  onPress={() => update({ fits: toggleFit(input.fits, option) })}
                 />
               ))}
             </OptionGroup>

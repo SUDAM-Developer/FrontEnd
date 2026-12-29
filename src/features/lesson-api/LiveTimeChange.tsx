@@ -87,7 +87,7 @@ export function LiveTimeChange({
         return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${'일월화수목금토'[d.getUTCDay()]})`;
       })()
     : '';
-  const canPick = !saved && state.status === 'ready' && state.data.hasAcceptedParent;
+  const canPick = !saved && state.status === 'ready';
   return (
     <BottomSheet
       sheet={sheet}
@@ -130,9 +130,7 @@ export function LiveTimeChange({
               지금 {state.data.startTime.slice(0, 5)} 시작이에요. 바꾸면 학부모님께 카톡으로 알려요.
               회차는 그대로예요.
             </Text>
-            {!state.data.hasAcceptedParent ? (
-              <Text style={v.note}>학부모님이 초대를 수락하면 보낼 수 있어요.</Text>
-            ) : !state.data.options.length ? (
+            {!state.data.options.length ? (
               <Text style={v.note}>현재 변경할 수 있는 시간이 없어요.</Text>
             ) : (
               <ScrollView

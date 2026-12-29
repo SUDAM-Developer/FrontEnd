@@ -1,6 +1,7 @@
+import { TUTORING_FIELD_ERRORS, TUTORING_INVITE_INPUT } from './fieldErrors';
 import { FirstInvoiceAction } from './FirstInvoiceSheet';
 import { LiveSubscription } from '@/features/subscription/LiveSubscription';
-import { ApiError } from '@/apis/client';
+import { ApiError, apiFieldError } from '@/apis/client';
 import type { TutoringCreateRequest } from './createModel';
 import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { useTutoringDraft } from './TutoringDraftProvider';
@@ -134,22 +135,24 @@ async function buildSavedRequest(
 
 /** T-05 과외 만들기 · 초대 (5/5 단계). saved가 있으면 저장해 둔 과외를 이어 만듭니다. */
 export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
+  const draft = useTutoringDraft();
+  const restoredInvite = draft.formDrafts.get(TUTORING_INVITE_INPUT) as
+    { parents: Parent[]; studentPhone: string } | undefined;
   const [parents, setParents] = useState<Parent[]>(() =>
     saved
       ? saved.payload.invite.parents.map((p) => ({
           phone: formatPhone(p.phone),
           title: p.label ? savedTitles[p.label] : null,
         }))
-      : [emptyParent()],
+      : (restoredInvite?.parents ?? [emptyParent()]),
   );
   const [studentPhone, setStudentPhone] = useState(() =>
-    formatPhone(saved?.payload.invite.studentPhone ?? ''),
+    formatPhone(saved?.payload.invite.studentPhone ?? restoredInvite?.studentPhone ?? ''),
   );
   const router = useRouter();
   const sharing = useKakaoShare();
   const [subscriptionBody, setSubscriptionBody] = useState<TutoringCreateRequest | null>(null);
   const [firstInvoiceId, setFirstInvoiceId] = useState<number | null>(null);
-  const draft = useTutoringDraft();
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState(() =>
     hasPendingCreation()
@@ -269,6 +272,33 @@ export function InviteScreen({ saved }: { saved?: SavedTutoringDraft }) {
         setUncertain(false);
         setSubscriptionBody(body);
         if (!saved) draft.keepStored();
+        return;
+      }
+      const nameError = apiFieldError(error, 'student.name') ?? apiFieldError(error, 'studentName');
+      const holderError = apiFieldError(error, 'account.accountHolder');
+      if (!saved && (nameError || holderError)) {
+        draft.keepStored();
+        draft.formDrafts.set(TUTORING_FIELD_ERRORS, {
+          ...(nameError
+            ? {
+                studentName: {
+                  value: body?.student.name ?? draft.student?.name ?? '',
+                  message: nameError,
+                },
+              }
+            : {}),
+          ...(holderError
+            ? {
+                holder: {
+                  value: body?.account.accountHolder ?? draft.settlement?.holder ?? '',
+                  message: holderError,
+                },
+              }
+            : {}),
+        });
+        draft.formDrafts.set(TUTORING_INVITE_INPUT, { parents, studentPhone });
+        setUncertain(false);
+        router.push(nameError ? '/tutoring/student' : '/tutoring/settlement');
         return;
       }
       const knownFailure = creationFailureIsFinal(error) || !hasPendingCreation();

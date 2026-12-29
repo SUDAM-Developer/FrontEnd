@@ -11,6 +11,7 @@ export type TeacherEvent = {
   eventId: number;
   category: EventCategory;
   categoryName: string;
+  categoryOther?: string | null;
   tutoringId: number | null;
   studentName: string | null;
   date: string;
@@ -32,13 +33,15 @@ export function eventBody(v: ScheduleEventInput) {
     !Object.hasOwn(categoryCodes, v.category) ||
     !validEventDate(v.date) ||
     v.memo.trim().length > 40 ||
+    (v.category === '기타' && (v.categoryOther?.trim().length ?? 0) > 20) ||
     typeof v.visibleToParent !== 'boolean' ||
     (v.tutoringId !== null && (!Number.isSafeInteger(v.tutoringId) || v.tutoringId <= 0)) ||
     (v.visibleToParent && v.tutoringId === null)
   )
-    throw new Error('일정 종류·학생·날짜와 메모 40자 이내를 확인해 주세요.');
+    throw new Error('일정 종류·학생·날짜와 기타 내용 20자·메모 40자 이내를 확인해 주세요.');
   return {
     category: categoryCodes[v.category as keyof typeof categoryCodes],
+    categoryOther: v.category === '기타' ? v.categoryOther?.trim() || null : null,
     tutoringId: v.tutoringId,
     date: v.date,
     memo: v.memo.trim() || null,
@@ -52,6 +55,7 @@ export function parseEvent(v: TeacherEvent): TeacherEvent {
     v.eventId <= 0 ||
     !Object.values(categoryCodes).includes(v.category) ||
     !v.categoryName?.trim() ||
+    (v.categoryOther != null && typeof v.categoryOther !== 'string') ||
     !validEventDate(v.date) ||
     (v.tutoringId !== null && (!Number.isSafeInteger(v.tutoringId) || v.tutoringId <= 0)) ||
     (v.studentName !== null && typeof v.studentName !== 'string') ||
@@ -69,6 +73,7 @@ export function eventInput(v: TeacherEvent): ScheduleEventInput {
     tutoringId: v.tutoringId,
     date: v.date,
     memo: v.memo ?? '',
+    categoryOther: v.categoryOther ?? '',
     visibleToParent: v.shareWithParent,
   };
 }

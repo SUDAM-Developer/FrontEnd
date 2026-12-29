@@ -1,3 +1,4 @@
+import { studentGoals } from './input';
 import { BottomDim } from '@/components/BottomDim';
 import { extractConsultMemo } from '@/apis/consultCurriculum';
 import { apiMessage } from '@/hooks/useApiResource';
@@ -46,6 +47,7 @@ type Props = {
   apiMode?: boolean;
   submitting?: boolean;
   errorMessage?: string;
+  studentNameError?: { value: string; message: string } | null;
   /** 서버가 입금 확인 중이라고 답한 경우처럼, 화면 밖에서 띄우는 토스트 */
   serverToast?: string | null;
   onServerToastHide?: () => void;
@@ -63,6 +65,7 @@ export function StudentInfoScreen({
   apiMode = false,
   submitting = false,
   errorMessage,
+  studentNameError,
   serverToast,
   onServerToastHide,
   initialInfo = emptyStudentInfo,
@@ -92,13 +95,15 @@ export function StudentInfoScreen({
       valid = false;
     }
   }
-  const canSubmit = valid && !submitting && !capture.pending;
+  const nameError =
+    studentNameError?.value === info.studentName.trim() ? studentNameError.message : undefined;
+  const canSubmit = valid && !nameError && !submitting && !capture.pending;
   const update = (change: Partial<StudentInfo>) =>
     setInfo((current) => ({ ...current, ...change }));
 
   /** '기타'를 골랐을 때 그 항목 바로 아래에 붙는 직접 입력칸 */
   const otherInput = (key: OtherKey) => ({
-    visible: info[key] === '기타',
+    visible: key === 'goal' ? studentGoals(info).includes('기타') : info[key] === '기타',
     value: info.other?.[key] ?? '',
     editable: !submitting,
     onChangeText: (text: string) =>
@@ -191,6 +196,7 @@ export function StudentInfoScreen({
             <TextField
               label="학생 이름"
               value={info.studentName}
+              errorMessage={nameError}
               onChangeText={(studentName) => update({ studentName })}
               inset
             />
@@ -230,15 +236,21 @@ export function StudentInfoScreen({
                 />
               ))}
             </OptionGroup>
-            <OptionGroup label="목표" other={otherInput('goal')}>
+            <OptionGroup multiple label="목표 (복수 선택 가능)" other={otherInput('goal')}>
               {goalOptions.map((option) => (
                 <Chip
                   key={option}
                   muted
-                  role="radio"
+                  role="checkbox"
                   label={option}
-                  selected={info.goal === option}
-                  onPress={() => update({ goal: option })}
+                  selected={studentGoals(info).includes(option)}
+                  onPress={() =>
+                    update({
+                      goals: studentGoals(info).includes(option)
+                        ? studentGoals(info).filter((g) => g !== option)
+                        : [...studentGoals(info), option],
+                    })
+                  }
                 />
               ))}
             </OptionGroup>
@@ -336,18 +348,24 @@ export function StudentInfoScreen({
 
 type OptionGroupProps = {
   label: string;
+  multiple?: boolean;
   other: Pick<TextInputProps, 'value' | 'editable' | 'onChangeText'> & { visible: boolean };
   children: ReactNode;
 };
 
 /** 라벨 + 칩 묶음 (필수 항목) */
-function OptionGroup({ label, other: { visible, ...inputProps }, children }: OptionGroupProps) {
+function OptionGroup({
+  label,
+  multiple = false,
+  other: { visible, ...inputProps },
+  children,
+}: OptionGroupProps) {
   return (
     <View style={s.group}>
       <View style={s.groupLabel}>
         <FieldLabel label={label} />
       </View>
-      <View role="radiogroup" accessibilityLabel={label} style={s.options}>
+      <View role={multiple ? 'group' : 'radiogroup'} accessibilityLabel={label} style={s.options}>
         {children}
       </View>
       {visible ? (
