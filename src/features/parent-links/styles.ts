@@ -40,7 +40,13 @@ export const s = StyleSheet.create({
   selectedText: { color: blue[500] },
   expiredChoice: { opacity: 0.5 },
   footer: { paddingHorizontal: 24, paddingTop: 12, backgroundColor: '#FFF', gap: 8 },
-  inlineFooter: { paddingHorizontal: 0, marginHorizontal: -6, paddingTop: 24 },
+  makeupFooter: {
+    flexShrink: 0,
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    backgroundColor: '#FFF',
+    gap: 8,
+  },
   terminal: { paddingTop: 48, paddingHorizontal: 24, alignItems: 'center' },
   terminalTitle: {
     fontSize: 20,

@@ -8,6 +8,7 @@ import {
   dateRecordReference,
   recordBody,
   toLesson,
+  formatRecordDate,
 } from '../src/features/lesson-api/model.ts';
 const nearby = (date = '2026-12-17') => ({
   sessionId: null,
@@ -42,7 +43,7 @@ const record = {
 test('날짜 기록 조회는 회차 참조 없이 날짜만 사용하고 날짜 전용 응답을 허용한다', () => {
   assert.deepEqual(recordQuery({ date: '2026-12-14' }), { date: '2026-12-14' });
   assert.equal(parseRecordForm(form()).startTime, null);
-  assert.equal(toLesson(form(), '선생님').dateLabel, '2026-12-14');
+  assert.equal(toLesson(form(), '선생님').dateLabel, '12월 14일 월요일');
   for (const v of [
     { date: '2026-02-30' },
     { date: '2026-12-14', sessionId: 5 },
@@ -118,4 +119,10 @@ test('날짜 조회와 연결 저장은 GET date·POST recordDate 계약을 사�
   } finally {
     delete globalThis.__nearbyRequest;
   }
+});
+
+test('기록 날짜는 월·일·요일로 표시하고 시간대와 잘못된 날짜에 영향받지 않는다', () => {
+  assert.equal(formatRecordDate('2026-10-14'), '10월 14일 수요일');
+  assert.equal(formatRecordDate('2026-12-31'), '12월 31일 목요일');
+  assert.throws(() => formatRecordDate('2026-02-30'));
 });

@@ -37,6 +37,7 @@ export const r = StyleSheet.create({
     paddingBottom: padding[24],
   },
   student: { ...t.body[3].semiBold, color: c.text.default.normal, marginBottom: gap[4] },
+  recordHint: { ...t.body[5].medium, color: c.text.default.weak, marginTop: gap[8] },
   lessonTitle: { ...t.heading[1].bold, color: c.text.default.normal },
   track: {
     flexDirection: 'row',
