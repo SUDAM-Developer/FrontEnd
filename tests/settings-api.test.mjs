@@ -128,3 +128,24 @@ test('발송 기록은 지원하는 세 탭의 모든 페이지를 조회하고 
   };
   await assert.rejects(api.loadSentRecords(signal), /네트워크/);
 });
+
+test('설정의 발송 건수는 목록 전체 대신 보냄·확인함 페이지 집계만 더한다', async () => {
+  const calls = [];
+  const signal = new AbortController().signal;
+  globalThis.__settingsRequest = async (path, options) => {
+    calls.push({ path, options });
+    assert.ok(path.endsWith('&page=0&size=1'));
+    return { totalCount: path.includes('tab=SENT') ? 123 : 45 };
+  };
+  try {
+    assert.equal(await api.loadSentCount(signal), 168);
+    assert.equal(calls.length, 2);
+    assert.ok(calls.every((c) => c.options.signal === signal && !c.path.includes('NOT_SENT')));
+    globalThis.__settingsRequest = async () => ({ totalCount: -1 });
+    await assert.rejects(api.loadSentCount(signal), /건수/);
+    globalThis.__settingsRequest = async () => ({ totalCount: '0' });
+    await assert.rejects(api.loadSentCount(signal), /건수/);
+  } finally {
+    delete globalThis.__settingsRequest;
+  }
+});

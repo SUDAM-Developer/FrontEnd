@@ -99,6 +99,24 @@ export async function loadWithdrawalCheck(signal: AbortSignal): Promise<Withdraw
   );
 }
 
+/** 전체 목록을 내려받지 않고 서버 페이지 집계로 보냄·확인함 건수를 더합니다. */
+export async function loadSentCount(signal: AbortSignal): Promise<number> {
+  const counts = await Promise.all(
+    ['SENT', 'CONFIRMED'].map(async (tab) => {
+      const result = await request<{ totalCount: number }>(
+        `/api/v1/shares?tab=${tab}&page=0&size=1`,
+        { signal },
+      );
+      if (!Number.isSafeInteger(result?.totalCount) || result.totalCount < 0)
+        throw new Error('발송 기록 건수를 확인할 수 없어요.');
+      return result.totalCount;
+    }),
+  );
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  if (!Number.isSafeInteger(total)) throw new Error('발송 기록 건수를 확인할 수 없어요.');
+  return total;
+}
+
 /** 서버 발송 기록의 실제 탭·페이지를 끝까지 조회합니다. 예약 발송은 제공되지 않습니다. */
 export async function loadSentRecords(signal: AbortSignal): Promise<SentRecord[]> {
   const tabs = [
