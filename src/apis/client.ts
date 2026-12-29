@@ -10,14 +10,30 @@ type ApiResponse<T> = {
 };
 
 export class ApiError extends Error {
+  readonly fieldErrors: Record<string, string>;
   constructor(
     readonly status: number,
     readonly code: string,
     message: string,
+    result?: unknown,
   ) {
     super(message);
     this.name = 'ApiError';
+    this.fieldErrors = Object.fromEntries(
+      result && typeof result === 'object' && !Array.isArray(result)
+        ? Object.entries(result).filter(
+            (entry): entry is [string, string] =>
+              typeof entry[1] === 'string' && entry[1].trim().length > 0,
+          )
+        : [],
+    );
   }
+}
+
+export function apiFieldError(error: unknown, key: string): string | undefined {
+  return error instanceof ApiError && error.status === 400 && Object.hasOwn(error.fieldErrors, key)
+    ? error.fieldErrors[key]
+    : undefined;
 }
 
 /**
@@ -111,6 +127,7 @@ async function send<T>(path: string, options: RequestOptions): Promise<T> {
         response.status,
         json?.code ?? `HTTP${response.status}`,
         json?.message ?? '요청을 처리하지 못했어요.',
+        json?.result,
       );
     }
     return json.result;

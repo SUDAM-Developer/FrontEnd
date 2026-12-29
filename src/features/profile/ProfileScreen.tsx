@@ -23,6 +23,7 @@ import { typography } from '@/styles/typography';
 import {
   isValidOtherSubject,
   isValidProfileName,
+  profileNameError,
   joinSubjects,
   profileSubjects,
   splitSubjects,
@@ -170,7 +171,7 @@ export default function ProfileScreen({
               nameTooLong
                 ? TOO_LONG_MESSAGE
                 : touched && draftName.length > 0 && !validName
-                  ? '이름은 2~10자로 입력해 주세요.'
+                  ? profileNameError(draftName)
                   : undefined
             }
           />

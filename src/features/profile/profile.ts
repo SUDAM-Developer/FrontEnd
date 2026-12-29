@@ -3,8 +3,7 @@ export type ProfileValue = { name: string; subjects: string[] };
 /** 화면 모델입니다. API 확정 후 요청 형식으로 변환합니다. */
 export type SaveProfile = (profile: ProfileValue, signal: AbortSignal) => Promise<void>;
 export function isValidProfileName(value: string) {
-  const length = value.trim().length;
-  return length >= 2 && length <= 10;
+  return /^[가-힣a-zA-Z]{2,10}$/.test(value);
 }
 
 const isPreset = (subject: string) => profileSubjects.some((preset) => preset === subject);
@@ -23,4 +22,9 @@ export const joinSubjects = (chips: string[], other: string) =>
 export function isValidOtherSubject(value: string) {
   const length = value.trim().length;
   return length >= 1 && length <= 20;
+}
+
+export function profileNameError(value: string) {
+  if (!/^[가-힣a-zA-Z]*$/.test(value)) return '이름은 한글과 영문만 입력해 주세요.';
+  return isValidProfileName(value) ? undefined : '이름은 2~10자로 입력해 주세요.';
 }

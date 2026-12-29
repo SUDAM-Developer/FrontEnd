@@ -1,3 +1,4 @@
+import { TUTORING_FIELD_ERRORS, matchingFieldError } from './fieldErrors';
 import { TUTORING_SETTLEMENT_DRAFT, useTutoringDraft } from './TutoringDraftProvider';
 import { SETTLEMENT_MIN, SETTLEMENT_MAX } from './operation';
 import arrowDownImage from '../../../assets/images/arrow_down.svg';
@@ -168,7 +169,8 @@ export function SettlementScreen({ prefillSource }: SettlementScreenProps) {
   const accountDigits = onlyDigits(accountNumber);
   const accountValid = inRange(accountDigits.length, ACCOUNT_DIGITS_MIN, ACCOUNT_DIGITS_MAX);
   const holderTooLong = isTooLong(holder, HOLDER_MAX);
-  const holderValid = holder.trim().length > 0 && !holderTooLong;
+  const holderError = matchingFieldError(formDrafts.get(TUTORING_FIELD_ERRORS), 'holder', holder);
+  const holderValid = holder.trim().length > 0 && !holderTooLong && !holderError;
 
   const cycleError =
     touched.cycle && cycle === '직접' && customCycle.length > 0 && !cycleValid
@@ -333,7 +335,7 @@ export function SettlementScreen({ prefillSource }: SettlementScreenProps) {
                 setHolder(value);
               }}
               placeholder="예금주를 입력해 주세요"
-              errorMessage={holderTooLong ? TOO_LONG_MESSAGE : undefined}
+              errorMessage={holderTooLong ? TOO_LONG_MESSAGE : holderError}
             />
           </View>
         </View>

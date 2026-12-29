@@ -46,6 +46,7 @@ type Props = {
   apiMode?: boolean;
   submitting?: boolean;
   errorMessage?: string;
+  studentNameError?: { value: string; message: string } | null;
   /** 서버가 입금 확인 중이라고 답한 경우처럼, 화면 밖에서 띄우는 토스트 */
   serverToast?: string | null;
   onServerToastHide?: () => void;
@@ -63,6 +64,7 @@ export function StudentInfoScreen({
   apiMode = false,
   submitting = false,
   errorMessage,
+  studentNameError,
   serverToast,
   onServerToastHide,
   initialInfo = emptyStudentInfo,
@@ -92,7 +94,9 @@ export function StudentInfoScreen({
       valid = false;
     }
   }
-  const canSubmit = valid && !submitting && !capture.pending;
+  const nameError =
+    studentNameError?.value === info.studentName.trim() ? studentNameError.message : undefined;
+  const canSubmit = valid && !nameError && !submitting && !capture.pending;
   const update = (change: Partial<StudentInfo>) =>
     setInfo((current) => ({ ...current, ...change }));
 
@@ -191,6 +195,7 @@ export function StudentInfoScreen({
             <TextField
               label="학생 이름"
               value={info.studentName}
+              errorMessage={nameError}
               onChangeText={(studentName) => update({ studentName })}
               inset
             />
