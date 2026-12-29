@@ -5,6 +5,7 @@ import {
   makeupPhase,
   parentDateLabel,
   validAnswer,
+  confirmedMakeupNotice,
 } from '../src/features/parent-links/makeupModel.ts';
 const response = () => ({
   canceledDate: '2026-10-02',
@@ -50,4 +51,34 @@ test('다른 날짜 요청에는 후보 인덱스가 필요 없고 후보 답변
 test('요일은 고정 문구 대신 날짜에서 시간대 영향 없이 계산한다', () => {
   assert.equal(parentDateLabel('2026-10-26'), '10/26 (월)');
   assert.equal(parentDateLabel('2026-10-02', true), '10월 2일 (금)');
+});
+
+test('확정 시각은 서버의 최신 값으로 표시하고 후보 시각으로 추측하지 않는다', () => {
+  const data = parseParentMakeup({
+    ...response(),
+    status: 'SELECTED',
+    selectedDate: '2026-12-30',
+    selectedStartTime: '18:10',
+  });
+  assert.equal(confirmedMakeupNotice(data, true).title, '보강 일정이 확정되었어요');
+  assert.equal(confirmedMakeupNotice(data).title, '이미 일정이 확정되었어요');
+  assert.equal(confirmedMakeupNotice(data).description, '12월 30일 (수) 18:10');
+  const changed = parseParentMakeup({
+    ...data,
+    selectedDate: '2026-12-31',
+    selectedStartTime: '19:00',
+  });
+  assert.equal(confirmedMakeupNotice(changed).description, '12월 31일 (목) 19:00');
+  const canceled = parseParentMakeup({ ...data, selectedDate: null, selectedStartTime: null });
+  assert.equal(canceled.selectedDate, null);
+  assert.ok(!confirmedMakeupNotice(canceled).description.includes('10/26'));
+});
+
+test('확정 날짜와 시간의 잘못된 값·한쪽만 있는 응답은 거부한다', () => {
+  for (const fields of [
+    { selectedDate: '2026-02-30', selectedStartTime: '18:00' },
+    { selectedDate: '2026-12-30', selectedStartTime: '25:00' },
+    { selectedDate: '2026-12-30', selectedStartTime: null },
+  ])
+    assert.throws(() => parseParentMakeup({ ...response(), status: 'SELECTED', ...fields }));
 });

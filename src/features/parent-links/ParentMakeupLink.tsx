@@ -18,6 +18,7 @@ function Content({ token, id }: { token: string; id: string }) {
   const { state, retry } = useApiResource(
     useCallback((signal) => getParentMakeup(token, id, signal), [token, id]),
   );
+  const [justConfirmed, setJustConfirmed] = useState(false);
   const [latest, setLatest] = useState<{
     source: ParentMakeupData;
     value: ParentMakeupData;
@@ -58,8 +59,12 @@ function Content({ token, id }: { token: string; id: string }) {
         <ParentMakeupScreen
           key={`${data.status}:${data.candidates.map((v) => `${v.index}:${v.date}:${v.startTime}:${v.isExpired}`).join('|')}`}
           data={data}
+          justConfirmed={latest?.source === source && justConfirmed}
           onAnswer={answer}
-          onAnswered={(value) => setLatest({ source, value })}
+          onAnswered={(value) => {
+            setJustConfirmed(value.status === 'SELECTED');
+            setLatest({ source, value });
+          }}
         />
       </View>
     </View>
