@@ -152,10 +152,9 @@ test('입금 안내는 미리보기와 동일하게 실제 청구액과 미입�
     remainingAmount: 240000,
   });
   assert.equal(m.content.title, '박지후 학생 교육비 안내');
-  assert.equal(m.content.description, '교육비 360,000원');
-  assert.equal(m.itemContent.profileText, '교육비 안내');
-  assert.deepEqual(m.itemContent.items, [{ item: '미입금', itemOp: '240,000원' }]);
-  assert.equal(m.itemContent.sum, undefined);
+  assert.equal(m.content.description, '교육비 360,000원\n미입금액 240,000원');
+  // 입금 안내는 SVG처럼 이미지 아래에 제목과 2행 본문만 있는 Feed A형입니다.
+  assert.equal(m.itemContent, undefined);
   assert.deepEqual(m.serverCallbackArgs, { shareId: '501' });
   assert.equal(m.buttons[0].title, '교육비 보기');
   assert.equal(m.buttons[0].link.mobileWebUrl, s.url);
