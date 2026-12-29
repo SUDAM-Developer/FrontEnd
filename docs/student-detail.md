@@ -7,6 +7,7 @@ Swagger Student/Policy/TextbookItem/Settings 이름 충돌로 상세 응답 일�
 ## 저장 동작
 
 - PATCH `/api/v1/tutorings/{id}/settings`: parentUpdateFrequency·homeworkNotifyEnabled·unpaidReminderEnabled만 전송한다. Swagger getter인 anyField는 전송하지 않는다. 숙제 알림은 운영 유형 분류와 분리한다. 저장 설정이 수신자의 동의를 대신하지 않는다.
+- PUT `/api/v1/tutorings/{id}/student-phone`: '받는 사람' 학생 줄의 번호 추가·수정에서 숫자 11자리 `phone`만 전송한다. 번호가 없는 학생은 서버가 receivers에 넣지 않으므로 '초대 안함 · 번호 추가' 줄을 화면에서 그린다. 저장 후 상세를 다시 조회해 받는 사람만 갱신한다.
 - POST `/api/v1/tutorings/{id}/policies`: 10,000~10,000,000원의 정수 tuitionFee만 전송한다. 다음 사이클 적용 및 기존 예정 정책 덮어쓰기를 사전에 안내한다. 성공 후 상세를 다시 조회해 예정 정책과 변경 이력을 갱신한다. 현재 사이클 금액을 로컬에서 변경하지 않는다.
 - POST `/api/v1/tutorings/{id}/end`: 서버 endPreview의 마지막 교육비·환불액을 확인한 뒤 종료를 확정한다. createFinalReport는 사용자의 선택값이며, 인정 회차가 없으면 false다. 환불 자동 이체는 하지 않는다. 성공 후 상세 재조회로 ENDED 상태를 확인한다.
 

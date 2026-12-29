@@ -81,9 +81,11 @@ const model = url(
   await readFile(new URL('../src/features/student-detail/model.ts', import.meta.url), 'utf8'),
 );
 const client = url('export const request=(p,o)=>globalThis.__studentRequest(p,o);');
+const phone = url(await readFile(new URL('../src/utils/phone.ts', import.meta.url), 'utf8'));
 let source = await readFile(new URL('../src/apis/studentDetail.ts', import.meta.url), 'utf8');
 source = source
   .replace("'./client'", JSON.stringify(client))
+  .replace("'@/utils/phone'", JSON.stringify(phone))
   .replaceAll("'@/features/student-detail/model'", JSON.stringify(model));
 const api = await import(url(source));
 test('상세 조회·설정·다음 사이클 수업료·종료를 정확한 경로와 본문으로 전송한다', async () => {
@@ -123,4 +125,15 @@ test('상세 조회·설정·다음 사이클 수업료·종료를 정확한 경
   assert.deepEqual(calls[2].o.body, { tuitionFee: 600000 });
   assert.deepEqual(calls[3].o.body, { createFinalReport: true });
   assert.ok(calls.every((c) => c.o.signal === signal));
+});
+test('학생 번호는 숫자만 보내고, 11자리가 아니면 요청하지 않는다', async () => {
+  const calls = [];
+  const signal = new AbortController().signal;
+  globalThis.__studentRequest = async (p, o) => calls.push({ p, o });
+  await api.saveStudentPhone('7', '010-1234-5678', signal);
+  await assert.rejects(api.saveStudentPhone('7', '010-1234', signal));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].p, '/api/v1/tutorings/7/student-phone');
+  assert.equal(calls[0].o.method, 'PUT');
+  assert.deepEqual(calls[0].o.body, { phone: '01012345678' });
 });

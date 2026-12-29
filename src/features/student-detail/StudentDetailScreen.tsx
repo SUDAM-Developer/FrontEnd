@@ -21,6 +21,7 @@ import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { Chip } from '@/components/Chip';
 import { frequencies, receiveLabels, unitLabels } from './model';
 import { TuitionChangeSheet } from './TuitionChangeSheet';
+import { StudentPhoneSheet } from './StudentPhoneSheet';
 import { Toast } from '@/components/Toast';
 import type { StudentDetail, SharingSettings } from './model';
 const won = (n: number) => n.toLocaleString('ko-KR') + '원';
@@ -103,6 +104,8 @@ function Detail({
     sharing = useKakaoShare();
   const [settings, setSettings] = useState<SharingSettings>({ ...d.settings });
   const [tuitionOpen, setTuitionOpen] = useState(false);
+  const [phoneOpen, setPhoneOpen] = useState(false);
+  const [receivers, setReceivers] = useState(d.receivers);
   const [scheduled, setScheduled] = useState(d.scheduledPolicy);
   const [tuitionToast, setTuitionToast] = useState(false);
   const hideTuitionToast = useCallback(() => setTuitionToast(false), []);
@@ -145,10 +148,10 @@ function Detail({
     )
     .join(' · ');
   // 초대하기 전인 학생에게는 알림을 보낼 수 없어 스위치 대신 상태를 보여 줍니다.
-  const studentInvited = d.receivers.some(
+  const studentInvited = receivers.some(
     (r) => r.role === 'STUDENT' && r.receiveStatus !== 'NOT_INVITED',
   );
-  const acceptedParent = d.receivers.some(
+  const acceptedParent = receivers.some(
     (r) => r.role === 'PARENT' && ['LINK', 'APP'].includes(r.receiveStatus),
   );
   const history = [
@@ -362,21 +365,43 @@ function Detail({
             </View>
           </Card>
           <Card title="받는 사람">
-            {d.receivers.length ? (
-              d.receivers.map((r) => (
-                <View style={s.row} key={r.participantId}>
-                  <Text style={s.label}>
-                    {r.role === 'PARENT'
-                      ? `학부모 (${{ MOTHER: '어머님', FATHER: '아버님', GUARDIAN: '보호자님' }[r.label] ?? '보호자님'})`
-                      : '학생'}
-                  </Text>
+            {receivers.map((r) => (
+              <View style={s.row} key={r.participantId}>
+                <Text style={s.label}>
+                  {r.role === 'PARENT'
+                    ? `학부모 (${{ MOTHER: '어머님', FATHER: '아버님', GUARDIAN: '보호자님' }[r.label] ?? '보호자님'})`
+                    : '학생'}
+                </Text>
+                {r.role === 'STUDENT' && active ? (
+                  <View style={s.receiverEnd}>
+                    <RecipientStatus status={r.receiveStatus} />
+                    <PhoneButton
+                      label={r.receiveStatus === 'NOT_INVITED' ? '번호 추가' : '번호 수정'}
+                      disabled={blocked}
+                      onPress={() => setPhoneOpen(true)}
+                    />
+                  </View>
+                ) : (
                   <RecipientStatus status={r.receiveStatus} />
+                )}
+              </View>
+            ))}
+            {/* 번호가 없는 학생은 서버가 받는 사람에 넣지 않아 여기서 그립니다. */}
+            {active && !receivers.some((r) => r.role === 'STUDENT') && (
+              <View style={s.row}>
+                <Text style={s.label}>학생</Text>
+                <View style={s.receiverEnd}>
+                  <RecipientStatus status="NOT_INVITED" />
+                  <PhoneButton
+                    label="번호 추가"
+                    disabled={blocked}
+                    onPress={() => setPhoneOpen(true)}
+                  />
                 </View>
-              ))
-            ) : (
-              <Text style={s.empty}>등록된 수신자가 없어요.</Text>
+              </View>
             )}
-            {active && d.receivers.some((r) => r.role === 'PARENT') && (
+            {!active && !receivers.length && <Text style={s.empty}>등록된 수신자가 없어요.</Text>}
+            {active && receivers.some((r) => r.role === 'PARENT') && (
               <LinkRow
                 label="초대 링크 다시 보내기"
                 disabled={busy}
@@ -462,6 +487,20 @@ function Detail({
           onEnded={onEnded}
         />
       )}
+      {phoneOpen && (
+        <StudentPhoneSheet
+          tutoringId={d.tutoringId}
+          onClose={() => setPhoneOpen(false)}
+          onReload={() => {
+            setPhoneOpen(false);
+            onRefresh();
+          }}
+          onSaved={(latest) => {
+            setReceivers(latest);
+            setPhoneOpen(false);
+          }}
+        />
+      )}
       {tuitionOpen && (
         <TuitionChangeSheet
           detail={{ ...d, scheduledPolicy: scheduled }}
@@ -520,6 +559,28 @@ function LinkRow({
         {value ? <Text style={s.linkValue}>{value}</Text> : null}
         <Image source={arrowRightImage} style={s.chevron} accessible={false} />
       </View>
+    </Pressable>
+  );
+}
+function PhoneButton({
+  label,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      role="button"
+      accessibilityLabel={`학생 ${label}`}
+      disabled={disabled}
+      onPress={onPress}
+      hitSlop={gap[12]}
+      style={[s.phoneButton, disabled && s.disabled]}
+    >
+      <Text style={s.phoneButtonText}>{label}</Text>
     </Pressable>
   );
 }
