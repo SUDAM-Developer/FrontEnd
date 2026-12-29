@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { semantic } from '@/styles/colors';
 import { typography } from '@/styles/typography';
 export const s = StyleSheet.create({
@@ -171,13 +171,31 @@ export const sheet = StyleSheet.create({
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
   },
+  shareSheet: { backgroundColor: semantic.surface.input },
+  shareScroll: { backgroundColor: semantic.surface.subtle },
+  shareHandleArea: {
+    backgroundColor: semantic.surface.subtle,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+  },
+  scroll: { flexShrink: 1 },
   handleArea: { alignItems: 'center', paddingTop: 12, paddingBottom: 24 },
   handle: { width: 56, height: 4, borderRadius: 4, backgroundColor: semantic.border.default },
   body: { paddingHorizontal: 32, paddingBottom: 16, gap: 8 },
   title: { fontSize: 20, lineHeight: 26, fontWeight: '700', color: semantic.text.default.neutral },
+  shareTitle: { ...typography.heading[1].bold, color: semantic.text.default.normal },
   description: { fontSize: 14, lineHeight: 22, color: '#848A91' },
   label: { fontSize: 13, lineHeight: 20, fontWeight: '600', color: semantic.text.default.neutral },
+  shareLabel: { ...typography.body[5].semiBold },
   cta: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 20, gap: 8 },
+  shareCta: {
+    ...Platform.select({
+      web: { backgroundImage: 'linear-gradient(to bottom, #FBFBFF, #FFFFFF 10%)' },
+      default: {
+        experimental_backgroundImage: 'linear-gradient(to bottom, #FBFBFF, #FFFFFF 10%)',
+      },
+    }),
+  },
   row: { flexDirection: 'row', gap: 8 },
   flex: { flex: 1 },
   outstanding: {
@@ -188,19 +206,6 @@ export const sheet = StyleSheet.create({
   },
   field: { marginHorizontal: -8 },
   sectionGap: { height: 4 },
-  preview: {
-    padding: 16,
-    borderWidth: 1,
-    borderColor: semantic.border.default,
-    borderRadius: 4,
-    backgroundColor: '#FBFBFF',
-  },
-  previewText: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '500',
-    color: semantic.text.default.neutral,
-  },
   error: { fontSize: 13, lineHeight: 20, color: '#E45523' },
   notice: { color: '#0070EF', fontSize: 12, lineHeight: 16, fontWeight: '500' },
   noticeSlot: {

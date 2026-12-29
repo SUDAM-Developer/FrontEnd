@@ -21,6 +21,8 @@ export function reportStatus(value: string): ReportStatus {
 export function invoiceFee(invoice: ApiReportInvoiceResponse): NonNullable<ReportDetail['fee']> {
   return {
     total: invoice.amount,
+    paymentTiming: invoice.paymentTiming,
+    settlementSessionCount: invoice.settlementSessionCnt,
     editReason: invoice.adjustmentReason ?? undefined,
     previousUnpaidAmount: invoice.previousUnpaidAmount,
     setting: `${invoice.settlementSessionCnt}회차 · ${invoice.paymentTiming === 'PREPAID' ? '선불' : '후불'}${invoice.billedCycleStartDate ? ` · ${formatMonthDay(invoice.billedCycleStartDate)} 사이클` : ''}`,

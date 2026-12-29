@@ -22,6 +22,7 @@ const sample: SettingsView = {
 
 const states: Record<string, SettingsView> = {
   off: sample,
+  'no-extension': { ...sample, canExtendCurriculum: false },
   on: { ...sample, pushEnabled: true },
   pending: { ...sample, introduction: 'pending' },
   diagnosed: { ...sample, introduction: 'diagnosed' },

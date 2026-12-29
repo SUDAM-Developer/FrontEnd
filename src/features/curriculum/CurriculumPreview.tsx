@@ -8,6 +8,7 @@ import { gap, padding, radius } from '@/styles/measurement';
 import { typography } from '@/styles/typography';
 import { DraftScreen } from './DraftScreen';
 import { PlanSavedToast } from './PlanSavedToast';
+import { draftActionDisabled } from './draftState';
 import { useTutoringDraft } from '@/features/tutoring/TutoringDraftProvider';
 import { StudentInfoScreen } from './StudentInfoScreen';
 import { curriculumDraftPreview } from './previewData';
@@ -77,7 +78,13 @@ export function StudentInfoPreview() {
 /** 고치기 → 완료까지 화면 안에서만 동작합니다. */
 export function DraftPreview() {
   const back = useBack('/dev/curriculum-input');
-  const [data, setData] = useState(curriculumDraftPreview);
+  const { linked } = useLocalSearchParams<{ linked?: string }>();
+  // 이미 과외에 연결된 계획의 시안을 실제 발송 없이 확인합니다.
+  const [data, setData] = useState(() =>
+    linked === 'true'
+      ? { ...curriculumDraftPreview, tutoringId: 1, readOnly: true }
+      : curriculumDraftPreview,
+  );
   const [edits, setEdits] = useState<Record<number, string> | null>(null);
   const [saved, setSaved] = useState(false);
   const [created, setCreated] = useState(false);
@@ -94,7 +101,10 @@ export function DraftPreview() {
           textbooks: v.textbooks.map((book) => ({ ...book, isSelected: book.textbookId === id })),
         }))
       }
-      onStartEdit={() => setEdits({})}
+      onStartEdit={() => {
+        setSaved(false);
+        setEdits({});
+      }}
       onChangeStage={(sortOrder, content) => setEdits((v) => ({ ...v, [sortOrder]: content }))}
       onFinishEdit={() => {
         setData((v) => ({
@@ -109,27 +119,35 @@ export function DraftPreview() {
       }}
       footer={
         <>
-          {saved && <PlanSavedToast onHide={hideSaved} />}
+          {saved && <PlanSavedToast linked={data.readOnly} onHide={hideSaved} />}
           <ActionButton
-            label="이 커리큘럼으로 과외 만들기"
-            disabled={edits !== null}
+            label={
+              data.readOnly ? '학부모님께 수업 계획서 다시 보내기' : '이 커리큘럼으로 과외 만들기'
+            }
+            disabled={draftActionDisabled(edits, false)}
             onPress={() => setCreated(true)}
           />
-          <ActionButton
-            label="다시 만들기"
-            variant="secondary"
-            disabled={edits !== null}
-            onPress={() => {
-              setData(curriculumDraftPreview);
-              setSaved(false);
-            }}
-          />
+          {!data.readOnly && (
+            <ActionButton
+              label="다시 만들기"
+              variant="secondary"
+              disabled={draftActionDisabled(edits, false)}
+              onPress={() => {
+                setData(curriculumDraftPreview);
+                setSaved(false);
+              }}
+            />
+          )}
         </>
       }
     >
       <PreviewDialog
         visible={created}
-        message="미리보기예요. 과외 만들기는 아직 연결되지 않았어요."
+        message={
+          data.readOnly
+            ? '미리보기예요. 실제 수업 계획서는 보내지 않았어요.'
+            : '미리보기예요. 과외 만들기는 아직 연결되지 않았어요.'
+        }
         onClose={() => setCreated(false)}
       />
     </DraftScreen>

@@ -40,16 +40,15 @@ function ReportDetailRoute() {
         onRetry={state.status === 'error' ? retry : undefined}
       />
     );
+  const currentFee =
+    fee?.reportId === id && fee.base === state.data.data.fee ? fee.value : state.data.data.fee;
   return (
     <>
       <ReportDetailScreen
         key={id}
         report={{
           ...state.data.data,
-          fee:
-            fee?.reportId === id && fee.base === state.data.data.fee
-              ? fee.value
-              : state.data.data.fee,
+          fee: currentFee,
         }}
         onBack={back}
         parents={state.data.parents}
@@ -77,6 +76,13 @@ function ReportDetailRoute() {
           if (!participantId) throw new Error('공유할 학부모가 연결되어 있지 않아요.');
           await sharing.share({
             kind: 'SETTLEMENT_REPORT',
+            reportSummary: {
+              studentName: state.data.data.studentName,
+              completedSessions: state.data.data.stats.completedSessions,
+              totalSessions: state.data.data.stats.totalSessions,
+              homeworkRate: state.data.data.stats.homeworkRate,
+              fee: currentFee,
+            },
             sourceId: Number(id),
             recipients: state.data.parents.filter((v) => v.participantId === participantId),
           });

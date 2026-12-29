@@ -4,13 +4,20 @@ import dayoff from '../../assets/images/thumbnail-cards/dayoff.png';
 import homework from '../../assets/images/thumbnail-cards/homework.png';
 import invitation from '../../assets/images/thumbnail-cards/invitation.png';
 import report from '../../assets/images/thumbnail-cards/report.png';
+import deposit from '../../assets/images/thumbnail-cards/deposit.png';
 
-export const thumbnailCardTypes = ['dayoff', 'homework', 'invitation', 'report'] as const;
+export const thumbnailCardTypes = [
+  'dayoff',
+  'homework',
+  'invitation',
+  'report',
+  'deposit',
+] as const;
 export type ThumbnailCardType = (typeof thumbnailCardTypes)[number];
 
-const sources = { dayoff, homework, invitation, report };
+const sources = { dayoff, homework, invitation, report, deposit };
 
-/** 카카오 공유용 가로형 썸네일. SVG 원본과 호환용 PNG를 함께 보관합니다. */
+/** 카카오 공유용 가로형 썸네일. Figma에서 내보낸 PNG를 사용합니다. */
 export function ThumbnailCard({ type }: { type: ThumbnailCardType }) {
   return (
     <Image

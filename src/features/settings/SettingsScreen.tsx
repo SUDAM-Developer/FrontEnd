@@ -210,7 +210,7 @@ export function SettingsScreen({
                 setDialog({
                   title: '구독 주소를 재발급해주세요',
                   graphic: 'link',
-                  body: '지금 주소는 바로 끊겨요. 이 주소로 구독한 캘린더에는 일정이 더 반영되지 않으니, 일정 탭에서 다시 추가해 주세요.',
+                  body: '이 주소로 구독한 캘린더에는 일정이 반영되지 않으니, 일정 탭에서 다시 추가해주세요.',
                   onConfirm: onReissueCalendar,
                 })
               }

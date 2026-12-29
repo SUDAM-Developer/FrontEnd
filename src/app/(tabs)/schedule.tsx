@@ -1,7 +1,7 @@
 import { saveEvent, deleteEvent } from '@/apis/events';
 import { LiveTimeChange } from '@/features/lesson-api/LiveTimeChange';
 import { LiveMakeup } from '@/features/lesson-api/LiveMakeup';
-import { LessonAdjustSheet } from '@/features/schedule/LessonAdjustSheet';
+import { LiveLessonAdjustSheet } from '@/features/schedule/LessonAdjustSheet';
 import { lessonRef } from '@/features/lesson-api/model';
 import type { ScheduleLesson } from '@/apis/schedules';
 import { useCallback, useState } from 'react';
@@ -92,10 +92,8 @@ export default function Screen() {
         }}
       />
       {adjusting && adjustMode === 'choose' && (
-        <LessonAdjustSheet
-          studentName={adjusting.studentName}
-          date={adjusting.date}
-          canChangeTime={adjusting.status === 'SCHEDULED' && !adjusting.hasRecord}
+        <LiveLessonAdjustSheet
+          lesson={adjusting}
           onMakeup={() => setAdjustMode('makeup')}
           onChangeTime={() => setAdjustMode('time')}
           onClose={() => setAdjusting(null)}
@@ -119,34 +117,23 @@ export default function Screen() {
           }}
         />
       )}
-      {toast && <Toast message={toast} onHide={hideToast} />}
+      {Boolean(toast) && <Toast message={toast} onHide={hideToast} />}
       {adjusting && adjustMode === 'makeup' && (
-        <Modal
-          transparent
-          visible
-          animationType="slide"
-          onRequestClose={() => {
+        <LiveMakeup
+          standalone
+          resendRequestId={resend?.id}
+          shareOnly={resend?.shareOnly}
+          tutoringId={adjusting.tutoringId}
+          reference={lessonRef(adjusting)}
+          studentName={adjusting.studentName}
+          date={adjusting.date}
+          time={adjusting.startTime}
+          onClose={() => {
             setAdjusting(null);
             daily.retry();
+            monthly.retry();
           }}
-        >
-          <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' }}>
-            <LiveMakeup
-              resendRequestId={resend?.id}
-              shareOnly={resend?.shareOnly}
-              tutoringId={adjusting.tutoringId}
-              reference={lessonRef(adjusting)}
-              studentName={adjusting.studentName}
-              date={adjusting.date}
-              time={adjusting.startTime}
-              onClose={() => {
-                setAdjusting(null);
-                daily.retry();
-                monthly.retry();
-              }}
-            />
-          </View>
-        </Modal>
+        />
       )}
       {notice && (
         <Modal

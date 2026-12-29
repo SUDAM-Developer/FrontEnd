@@ -24,11 +24,21 @@ export function timeLabel(value: string) {
   const [hour, minute] = value.split(':').map(Number);
   return `${hour < 12 ? '오전' : '오후'} ${hour % 12 || 12}시${minute ? ` ${minute}분` : ''}`;
 }
-export function candidateError(candidates: MakeupCandidate[]) {
+export const candidateTimeMessage = '보강 후보 시각은 09:00~22:00 사이 30분 단위여야 합니다.';
+export const candidateDateMessage = '내일 이후 날짜만 고를 수 있습니다.';
+export const candidateTimeError = (value: string) =>
+  value && !makeupTimes.includes(value) ? candidateTimeMessage : '';
+export function candidateDateError(value: string, today?: string) {
+  const normalized = normalizeDate(value);
+  return today && normalized && normalized <= today ? candidateDateMessage : '';
+}
+export function candidateError(candidates: MakeupCandidate[], today?: string) {
   if (candidates.length < 1 || candidates.length > 3)
     return '보강 후보는 1~3개까지 선택할 수 있어요.';
   if (candidates.some((c) => !normalizeDate(c.date) || !validTime(c.time)))
     return '날짜와 시간을 골라주세요.';
+  if (candidates.some((c) => candidateDateError(c.date, today))) return candidateDateMessage;
+  if (candidates.some((c) => candidateTimeError(c.time))) return candidateTimeMessage;
   const keys = candidates.map((c) => `${normalizeDate(c.date)} ${c.time}`);
   if (new Set(keys).size !== keys.length) return '같은 날짜와 시간이 중복되지 않게 골라주세요.';
   return '';

@@ -101,6 +101,8 @@ export type ReportDetail = {
   };
   fee: {
     total: number;
+    paymentTiming?: 'PREPAID' | 'POSTPAID';
+    settlementSessionCount?: number;
     /** 지난 청구 잔액. 이번 교육비에 합산하지 않습니다. */
     previousUnpaidAmount?: number;
     /** 예: "8회차 · 선불 · 9월 14일 사이클" */

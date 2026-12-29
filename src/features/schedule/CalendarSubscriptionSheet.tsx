@@ -106,7 +106,7 @@ export function CalendarSubscriptionSheet({
                 구독 링크를 준비하고 있어요.
               </Text>
             )}
-            {(error || state.status === 'error') && (
+            {(Boolean(error) || state.status === 'error') && (
               <Text role="alert" style={s.error}>
                 {error || (state.status === 'error' ? state.message : '')}
               </Text>

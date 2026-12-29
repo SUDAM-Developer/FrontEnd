@@ -10,10 +10,16 @@ import { gap, lineWeight, padding, radius } from '@/styles/measurement';
 import { typography } from '@/styles/typography';
 import checkImage from '../../../assets/images/check_24.svg';
 import { recipientLabel } from './recipients';
+import type { ReportShareSummary } from './message';
+import { ReportShareCardPreview } from './ReportShareCardPreview';
+import { PaymentKakaoPreview } from '@/features/income/PaymentKakaoPreview';
+import type { IncomeInvoice } from '@/features/income/types';
 import type { ShareRecipient } from './recipients';
 
 export type ShareOptions = {
   kind: ShareKind;
+  reportSummary?: ReportShareSummary;
+  paymentPreview?: IncomeInvoice;
   sourceId?: number;
   tutoringId?: number;
   recipients?: ShareRecipient[];
@@ -113,9 +119,21 @@ export function ShareSheet({
         {preview && (
           <View style={s.preview}>
             <Text style={s.previewLabel}>카톡 미리보기</Text>
-            <View style={s.previewBox}>
-              <Text style={s.previewText}>{`${preview.title}\n${preview.description}`}</Text>
-            </View>
+            {kind === 'SETTLEMENT_REPORT' && dialog.options.reportSummary ? (
+              <ReportShareCardPreview
+                summary={dialog.options.reportSummary}
+                buttonLabel={preview.buttonTitle}
+              />
+            ) : kind === 'PAYMENT_RESEND' && dialog.options.paymentPreview ? (
+              <PaymentKakaoPreview
+                invoice={dialog.options.paymentPreview}
+                buttonLabel={preview.buttonTitle}
+              />
+            ) : (
+              <View style={s.previewBox}>
+                <Text style={s.previewText}>{`${preview.title}\n${preview.description}`}</Text>
+              </View>
+            )}
           </View>
         )}
         {dialog.error ? (
