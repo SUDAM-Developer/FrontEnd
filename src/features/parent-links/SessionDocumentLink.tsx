@@ -116,11 +116,6 @@ export function SessionDocumentScreen({
                   {data.nextHomework ?? '등록된 다음 숙제가 없어요.'}
                 </Text>
               </Section>
-              <Section title="선생님 코멘트">
-                <Text selectable style={s.text}>
-                  {document.data.observationMemo ?? '등록된 코멘트가 없어요.'}
-                </Text>
-              </Section>
               {document.data.recentUpdates.length > 0 && (
                 <Section title="지난 근황">
                   {document.data.recentUpdates.slice(0, 3).map((item, i) => (

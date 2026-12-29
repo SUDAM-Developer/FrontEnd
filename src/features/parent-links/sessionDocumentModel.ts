@@ -8,7 +8,6 @@ export type LessonUpdate = {
   previousHomeworkResult: 'DONE' | 'PARTIAL' | 'NOT_DONE' | null;
   progress: SessionProgress[];
   nextHomework: string | null;
-  observationMemo: string | null;
   recentUpdates: { date: string; progress: SessionProgress[] }[];
 };
 export type SessionHomework = {
@@ -82,7 +81,6 @@ export function parseLessonUpdate(value: unknown): LessonUpdate {
     previousHomeworkResult: enumOrNull(v.previousHomeworkResult, ['DONE', 'PARTIAL', 'NOT_DONE']),
     progress: progress(v.progress),
     nextHomework: nullableText(v.nextHomework),
-    observationMemo: nullableText(v.observationMemo),
     recentUpdates: list(v.recentUpdates).map((value) => {
       const item = object(value);
       return { date: date(item.date), progress: progress(item.progress) };
