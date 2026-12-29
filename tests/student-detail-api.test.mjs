@@ -8,6 +8,8 @@ import {
   tuitionValue,
   positiveId,
   endSummary,
+  newStudentInvite,
+  receiveLabels,
 } from '../src/features/student-detail/model.ts';
 const detail = () => ({
   tutoringId: 7,
@@ -129,11 +131,66 @@ test('상세 조회·설정·다음 사이클 수업료·종료를 정확한 경
 test('학생 번호는 숫자만 보내고, 11자리가 아니면 요청하지 않는다', async () => {
   const calls = [];
   const signal = new AbortController().signal;
-  globalThis.__studentRequest = async (p, o) => calls.push({ p, o });
+  globalThis.__studentRequest = async (p, o) => {
+    calls.push({ p, o });
+    return { participantId: 21 };
+  };
   await api.saveStudentPhone('7', '010-1234-5678', signal);
   await assert.rejects(api.saveStudentPhone('7', '010-1234', signal));
   assert.equal(calls.length, 1);
   assert.equal(calls[0].p, '/api/v1/tutorings/7/student-phone');
   assert.equal(calls[0].o.method, 'PUT');
   assert.deepEqual(calls[0].o.body, { phone: '01012345678' });
+});
+
+test('링크 끄기는 소유 과외와 참여자 경로로 DELETE하고 잘못된 ID는 보내지 않는다', async () => {
+  const calls = [];
+  const signal = new AbortController().signal;
+  globalThis.__studentRequest = async (p, o) => {
+    calls.push({ p, o });
+  };
+  await api.revokeParticipantLink('7', 21, signal);
+  assert.equal(calls[0].p, '/api/v1/tutorings/7/participants/21/link');
+  assert.equal(calls[0].o.method, 'DELETE');
+  assert.equal(calls[0].o.signal, signal);
+  await assert.rejects(api.revokeParticipantLink('7', 0, signal));
+  assert.equal(calls.length, 1);
+});
+
+test('학생 번호 저장은 서버 참여자 ID를 반환하고 잘못된 응답을 거부한다', async () => {
+  globalThis.__studentRequest = async () => ({ participantId: 21 });
+  assert.equal(await api.saveStudentPhone('7', '01012345678', new AbortController().signal), 21);
+  for (const value of [null, {}, { participantId: 0 }, { participantId: '21' }]) {
+    globalThis.__studentRequest = async () => value;
+    await assert.rejects(api.saveStudentPhone('7', '01012345678', new AbortController().signal));
+  }
+});
+
+test('신규 성인 학생만 초대하고 기존 학생·동의 대상·폐기 링크는 초대하지 않는다', () => {
+  const receiver = { participantId: 21, role: 'STUDENT', receiveStatus: 'NOT_INVITED' };
+  const latest = {
+    ...detail(),
+    student: { ...detail().student, needsGuardianConsent: false },
+    receivers: [receiver],
+  };
+  assert.deepEqual(newStudentInvite([], latest, 21), { participantId: 21, role: 'STUDENT' });
+  assert.equal(newStudentInvite([receiver], latest, 21), null);
+  assert.equal(
+    newStudentInvite(
+      [],
+      { ...latest, student: { ...latest.student, needsGuardianConsent: true } },
+      21,
+    ),
+    null,
+  );
+  assert.equal(
+    newStudentInvite(
+      [],
+      { ...latest, receivers: [{ ...receiver, receiveStatus: 'LINK_REVOKED' }] },
+      21,
+    ),
+    null,
+  );
+  assert.equal(newStudentInvite([], latest, 22), null);
+  assert.equal(receiveLabels.LINK_REVOKED, '링크 끔');
 });

@@ -8,7 +8,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomDim } from '@/components/BottomDim';
-import { getStudentDetail, saveSharingSettings } from '@/apis/studentDetail';
+import { getStudentDetail, saveSharingSettings, revokeParticipantLink } from '@/apis/studentDetail';
 import { useApiResource, apiMessage } from '@/hooks/useApiResource';
 import { ApiState } from '@/components/ApiState';
 import { ActionButton } from '@/components/ActionButton';
@@ -19,9 +19,10 @@ import { detailStyles as s } from './styles';
 import { gap } from '@/styles/measurement';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { Chip } from '@/components/Chip';
-import { frequencies, receiveLabels, unitLabels } from './model';
+import { frequencies, receiveLabels, unitLabels, newStudentInvite } from './model';
 import { TuitionChangeSheet } from './TuitionChangeSheet';
 import { StudentPhoneSheet } from './StudentPhoneSheet';
+import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { Toast } from '@/components/Toast';
 import type { StudentDetail, SharingSettings } from './model';
 const won = (n: number) => n.toLocaleString('ko-KR') + '원';
@@ -104,6 +105,7 @@ function Detail({
     sharing = useKakaoShare();
   const [settings, setSettings] = useState<SharingSettings>({ ...d.settings });
   const [tuitionOpen, setTuitionOpen] = useState(false);
+  const [revokeTarget, setRevokeTarget] = useState<number | null>(null);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [receivers, setReceivers] = useState(d.receivers);
   const [scheduled, setScheduled] = useState(d.scheduledPolicy);
@@ -149,7 +151,9 @@ function Detail({
     .join(' · ');
   // 초대하기 전인 학생에게는 알림을 보낼 수 없어 스위치 대신 상태를 보여 줍니다.
   const studentInvited = receivers.some(
-    (r) => r.role === 'STUDENT' && r.receiveStatus !== 'NOT_INVITED',
+    (r) =>
+      r.role === 'STUDENT' &&
+      !['NOT_INVITED', 'LINK_REVOKED', 'GUARDIAN_CONSENT_PENDING'].includes(r.receiveStatus),
   );
   const acceptedParent = receivers.some(
     (r) => r.role === 'PARENT' && ['LINK', 'APP'].includes(r.receiveStatus),
@@ -366,25 +370,34 @@ function Detail({
           </Card>
           <Card title="받는 사람">
             {receivers.map((r) => (
-              <View style={s.row} key={r.participantId}>
-                <Text style={s.label}>
-                  {r.role === 'PARENT'
-                    ? `학부모 (${{ MOTHER: '어머님', FATHER: '아버님', GUARDIAN: '보호자님' }[r.label] ?? '보호자님'})`
-                    : '학생'}
-                </Text>
-                {r.role === 'STUDENT' && active ? (
-                  <View style={s.receiverEnd}>
+              <Fragment key={r.participantId}>
+                <View style={s.row}>
+                  <Text style={s.label}>
+                    {r.role === 'PARENT'
+                      ? `학부모 (${{ MOTHER: '어머님', FATHER: '아버님', GUARDIAN: '보호자님' }[r.label] ?? '보호자님'})`
+                      : '학생'}
+                  </Text>
+                  {r.role === 'STUDENT' && active ? (
+                    <View style={s.receiverEnd}>
+                      <RecipientStatus status={r.receiveStatus} />
+                      <PhoneButton
+                        label={r.receiveStatus === 'NOT_INVITED' ? '번호 추가' : '번호 수정'}
+                        disabled={blocked}
+                        onPress={() => setPhoneOpen(true)}
+                      />
+                    </View>
+                  ) : (
                     <RecipientStatus status={r.receiveStatus} />
-                    <PhoneButton
-                      label={r.receiveStatus === 'NOT_INVITED' ? '번호 추가' : '번호 수정'}
-                      disabled={blocked}
-                      onPress={() => setPhoneOpen(true)}
-                    />
-                  </View>
-                ) : (
-                  <RecipientStatus status={r.receiveStatus} />
+                  )}
+                </View>
+                {r.receiveStatus !== 'LINK_REVOKED' && (
+                  <LinkRow
+                    label={`${r.role === 'STUDENT' ? '학생' : '학부모'} 링크 끄기`}
+                    disabled={blocked}
+                    onPress={() => setRevokeTarget(r.participantId)}
+                  />
                 )}
-              </View>
+              </Fragment>
             ))}
             {/* 번호가 없는 학생은 서버가 받는 사람에 넣지 않아 여기서 그립니다. */}
             {active && !receivers.some((r) => r.role === 'STUDENT') && (
@@ -401,17 +414,23 @@ function Detail({
               </View>
             )}
             {!active && !receivers.length && <Text style={s.empty}>등록된 수신자가 없어요.</Text>}
-            {active && receivers.some((r) => r.role === 'PARENT') && (
-              <LinkRow
-                label="초대 링크 다시 보내기"
-                disabled={busy}
-                onPress={() =>
-                  void sharing
-                    .share({ kind: 'INVITE_RESEND', tutoringId: d.tutoringId })
-                    .catch(() => {})
-                }
-              />
-            )}
+            {active &&
+              receivers.some(
+                (r) =>
+                  r.receiveStatus !== 'LINK_REVOKED' &&
+                  (r.role === 'PARENT' ||
+                    (r.role === 'STUDENT' && d.student.needsGuardianConsent === false)),
+              ) && (
+                <LinkRow
+                  label="초대 링크 다시 보내기"
+                  disabled={busy}
+                  onPress={() =>
+                    void sharing
+                      .share({ kind: 'INVITE_RESEND', tutoringId: d.tutoringId })
+                      .catch(() => {})
+                  }
+                />
+              )}
           </Card>
           {active && acceptedParent && (
             <Card title="일정">
@@ -487,17 +506,46 @@ function Detail({
           onEnded={onEnded}
         />
       )}
+      {revokeTarget !== null && (
+        <SettingsDialog
+          title="이 사람의 링크를 끌까요?"
+          body="기존 링크로 접속할 수 없고 카카오톡 공유 대상에서 제외돼요. 다시 켤 수 없어요."
+          onClose={() => {
+            setRevokeTarget(null);
+            onRefresh();
+          }}
+          onConfirm={async () => {
+            await revokeParticipantLink(
+              String(d.tutoringId),
+              revokeTarget,
+              new AbortController().signal,
+            );
+            setReceivers((current) =>
+              current.map((r) =>
+                r.participantId === revokeTarget ? { ...r, receiveStatus: 'LINK_REVOKED' } : r,
+              ),
+            );
+          }}
+        />
+      )}
       {phoneOpen && (
         <StudentPhoneSheet
           tutoringId={d.tutoringId}
+          needsGuardianConsent={d.student.needsGuardianConsent}
           onClose={() => setPhoneOpen(false)}
           onReload={() => {
             setPhoneOpen(false);
             onRefresh();
           }}
-          onSaved={(latest) => {
-            setReceivers(latest);
+          onSaved={(latest, participantId) => {
+            const invite = newStudentInvite(receivers, latest, participantId);
+            setReceivers(latest.receivers);
             setPhoneOpen(false);
+            if (invite) {
+              void sharing
+                .share({ kind: 'INVITE', sourceId: d.tutoringId, recipients: [invite] })
+                .catch(() => {});
+            }
           }}
         />
       )}
