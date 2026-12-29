@@ -23,28 +23,45 @@ export function prepareKakaoShare(): Promise<void> {
       new Error('카카오톡 공유 설정을 준비 중이에요. 아직 발송 처리하지 않았습니다.'),
     );
   loading ??= new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const script = document.createElement('script');
+    const finish = (error?: unknown) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      if (script) {
+        script.onload = null;
+        script.onerror = null;
+      }
+      if (error) {
+        script?.remove();
+        reject(error);
+      } else resolve();
+    };
+    const timeout = setTimeout(
+      () => finish(new Error('카카오톡 공유 연결이 지연되고 있어요. 다시 시도해 주세요.')),
+      12000,
+    );
     const initialize = () => {
+      if (settled) return;
       try {
         if (!window.Kakao) throw new Error('카카오톡 공유를 불러오지 못했어요.');
         if (!window.Kakao.isInitialized()) window.Kakao.init(key);
-        resolve();
+        finish();
       } catch (error) {
-        reject(error);
+        finish(error);
       }
     };
     if (window.Kakao) {
       initialize();
       return;
     }
-    const script = document.createElement('script');
     script.src = 'https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js';
     script.integrity = 'sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj';
     script.crossOrigin = 'anonymous';
     script.onload = initialize;
-    script.onerror = () => {
-      script.remove();
-      reject(new Error('카카오톡 공유를 불러오지 못했어요. 다시 시도해 주세요.'));
-    };
+    script.onerror = () =>
+      finish(new Error('카카오톡 공유를 불러오지 못했어요. 다시 시도해 주세요.'));
     document.head.appendChild(script);
   }).catch((error) => {
     loading = null;

@@ -1,6 +1,8 @@
 import { teacherPushEnvironmentMessage } from './pushEnvironment';
 import { updatePushToken } from '@/apis/pushTokens';
-import { sessionIdentity, sessionRevision } from '@/apis/session';
+import { sessionIdentity, sessionRevision, subscribeSession } from '@/apis/session';
+import { parsePushMessage } from '../../../public/teacher-push/message.js';
+import type { TeacherPushMessage } from '../../../public/teacher-push/message.js';
 
 const config = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
@@ -30,7 +32,11 @@ export function isTeacherPushEnabled() {
 }
 
 async function activeWorker() {
-  const registration = await navigator.serviceWorker.register(`${scope}sw.js`, { scope });
+  const registration = await navigator.serviceWorker.register(`${scope}sw.js`, {
+    scope,
+    type: 'module',
+    updateViaCache: 'none',
+  });
   if (!registration.active) {
     const worker = registration.installing ?? registration.waiting;
     if (!worker) throw new Error('알림을 준비하지 못했어요. 다시 시도해 주세요.');
@@ -53,7 +59,7 @@ async function activeWorker() {
   return registration;
 }
 
-export async function enableTeacherPush() {
+async function enable() {
   if (!Object.values(config).every(Boolean) || !vapidKey)
     throw new Error('웹 푸시 설정을 준비 중이에요.');
   const environmentMessage = teacherPushEnvironmentMessage({
@@ -99,10 +105,111 @@ export async function enableTeacherPush() {
   localStorage.setItem(key, token);
 }
 
-export async function disableTeacherPush() {
+async function disable() {
   const key = tokenKey();
   const token = key && localStorage.getItem(key);
   if (!key || !token) return;
   await updatePushToken(token, false);
   localStorage.removeItem(key);
+}
+
+/** 권한 요청 없이 현재 기기의 수신 창만 연결합니다. */
+export function subscribeTeacherPush(onMessage: (message: TeacherPushMessage) => void) {
+  if (!('serviceWorker' in navigator)) return () => {};
+  const receive = (event: MessageEvent) => {
+    if (event.origin !== window.location.origin || event.data?.type !== 'sudam.teacher-push')
+      return;
+    const worker = event.source as ServiceWorker | null;
+    if (!isTeacherPushEnabled() || !worker?.scriptURL || event.data?.type !== 'sudam.teacher-push')
+      return;
+    const source = new URL(worker.scriptURL);
+    if (source.origin !== window.location.origin || source.pathname !== `${scope}sw.js`) return;
+    const value = event.data.message;
+    const message = parsePushMessage(
+      {
+        notification: { title: value?.title, body: value?.body },
+        data: { url: value?.url },
+        messageId: value?.id,
+      },
+      window.location.origin,
+    );
+    if (message) {
+      onMessage(message);
+      event.ports[0]?.postMessage({ handled: true });
+    }
+  };
+  navigator.serviceWorker.addEventListener('message', receive);
+  // 이전에 허용한 기기도 새 수신 코드를 받습니다. 알림 권한·토큰 API는 자동 호출하지 않습니다.
+  const update = () => {
+    if (isTeacherPushEnabled()) void activeWorker().catch(() => {});
+  };
+  const unsubscribe = subscribeSession(update);
+  update();
+  return () => {
+    unsubscribe();
+    navigator.serviceWorker.removeEventListener('message', receive);
+  };
+}
+
+let changing: { enabled: boolean; promise: Promise<void> } | null = null;
+function change(enabled: boolean) {
+  if (changing)
+    return changing.enabled === enabled
+      ? changing.promise
+      : Promise.reject(new Error('알림 설정을 처리 중이에요. 잠시 뒤 다시 시도해 주세요.'));
+  const promise = (enabled ? enable() : disable()).finally(() => {
+    if (changing?.promise === promise) changing = null;
+    window.dispatchEvent?.(new Event('sudam-push-state'));
+  });
+  changing = { enabled, promise };
+  return promise;
+}
+export const enableTeacherPush = () => change(true);
+export const disableTeacherPush = () => change(false);
+
+/** 로그아웃 전 현재 기기의 토큰과 브라우저 구독을 정리합니다. */
+export async function releaseTeacherPush() {
+  const key = tokenKey();
+  const token = key && localStorage.getItem(key);
+  try {
+    if (token) await updatePushToken(token, false);
+  } finally {
+    try {
+      const registration = await navigator.serviceWorker?.getRegistration?.(scope);
+      const subscription = await registration?.pushManager.getSubscription();
+      await subscription?.unsubscribe();
+    } finally {
+      if (key) localStorage.removeItem(key);
+    }
+  }
+}
+
+/** 브라우저 설정에서 권한을 바꾸거나 앱으로 돌아온 경우도 표시 상태에 반영합니다. */
+export function subscribeTeacherPushState(notify: () => void) {
+  let disposed = false;
+  let permission: PermissionStatus | undefined;
+  const changed = () => notify();
+  const unsubscribe = subscribeSession(changed);
+  window.addEventListener('focus', changed);
+  window.addEventListener('storage', changed);
+  window.addEventListener('sudam-push-state', changed);
+  document.addEventListener('visibilitychange', changed);
+  void navigator.permissions
+    ?.query({ name: 'notifications' })
+    .then((value) => {
+      if (!disposed) {
+        permission = value;
+        permission.addEventListener('change', changed);
+      }
+    })
+    .catch(() => {});
+  return () => {
+    disposed = true;
+    unsubscribe();
+    permission?.removeEventListener('change', changed);
+    window.removeEventListener('focus', changed);
+    window.removeEventListener('storage', changed);
+    window.removeEventListener('sudam-push-state', changed);
+    document.removeEventListener('visibilitychange', changed);
+  };
 }

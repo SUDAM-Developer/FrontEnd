@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { logout } from '@/apis/auth';
 import { reissueCalendarSubscription } from '@/apis/calendarSubscription';
@@ -22,11 +22,17 @@ import {
   disableTeacherPush,
   enableTeacherPush,
   isTeacherPushEnabled,
+  subscribeTeacherPushState,
 } from '@/features/home/teacherPush';
 import { apiMessage, useApiResource } from '@/hooks/useApiResource';
 
 export default function Screen() {
   const router = useRouter();
+  const pushEnabled = useSyncExternalStore(
+    subscribeTeacherPushState,
+    isTeacherPushEnabled,
+    () => false,
+  );
   const { state, retry } = useApiResource(getSettings, { keepData: true });
   const { state: withdrawalCheck } = useApiResource(loadWithdrawalCheck, { keepData: true });
   const { state: sentRecords } = useApiResource(loadSentRecords, { keepData: true });
@@ -110,7 +116,7 @@ export default function Screen() {
 
   return (
     <SettingsScreen
-      data={{ ...data, sentCount, depositLabel, pushEnabled: isTeacherPushEnabled() }}
+      data={{ ...data, sentCount, depositLabel, pushEnabled }}
       onAllowNotification={() => changePush(true)}
       onTurnOffNotification={() => changePush(false)}
       withdrawalCheck={withdrawalCheck}
