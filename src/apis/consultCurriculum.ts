@@ -88,7 +88,7 @@ export const getConsult = async (id: number, signal?: AbortSignal) =>
 export async function renameConsultStudent(id: number, studentName: string, signal: AbortSignal) {
   const current = await getConsult(id, signal);
   if (current.readOnly || current.studentName === studentName) return;
-  const choice = ({ code, other }: ConsultStudent['goal']) => ({
+  const choice = ({ code, other }: NonNullable<ConsultStudent['goals']>[number]) => ({
     code,
     ...(code === 'OTHER' && other ? { other } : {}),
   });
@@ -101,7 +101,7 @@ export async function renameConsultStudent(id: number, studentName: string, sign
       subject: current.subject,
       ...(current.subjectOther ? { subjectOther: current.subjectOther } : {}),
       currentLevel: choice(current.currentLevel),
-      goal: choice(current.goal),
+      goals: current.goals.map(choice),
       period: choice(current.period),
       frequency: choice(current.frequency),
       upcomingExam: current.upcomingExam ?? '',
