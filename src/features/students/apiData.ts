@@ -1,6 +1,6 @@
 import { getCurrentTutoringDraft } from '@/apis/tutoringDrafts';
 import { apiMessage } from '@/hooks/useApiResource';
-import { getTutorings } from '@/apis/tutorings';
+import { getEndedTutorings, getTutorings } from '@/apis/tutorings';
 import type { ApiTutoringItem } from '@/apis/models';
 import type { StudentsData } from './types';
 import { gradeName, subjectNames } from '@/features/tutoring/savedDraftModel';
@@ -33,14 +33,17 @@ function draftDescription({
 }
 
 export async function loadStudents(signal: AbortSignal): Promise<StudentsData> {
-  const [active, saved] = await Promise.allSettled([
+  const [active, ended, saved] = await Promise.allSettled([
     getTutorings(signal),
+    getEndedTutorings(signal),
     getCurrentTutoringDraft(signal),
   ]);
   if (active.status === 'rejected') throw active.reason;
+  if (ended.status === 'rejected') throw ended.reason;
   const result = active.value;
   const draft = saved.status === 'fulfilled' ? saved.value : null;
-  if (!Array.isArray(result.items)) throw new Error('학생 목록 응답 형식을 확인할 수 없어요.');
+  if (!Array.isArray(result.items) || !Array.isArray(ended.value.items))
+    throw new Error('학생 목록 응답 형식을 확인할 수 없어요.');
   return {
     draftError: saved.status === 'rejected' ? apiMessage(saved.reason) : undefined,
     drafts: draft
@@ -60,6 +63,10 @@ export async function loadStudents(signal: AbortSignal): Promise<StudentsData> {
           },
         ]
       : [],
+    ended: ended.value.items.map((item) => ({
+      id: String(item.tutoringId),
+      name: item.studentName,
+    })),
     students: result.items.map((item) => ({
       id: String(item.tutoringId),
       name: item.studentName,

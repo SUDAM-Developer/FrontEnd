@@ -54,6 +54,20 @@ export function DraftCard({ draft, onContinue }: { draft: StudentDraft; onContin
   );
 }
 
+/** 수업을 종료한 학생 카드. 눌러도 이동하지 않습니다. */
+export function EndedCard({ name }: { name: string }) {
+  return (
+    <View style={s.card}>
+      <View style={s.cardHeader}>
+        <View style={s.cardInfo}>
+          <StudentName name={name} />
+        </View>
+        <StatusTag label="수업 종료" tone="neutral" />
+      </View>
+    </View>
+  );
+}
+
 /** 수업 중인 학생 카드 */
 export function StudentCard({ student, onOpen }: { student: Student; onOpen?: () => void }) {
   return (

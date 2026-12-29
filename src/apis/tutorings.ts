@@ -6,6 +6,10 @@ import type { ApiTutoringListResponse } from './models';
 export const getTutorings = (signal?: AbortSignal) =>
   request<ApiTutoringListResponse>('/api/v1/tutorings?status=ACTIVE', { signal });
 
+/** 종료한 과외의 학생 목록. */
+export const getEndedTutorings = (signal?: AbortSignal) =>
+  request<ApiTutoringListResponse>('/api/v1/tutorings?status=ENDED', { signal });
+
 export type CreatedTutoring = {
   tutoringId: number;
   cycleId: number;

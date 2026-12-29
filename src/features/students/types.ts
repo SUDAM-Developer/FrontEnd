@@ -22,7 +22,15 @@ export type Student = {
   parentAccepted: boolean;
 };
 
-export type StudentsData = { drafts: StudentDraft[]; students: Student[]; draftError?: string };
+/** 수업을 종료한 학생. 이름만 보여 주고 상세로 가지 않습니다. */
+export type EndedStudent = { id: string; name: string };
+
+export type StudentsData = {
+  drafts: StudentDraft[];
+  students: Student[];
+  ended: EndedStudent[];
+  draftError?: string;
+};
 
 export type StudentsState =
   | { status: 'loading' }
