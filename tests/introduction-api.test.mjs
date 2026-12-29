@@ -1,3 +1,4 @@
+import { toggleFit } from '../src/features/introduction/input.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -57,11 +58,11 @@ const response = () => ({
     },
   ],
 });
-test('일곱 필수 입력을 단일 선택 코드로 변환하고 임의 선택으로 채우지 않는다', () => {
+test('단일·복수 선택 항목을 각각의 요청 코드로 변환한다', () => {
   const v = introInputBody(input());
   assert.deepEqual(v.experience, { code: 'ACADEMY_ASSISTANT' });
-  assert.deepEqual(v.targetLevel, { code: 'MIDDLE' });
-  assert.deepEqual(v.fitStudent, { code: 'SCHOOL_EXAM' });
+  assert.deepEqual(v.targetLevels, [{ code: 'MIDDLE' }]);
+  assert.deepEqual(v.fitStudents, [{ code: 'SCHOOL_EXAM' }]);
   assert.equal(v.achievementLine, null);
   assert.throws(() => introInputBody({ ...input(), targets: [] }));
   assert.throws(() => introInputBody({ ...input(), experiences: ['학원 조교', '학원 강사'] }));
@@ -150,8 +151,8 @@ test('미완성 소개서의 모든 칸을 보내고 빈 기타·해제한 선�
     experience: null,
     strengths: [],
     style: null,
-    targetLevel: null,
-    fitStudent: null,
+    targetLevels: [],
+    fitStudents: [],
     achievementLine: null,
   });
   assert.deepEqual(restoreIntroInput(body), partial);
@@ -168,4 +169,43 @@ test('미완성 소개서의 모든 칸을 보내고 빈 기타·해제한 선�
   } finally {
     delete globalThis.__introRequest;
   }
+});
+
+test('소개서 복수 선택과 기타를 진단·임시 저장·복원에서 모두 보존한다', () => {
+  const selected = {
+    ...input(),
+    targets: ['초등', '중등', '기타'],
+    fits: ['기초부터 차근차근', '내신 집중', '기타'],
+    other: { target: '대학생', fit: '학습 습관' },
+  };
+  for (const body of [introInputBody(selected), introDraftBody(selected)]) {
+    assert.equal(body.targetLevels.length, 3);
+    assert.equal(body.fitStudents.length, 3);
+    assert.equal(body.targetLevels[2].other, '대학생');
+    assert.deepEqual(restoreIntroInput(body).targets, selected.targets);
+    assert.deepEqual(restoreIntroInput(body).fits, selected.fits);
+    assert.equal(restoreIntroInput(body).other.fit, '학습 습관');
+    assert.equal('targetLevel' in body, false);
+    assert.equal('fitStudent' in body, false);
+  }
+  assert.throws(() => introInputBody({ ...selected, fits: [...selected.fits, '수능 집중'] }));
+  assert.throws(() => introDraftBody({ ...selected, fits: [...selected.fits, '수능 집중'] }));
+  assert.throws(() => introInputBody({ ...selected, targets: ['초등', '초등'] }));
+  assert.throws(() =>
+    introInputBody({ ...selected, lessonStyles: ['개념 위주', '문제풀이 위주'] }),
+  );
+});
+
+test('이전 단일 저장본은 복원하지만 명시된 빈 배열을 이전 선택으로 되살리지 않는다', () => {
+  const legacy = { targetLevel: { code: 'MIDDLE' }, fitStudent: { code: 'SCHOOL_EXAM' } };
+  assert.deepEqual(restoreIntroInput(legacy).targets, ['중등']);
+  assert.deepEqual(restoreIntroInput(legacy).fits, ['내신 집중']);
+  assert.deepEqual(restoreIntroInput({ ...legacy, targetLevels: [], fitStudents: [] }).targets, []);
+  assert.deepEqual(restoreIntroInput({ ...legacy, targetLevels: [], fitStudents: [] }).fits, []);
+});
+
+test('잘 맞는 학생 네 번째 선택은 막고 이미 고른 항목 해제는 허용한다', () => {
+  const selected = ['기초부터 차근차근', '내신 집중', '수능 집중'];
+  assert.deepEqual(toggleFit(selected, '상위권 굳히기'), selected);
+  assert.deepEqual(toggleFit(selected, '내신 집중'), ['기초부터 차근차근', '수능 집중']);
 });

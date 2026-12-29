@@ -2,13 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
-import { prefillSubject } from '../src/features/curriculum/apiModel.ts';
+
 const url = (source) =>
   `data:text/javascript;base64,${Buffer.from(
     ts.transpileModule(source, {
       compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
     }).outputText,
   ).toString('base64')}`;
+const modelSource = (
+  await readFile(new URL('../src/features/curriculum/apiModel.ts', import.meta.url), 'utf8')
+).replace(
+  "'./input'",
+  JSON.stringify(new URL('../src/features/curriculum/input.ts', import.meta.url).href),
+);
+const modelUrl = url(modelSource);
+const { prefillSubject, consultBody, restoreConsult, parseConsult } = await import(modelUrl);
 let source = await readFile(new URL('../src/apis/consultCurriculum.ts', import.meta.url), 'utf8');
 for (const [name, replacement] of [
   [
@@ -22,10 +30,7 @@ for (const [name, replacement] of [
     '@/features/student-detail/model',
     new URL('../src/features/student-detail/model.ts', import.meta.url).href,
   ],
-  [
-    '@/features/curriculum/apiModel',
-    new URL('../src/features/curriculum/apiModel.ts', import.meta.url).href,
-  ],
+  ['@/features/curriculum/apiModel', modelUrl],
 ])
   source = source.replace("'" + name + "'", JSON.stringify(replacement));
 const api = await import(url(source));
@@ -108,7 +113,7 @@ test('이름을 바꾸면 나머지 상담 입력을 그대로 담아 상담 학
     gradeLevel: 8,
     subject: 'MATH',
     currentLevel: choice('MIDDLE'),
-    goal: choice('SCHOOL_EXAM'),
+    goals: [choice('SCHOOL_EXAM'), { ...choice('OTHER'), other: '학습 습관' }],
     period: choice('M3'),
     frequency: choice('W2'),
     consultMemo: '메모',
@@ -127,8 +132,52 @@ test('이름을 바꾸면 나머지 상담 입력을 그대로 담아 상담 학
     assert.equal(calls[2].method, 'PATCH');
     assert.equal(calls[2].body.studentName, '바꾼이름');
     assert.equal(calls[2].body.consultMemo, '메모');
-    assert.deepEqual(calls[2].body.goal, { code: 'SCHOOL_EXAM' });
+    assert.deepEqual(calls[2].body.goals, [
+      { code: 'SCHOOL_EXAM' },
+      { code: 'OTHER', other: '학습 습관' },
+    ]);
+    assert.equal('goal' in calls[2].body, false);
   } finally {
     delete globalThis.__linkRequest;
   }
+});
+
+test('학생 목표 복수 선택은 저장·복원되고 이전 단일 값도 호환한다', () => {
+  const info = {
+    studentName: '학생',
+    grade: '중2',
+    subject: '수학',
+    level: '중위권',
+    goals: ['내신 대비', '수능 대비', '기타'],
+    period: '3개월',
+    weekly: '주 2회',
+    name: '',
+    exam: '시험',
+    memo: '상담 메모',
+    other: { goal: '학습 습관' },
+  };
+  const body = consultBody(info);
+  assert.deepEqual(body.goals, [
+    { code: 'SCHOOL_EXAM' },
+    { code: 'SUNEUNG' },
+    { code: 'OTHER', other: '학습 습관' },
+  ]);
+  const choice = (code) => ({ code, other: null, label: code });
+  const server = {
+    ...body,
+    consultStudentId: 12,
+    curriculumId: null,
+    tutoringId: null,
+    readOnly: false,
+    currentLevel: choice('MIDDLE'),
+    period: choice('M3'),
+    frequency: choice('W2'),
+  };
+  assert.deepEqual(restoreConsult(parseConsult(server)).goals, info.goals);
+  assert.equal(restoreConsult(parseConsult(server)).other.goal, '학습 습관');
+  const legacy = { ...server, goals: undefined, goal: choice('SCHOOL_EXAM') };
+  assert.deepEqual(parseConsult(legacy).goals, [choice('SCHOOL_EXAM')]);
+  assert.throws(() => parseConsult({ ...legacy, goals: [] }));
+  assert.throws(() => consultBody({ ...info, goals: [] }));
+  assert.throws(() => consultBody({ ...info, goals: ['내신 대비', '내신 대비'] }));
 });

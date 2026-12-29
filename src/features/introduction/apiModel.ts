@@ -15,8 +15,10 @@ export type Choice = { code: string; other?: string | null };
 export type IntroInputs = {
   schoolMajor: string;
   currentStatus: Choice;
-  targetLevel: Choice;
-  fitStudent: Choice;
+  targetLevels: Choice[];
+  fitStudents: Choice[];
+  targetLevel?: Choice;
+  fitStudent?: Choice;
   experience: Choice;
   strengths: Choice[];
   style: Choice;
@@ -25,8 +27,10 @@ export type IntroInputs = {
 export type IntroDraftInputs = {
   schoolMajor: string;
   currentStatus: Choice | null;
-  targetLevel: Choice | null;
-  fitStudent: Choice | null;
+  targetLevels: Choice[];
+  fitStudents: Choice[];
+  targetLevel?: Choice | null;
+  fitStudent?: Choice | null;
   experience: Choice | null;
   strengths: Choice[];
   style: Choice | null;
@@ -99,13 +103,16 @@ export function introInputError(v: IntroductionInput) {
     !v.status ||
     v.experiences.length !== 1 ||
     v.lessonStyles.length !== 1 ||
-    v.targets.length !== 1 ||
-    v.fits.length !== 1 ||
+    v.targets.length < 1 ||
+    v.fits.length < 1 ||
+    v.fits.length > 3 ||
+    new Set(v.targets).size !== v.targets.length ||
+    new Set(v.fits).size !== v.fits.length ||
     v.strengths.length < 1 ||
     v.strengths.length > 2 ||
     new Set(v.strengths).size !== v.strengths.length
   )
-    return '필수 항목을 골라 주세요. 강점 외에는 한 개씩 선택합니다.';
+    return '필수 항목을 골라 주세요. 잘 맞는 학생은 1~3개, 강점은 1~2개, 경험과 수업 스타일은 한 개씩 선택합니다.';
   if (v.achievement.trim().length > 80) return '성과 · 내 경험 한 줄은 80자까지 입력해 주세요.';
   const selected = {
     status: [v.status],
@@ -140,8 +147,8 @@ export function introInputBody(v: IntroductionInput): IntroInputs {
     experience: choice('experience', v.experiences[0]),
     strengths: v.strengths.map((s) => choice('strength', s)),
     style: choice('style', v.lessonStyles[0]),
-    targetLevel: choice('target', v.targets[0]),
-    fitStudent: choice('fit', v.fits[0]),
+    targetLevels: v.targets.map((t) => choice('target', t)),
+    fitStudents: v.fits.map((f) => choice('fit', f)),
     achievementLine: v.achievement.trim() || null,
   };
 }
@@ -156,16 +163,25 @@ export function introDraftBody(v: IntroductionInput): IntroDraftInputs {
       throw new Error('기타 내용은 20자까지 입력해 주세요.');
     return { code, ...(code === 'OTHER' ? { other } : {}) };
   }
-  if (v.school.length > 24 || v.achievement.length > 80 || v.strengths.length > 2)
-    throw new Error('입력 글자 수와 강점 개수를 확인해 주세요.');
+  if (
+    v.school.length > 24 ||
+    v.achievement.length > 80 ||
+    v.strengths.length > 2 ||
+    v.fits.length > 3 ||
+    new Set(v.targets).size !== v.targets.length ||
+    new Set(v.fits).size !== v.fits.length ||
+    v.experiences.length > 1 ||
+    v.lessonStyles.length > 1
+  )
+    throw new Error('입력 글자 수와 선택 개수를 확인해 주세요.');
   return {
     schoolMajor: v.school,
     currentStatus: choice('status', v.status),
     experience: choice('experience', v.experiences[0]),
     strengths: v.strengths.map((s) => choice('strength', s)!),
     style: choice('style', v.lessonStyles[0]),
-    targetLevel: choice('target', v.targets[0]),
-    fitStudent: choice('fit', v.fits[0]),
+    targetLevels: v.targets.map((t) => choice('target', t)!),
+    fitStudents: v.fits.map((f) => choice('fit', f)!),
     achievementLine: v.achievement || null,
   };
 }
@@ -192,10 +208,12 @@ export function restoreIntroInput(
       label('strength', s),
     ) as IntroductionInput['strengths'],
     lessonStyles: (v.style ? [label('style', v.style)] : []) as IntroductionInput['lessonStyles'],
-    targets: (v.targetLevel
-      ? [label('target', v.targetLevel)]
-      : []) as IntroductionInput['targets'],
-    fits: (v.fitStudent ? [label('fit', v.fitStudent)] : []) as IntroductionInput['fits'],
+    targets: (v.targetLevels ?? (v.targetLevel ? [v.targetLevel] : [])).map((c) =>
+      label('target', c),
+    ) as IntroductionInput['targets'],
+    fits: (v.fitStudents ?? (v.fitStudent ? [v.fitStudent] : [])).map((c) =>
+      label('fit', c),
+    ) as IntroductionInput['fits'],
     achievement: v.achievementLine ?? '',
     other,
   };

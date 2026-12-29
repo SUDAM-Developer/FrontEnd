@@ -2,13 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
-import {
-  consultBody,
-  restoreConsult,
-  parseCurriculum,
-} from '../src/features/curriculum/apiModel.ts';
 const url = (s) =>
   `data:text/javascript;base64,${Buffer.from(ts.transpileModule(s, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')}`;
+const { consultBody, restoreConsult, parseCurriculum } = await import(
+  url(
+    (
+      await readFile(new URL('../src/features/curriculum/apiModel.ts', import.meta.url), 'utf8')
+    ).replace(
+      "'./input'",
+      JSON.stringify(new URL('../src/features/curriculum/input.ts', import.meta.url).href),
+    ),
+  )
+);
 const student = () => ({
   studentName: '실제학생',
   grade: '중2',
