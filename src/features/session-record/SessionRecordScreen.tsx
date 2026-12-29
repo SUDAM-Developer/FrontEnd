@@ -54,6 +54,9 @@ type Props = {
   numericProgress?: boolean;
   saveBlocked?: boolean;
   saveError?: string;
+  onChangeDate?: () => void;
+  recordHint?: string;
+  cancellationAvailable?: boolean;
   onRegisterBook?: (book: Omit<Textbook, 'id'>, signal: AbortSignal) => Promise<Textbook>;
   onSaveRecord: SaveRecord;
   onSaveCancellation: SaveCancellation;
@@ -81,6 +84,9 @@ export function SessionRecordScreen({
   numericProgress = false,
   saveBlocked = false,
   saveError,
+  onChangeDate,
+  recordHint,
+  cancellationAvailable = true,
   onSaveRecord,
   onRegisterBook,
   onSaveCancellation,
@@ -275,18 +281,20 @@ export function SessionRecordScreen({
           <Text role="heading" style={r.headerTitle}>
             수업 기록
           </Text>
-          <Pressable
-            role="button"
-            accessibilityLabel="휴강 기록하기"
-            disabled={submit.pending || saveBlocked}
-            onPress={() => {
-              Keyboard.dismiss();
-              setSheet(true);
-            }}
-            style={r.cancelLesson}
-          >
-            <Text style={r.cancelLessonText}>휴강</Text>
-          </Pressable>
+          {cancellationAvailable && (
+            <Pressable
+              role="button"
+              accessibilityLabel="휴강 기록하기"
+              disabled={submit.pending || saveBlocked}
+              onPress={() => {
+                Keyboard.dismiss();
+                setSheet(true);
+              }}
+              style={r.cancelLesson}
+            >
+              <Text style={r.cancelLessonText}>휴강</Text>
+            </Pressable>
+          )}
         </View>
         <ScrollView
           style={s.scroll}
@@ -297,6 +305,16 @@ export function SessionRecordScreen({
           <Text style={r.lessonTitle}>
             {lesson.dateLabel}, <Text style={s.blue}>{lesson.sessionNumber}</Text>회차
           </Text>
+          {recordHint && <Text>{recordHint}</Text>}
+          {onChangeDate && (
+            <ActionButton
+              label="기록 날짜 변경"
+              variant="text"
+              disabled={submit.pending || saveBlocked}
+              onPress={onChangeDate}
+            />
+          )}
+
           <View
             role="progressbar"
             aria-valuemin={0}

@@ -1,10 +1,15 @@
 import { request } from './client';
-import type { LessonRef, RecordForm, UpdateRecordBody } from '@/features/lesson-api/model';
-import { parseRecordForm, positiveId } from '@/features/lesson-api/model';
+import type {
+  LessonRef,
+  RecordQuery,
+  RecordForm,
+  UpdateRecordBody,
+} from '@/features/lesson-api/model';
+import { parseRecordForm, positiveId, recordQuery } from '@/features/lesson-api/model';
 const path = (id: number) => `/api/v1/tutorings/${id}`;
-export async function getRecordForm(id: number, ref: LessonRef, signal: AbortSignal) {
+export async function getRecordForm(id: number, ref: RecordQuery, signal: AbortSignal) {
   const query = new URLSearchParams(
-    Object.entries(ref).map(([key, value]) => [key, String(value)]),
+    Object.entries(recordQuery(ref)).map(([key, value]) => [key, String(value)]),
   );
   return parseRecordForm(await request<RecordForm>(`${path(id)}/record-form?${query}`, { signal }));
 }

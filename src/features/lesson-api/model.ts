@@ -24,13 +24,48 @@ export function lessonRef(value: {
     return { scheduleId: value.scheduleId, originalDate: value.originalDate };
   throw new Error('수업 정보를 확인할 수 없어요. 일정에서 다시 선택해 주세요.');
 }
+export type RecordQuery = LessonRef | { date: string };
+export type RecordSaveRef =
+  LessonRef | { recordDate: string } | (LessonRef & { recordDate: string });
+export type NearbyLesson = {
+  sessionId: number | null;
+  scheduleId: number | null;
+  originalDate: string | null;
+  date: string;
+};
+export function validRecordDate(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value + 'T00:00:00Z')) &&
+    new Date(value + 'T00:00:00Z').toISOString().slice(0, 10) === value
+  );
+}
+export function recordQuery(value: {
+  date?: unknown;
+  sessionId?: unknown;
+  scheduleId?: unknown;
+  originalDate?: unknown;
+}): RecordQuery {
+  if (value.date != null) {
+    if (
+      !validRecordDate(value.date) ||
+      value.sessionId != null ||
+      value.scheduleId != null ||
+      value.originalDate != null
+    )
+      throw new Error('기록 날짜 또는 수업 중 하나만 선택해 주세요.');
+    return { date: value.date };
+  }
+  return lessonRef(value);
+}
 export type RecordForm = {
   sessionId: number | null;
   scheduleId: number | null;
   originalDate: string | null;
   sessionDate: string;
-  startTime: string;
-  endTime: string;
+  startTime: string | null;
+  endTime: string | null;
   studentName: string;
   sameDayCancelRecognized: boolean;
   noInCycle: number;
@@ -42,6 +77,8 @@ export type RecordForm = {
     customUnitLabel: string | null;
     lastPosition: number;
   }[];
+  nearbyLesson?: NearbyLesson | null;
+  sameDayRecordSessionId?: number | null;
   previousHomework: string | null;
   record: RecordDetail | null;
 };
@@ -54,11 +91,15 @@ export type RecordDetail = {
 };
 export type UpdateRecordBody = RecordDetail;
 export function parseRecordForm(v: RecordForm): RecordForm {
+  const dateOnly = v && v.sessionId == null && v.scheduleId == null && v.originalDate == null;
   if (
     !v ||
     !v.studentName ||
-    !/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(v.startTime) ||
-    !/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(v.endTime) ||
+    (!(dateOnly && v.startTime == null && v.endTime == null) &&
+      (!v.startTime ||
+        !v.endTime ||
+        !/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(v.startTime) ||
+        !/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(v.endTime))) ||
     !/^\d{4}-\d{2}-\d{2}$/.test(v.sessionDate) ||
     !v.cycle ||
     !Number.isInteger(v.noInCycle) ||
@@ -83,7 +124,21 @@ export function parseRecordForm(v: RecordForm): RecordForm {
     new Set(v.textbooks.map((b) => b.textbookId)).size !== v.textbooks.length
   )
     throw new Error('수업 기록 정보를 확인할 수 없어요. 다시 조회해 주세요.');
-  lessonRef(v);
+  if (!validRecordDate(v.sessionDate)) throw new Error('기록 날짜를 확인해 주세요.');
+  if (!dateOnly) lessonRef(v);
+  if (v.sameDayRecordSessionId != null && !positiveId(v.sameDayRecordSessionId))
+    throw new Error('기존 기록을 확인할 수 없어요.');
+  if (v.nearbyLesson != null) {
+    lessonRef(v.nearbyLesson);
+    if (
+      !validRecordDate(v.nearbyLesson.date) ||
+      Math.abs(
+        Date.parse(v.nearbyLesson.date + 'T00:00:00Z') - Date.parse(v.sessionDate + 'T00:00:00Z'),
+      ) >
+        3 * 86400000
+    )
+      throw new Error('가까운 예정 수업을 확인할 수 없어요.');
+  }
   if (v.record !== null) {
     const r = v.record;
     if (
@@ -120,7 +175,7 @@ const units: Record<string, string> = {
 };
 export function toLesson(form: RecordForm, teacherLabel: string): LessonContext {
   return {
-    lessonId: String(form.sessionId ?? form.scheduleId),
+    lessonId: String(form.sessionId ?? form.scheduleId ?? form.sessionDate),
     studentName: form.studentName,
     dateLabel: form.sessionDate,
     sessionNumber: form.noInCycle,
@@ -142,7 +197,7 @@ export function toLesson(form: RecordForm, teacherLabel: string): LessonContext 
     previousHomework: form.previousHomework?.trim() || null,
   };
 }
-export function recordBody(ref: LessonRef, form: RecordForm, record: SessionRecord) {
+export function recordBody(ref: RecordSaveRef, form: RecordForm, record: SessionRecord) {
   const seen = new Set<string>();
   const progress = record.progress.flatMap((p) => {
     const book = form.textbooks.find((b) => String(b.textbookId) === p.book.id);
@@ -210,4 +265,16 @@ export function textbookInput(book: Omit<Textbook, 'id'>) {
     ...(progressUnit === 'CUSTOM' ? { customUnitLabel: book.unit.trim() } : {}),
     ...(start !== '' ? { startPosition: Number(start) } : {}),
   };
+}
+
+/** 같은 날 예정 수업은 연결하고, 다른 날 후보는 명시적 선택을 기다립니다. */
+export function dateRecordReference(
+  form: RecordForm,
+  choice?: 'nearby' | 'extra',
+): RecordSaveRef | null {
+  if (form.sameDayRecordSessionId)
+    throw new Error('이미 기록한 날짜예요. 기록 수정을 선택해 주세요.');
+  if (choice === 'extra' || !form.nearbyLesson) return { recordDate: form.sessionDate };
+  if (form.nearbyLesson.date !== form.sessionDate && choice !== 'nearby') return null;
+  return { ...lessonRef(form.nearbyLesson), recordDate: form.sessionDate };
 }
