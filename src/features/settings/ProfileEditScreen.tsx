@@ -19,6 +19,7 @@ import { TextInput } from '@/components/TextInput';
 import {
   isValidOtherSubject,
   isValidProfileName,
+  profileNameError,
   joinSubjects,
   profileSubjects,
   splitSubjects,
@@ -147,7 +148,7 @@ export function ProfileEditScreen({
                 helperText={
                   trimmedName ? `학부모님 화면에 ‘${trimmedName} 선생님’으로 보여요` : ' '
                 }
-                errorMessage={nameError ? '2~10자로 입력해 주세요' : undefined}
+                errorMessage={nameError ? profileNameError(name) : undefined}
               />
             </View>
             <View style={s.notice}>

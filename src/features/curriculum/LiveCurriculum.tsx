@@ -7,7 +7,7 @@ import { Toast } from '@/components/Toast';
 import { ApiState } from '@/components/ApiState';
 import { useApiResource, apiMessage } from '@/hooks/useApiResource';
 import { useSubmission } from '@/features/session-record/useSubmission';
-import { ApiError } from '@/apis/client';
+import { ApiError, apiFieldError } from '@/apis/client';
 import {
   getConsult,
   saveConsult,
@@ -44,6 +44,10 @@ export function CurriculumInputLive() {
     }>(),
     router = useRouter(),
     submission = useSubmission();
+  const [studentNameError, setStudentNameError] = useState<{
+    value: string;
+    message: string;
+  } | null>(null);
   const [message, setMessage] = useState('');
   const [serverToast, setServerToast] = useState<string | null>(null);
   const hideServerToast = useCallback(() => setServerToast(null), []);
@@ -141,6 +145,7 @@ export function CurriculumInputLive() {
       voucherStatus={voucherStatusFor(Boolean(student?.curriculumId), passes)}
       submitting={submission.pending}
       errorMessage={message}
+      studentNameError={studentNameError}
       serverToast={serverToast}
       onServerToastHide={hideServerToast}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
@@ -169,7 +174,11 @@ export function CurriculumInputLive() {
                 router.push('/payment?product=CURRICULUM_PASS&notice=pass-required');
               else if (e instanceof ApiError && e.code === 'CURRICULUM402_2')
                 setServerToast(voucherHelpText('pending', info.studentName));
-              else if (!signal.aborted) setMessage(apiMessage(e));
+              else if (!signal.aborted) {
+                const message = apiFieldError(e, 'studentName');
+                if (message) setStudentNameError({ value: info.studentName, message });
+                setMessage(apiMessage(e));
+              }
               throw e;
             }
           },

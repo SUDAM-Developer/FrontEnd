@@ -394,3 +394,47 @@ test('잘못된 재발급 응답은 기술 오류 대신 로그인 정보 확인
     globalThis.fetch = original;
   }
 });
+
+test('400 응답의 이름·예금주 필드 오류를 보존하고 성공 본문의 이모지 메모는 바꾸지 않는다', async () => {
+  const api = await client();
+  const original = globalThis.fetch;
+  const fields = {
+    studentName: '학생 이름 오류',
+    'student.name': '과외 학생 이름 오류',
+    'account.accountHolder': '예금주 오류',
+    invalid: ['배열'],
+    empty: '',
+  };
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify({
+        isSuccess: false,
+        code: 'COMMON400',
+        message: '입력값을 확인해 주세요.',
+        result: fields,
+      }),
+      { status: 400 },
+    );
+  try {
+    await assert.rejects(
+      api.request('/test', { auth: false, method: 'POST', body: {} }),
+      (error) => {
+        assert.equal(error.message, '입력값을 확인해 주세요.');
+        for (const field of ['studentName', 'student.name', 'account.accountHolder'])
+          assert.equal(api.apiFieldError(error, field), fields[field]);
+        assert.equal(api.apiFieldError(error, 'invalid'), undefined);
+        assert.equal(api.apiFieldError(error, 'empty'), undefined);
+        assert.equal(api.apiFieldError(error, 'toString'), undefined);
+        return true;
+      },
+    );
+    assert.equal(
+      api.apiFieldError(new api.ApiError(500, 'ERROR', '실패', fields), 'studentName'),
+      undefined,
+    );
+    globalThis.fetch = async () => response({ memo: '상담 🙂 메모' });
+    assert.deepEqual(await api.request('/test', { auth: false }), { memo: '상담 🙂 메모' });
+  } finally {
+    globalThis.fetch = original;
+  }
+});

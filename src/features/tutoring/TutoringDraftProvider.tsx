@@ -1,3 +1,4 @@
+import { TUTORING_FIELD_ERRORS, TUTORING_INVITE_INPUT } from './fieldErrors';
 import type { CurriculumHandoff } from '@/apis/consultCurriculum';
 import { handoffFields } from '@/features/curriculum/handoff';
 import { sessionRevision, subscribeSession } from '@/apis/session';
@@ -82,7 +83,10 @@ function DraftSession({ children }: { children: ReactNode }) {
   const [textbook, setTextbook] = useKeptState<TextbookDraft>(CONFIRMED.textbook);
   const [settlement, setSettlement] = useKeptState<SettlementDraft>(CONFIRMED.settlement);
   const [formDrafts] = useState<Map<string, unknown>>(() => new KeptFormDrafts());
-  const clearFormDrafts = () => TUTORING_FORM_DRAFTS.forEach((key) => formDrafts.delete(key));
+  const clearFormDrafts = () =>
+    [...TUTORING_FORM_DRAFTS, TUTORING_FIELD_ERRORS, TUTORING_INVITE_INPUT].forEach((key) =>
+      formDrafts.delete(key),
+    );
   // 저장 요청을 보낸 뒤 새로고침하면 중복 방지 키가 사라지므로, 결과를 알 때까지 저장본을 비웁니다.
   const forgetStored = () =>
     [...TUTORING_FORM_DRAFTS, ...Object.values(CONFIRMED)].forEach(removeDraft);
