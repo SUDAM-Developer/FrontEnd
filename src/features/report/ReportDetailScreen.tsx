@@ -460,7 +460,9 @@ export function ReportDetailScreen({
                 {fee.calculationNote && <Text style={s.helpText}>{fee.calculationNote}</Text>}
               </View>
             ) : (
-              <Text style={s.helpText}>교육비 안내는 리포트 발송 후 확인할 수 있어요.</Text>
+              <Text style={s.helpText}>
+                조회할 교육비 청구가 없어요. 리포트 내용은 계속 확인할 수 있어요.
+              </Text>
             )}
             {readOnly && (
               <InfoCard

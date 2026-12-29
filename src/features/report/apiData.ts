@@ -1,3 +1,4 @@
+import { ApiError } from '@/apis/client';
 import { getMe } from '@/apis/auth';
 import { getReport, getReportComment, getReportDeliveries, getReportInvoice } from '@/apis/reports';
 import type {
@@ -84,7 +85,16 @@ export async function loadReportDetail(id: string, signal: AbortSignal) {
     getMe(signal),
     getReportDeliveries(signal),
   ]);
-  const invoice = report.status === 'SENT' ? await getReportInvoice(id, signal) : null;
+  let invoice: ApiReportInvoiceResponse | null;
+  try {
+    invoice = await getReportInvoice(id, signal);
+    if (!invoice || !Number.isSafeInteger(invoice.invoiceId) || invoice.invoiceId <= 0)
+      throw new Error('교육비 안내를 확인하지 못했어요. 다시 불러와 주세요.');
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404 && error.code === 'INVOICE404_1')
+      invoice = null;
+    else throw error;
+  }
   const understanding: Record<
     NonNullable<ApiReportResponse['understandingLevel']>,
     '상' | '중' | '하'
