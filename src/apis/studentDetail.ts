@@ -1,4 +1,5 @@
 import { request } from './client';
+import { INVALID_PHONE_MESSAGE, isValidPhone } from '@/utils/phone';
 import {
   positiveId,
   parseDetail,
@@ -27,6 +28,15 @@ export async function saveSharingSettings(id: string, body: SharingSettings, sig
       signal,
     }),
   );
+}
+/** 학생 받는 사람이 없으면 만들고, 있으면 번호만 바꿉니다. */
+export async function saveStudentPhone(id: string, phone: string, signal: AbortSignal) {
+  if (!isValidPhone(phone)) throw new Error(INVALID_PHONE_MESSAGE);
+  await request(`${root(id)}/student-phone`, {
+    method: 'PUT',
+    body: { phone: phone.replace(/\D/g, '') },
+    signal,
+  });
 }
 export async function changeTuition(id: string, value: string, signal: AbortSignal) {
   const tuitionFee = tuitionValue(value);

@@ -1,7 +1,9 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { semantic as c } from '@/styles/colors';
 import { padding, grid, radius, gap } from '@/styles/measurement';
 import { typography as t } from '@/styles/typography';
+const actionsGradient = `linear-gradient(to bottom, ${c.surface.input}00, ${c.surface.input} 10.423%)`;
+
 export const s = StyleSheet.create({
   safe: { flex: 1, alignItems: 'center', backgroundColor: c.surface.input },
   phone: { flex: 1, width: '100%', maxWidth: 440 },
@@ -100,9 +102,8 @@ export const s = StyleSheet.create({
     backgroundColor: c.surface.subtle,
     borderTopLeftRadius: radius.large,
     borderTopRightRadius: radius.large,
-    paddingHorizontal: grid.margin,
-    paddingBottom: 56,
   },
+  sheetContent: { paddingHorizontal: grid.margin },
   handle: {
     width: 56,
     height: 4,
@@ -112,9 +113,22 @@ export const s = StyleSheet.create({
     marginTop: gap[12],
     marginBottom: gap[24],
   },
-  sheetTitle: { ...t.heading[1].semiBold, color: c.text.default.strong, marginBottom: gap[8] },
+  sheetTitle: { ...t.heading[1].bold, color: c.text.default.strong, marginBottom: 9 },
+  sheetDescription: { ...t.body[4].medium, color: c.text.default.weak, marginBottom: gap[16] },
   description: { ...t.body[4].regular, color: c.text.default.weak, marginBottom: gap[16] },
-  reasonGrid: { gap: gap[4], marginBottom: gap[32] },
+  reasonGrid: { gap: gap[4] },
+  sheetError: { marginTop: gap[12] },
+  // 시안: 선택지와 12 띄우고, 위에서 10.423%까지 흰색으로 옅게 번집니다.
+  sheetActions: {
+    gap: gap[8],
+    marginTop: gap[12],
+    paddingTop: padding[20],
+    paddingHorizontal: grid.margin,
+    ...Platform.select({
+      web: { backgroundImage: actionsGradient },
+      default: { experimental_backgroundImage: actionsGradient },
+    }),
+  },
   toast: {
     backgroundColor: c.surface.inverse,
     borderRadius: radius.full,

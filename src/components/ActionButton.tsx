@@ -15,9 +15,9 @@ const unconfirmed = {
 };
 
 export type ActionButtonSize = 'L' | 'M' | 'S';
-/** primary: 파란 채움, secondary: 연한 배경, subtle: 더 옅은 배경(바텀시트 취소), neutral: 회색 취소, text: 배경 없는 링크, danger: 되돌릴 수 없는 동작 */
+/** primary: 파란 채움, secondary: 연한 배경, subtle: 더 옅은 배경(바텀시트 취소), cancel: 연한 배경에 진한 글씨(수업 종료 취소), neutral: 회색 취소, text: 배경 없는 링크, danger: 되돌릴 수 없는 동작 */
 export type ActionButtonVariant =
-  'primary' | 'secondary' | 'subtle' | 'neutral' | 'text' | 'danger';
+  'primary' | 'secondary' | 'subtle' | 'cancel' | 'neutral' | 'text' | 'danger';
 
 export type ActionButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   label: string;
@@ -32,6 +32,8 @@ export type ActionButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   loading?: boolean;
   /** 필수 입력 안내 CTA처럼 비활성이어도 파란 배경·흰 글씨를 유지하는 경우에 사용합니다. */
   disabledAppearance?: 'muted' | 'brand';
+  /** 바텀시트의 완료(56) 아래 취소처럼, 시안의 버튼 높이가 54인 경우에 사용합니다. */
+  short?: boolean;
 };
 
 const variants = {
@@ -89,6 +91,15 @@ const variants = {
     disabledText: semantic.text.default.weak,
     dots: loadingDotsBlueImage,
   },
+  cancel: {
+    background: semantic.surface.default,
+    pressedBackground: semantic.surface.default,
+    loadingBackground: semantic.surface.default,
+    disabledBackground: semantic.surface.disabled,
+    text: semantic.text.default.neutral,
+    disabledText: semantic.text.default.weak,
+    dots: loadingDotsBlueImage,
+  },
 };
 
 export function ActionButton({
@@ -100,6 +111,7 @@ export function ActionButton({
   disabled,
   loading = false,
   disabledAppearance = 'muted',
+  short = false,
   ...props
 }: ActionButtonProps) {
   const v = variants[variant];
@@ -126,6 +138,7 @@ export function ActionButton({
         s.base,
         sizes[size],
         fullWidth && s.fullWidth,
+        short && s.short,
         { backgroundColor: background(pressed) },
       ]}
     >
@@ -154,6 +167,7 @@ export function ActionButton({
 
 const s = StyleSheet.create({
   fullWidth: { width: '100%' },
+  short: { height: 54, paddingVertical: padding[12] },
   base: {
     alignItems: 'center',
     justifyContent: 'center',

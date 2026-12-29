@@ -10,6 +10,7 @@ const sample: StudentsData = {
     { id: 'draft-1', studentName: '이도윤', description: '고1 · 영어', status: 'pending' },
     { id: 'draft-2', studentName: '이도윤', status: 'approved' },
   ],
+  ended: [{ id: 'ended-1', name: '박도윤' }],
   students: [
     {
       id: 'student-1',
@@ -26,12 +27,13 @@ const sample: StudentsData = {
 const states: Record<string, StudentsState> = {
   loading: { status: 'loading' },
   error: { status: 'error', message: '연결이 불안정해요. 다시 시도해 주세요.' },
-  empty: { status: 'ready', data: { drafts: [], students: [] } },
+  empty: { status: 'ready', data: { drafts: [], students: [], ended: [] } },
   active: { status: 'ready', data: { ...sample, drafts: [] } },
   long: {
     status: 'ready',
     data: {
       drafts: [{ ...sample.drafts[0], status: 'rejected' }],
+      ended: sample.ended,
       students: [
         {
           ...sample.students[0],

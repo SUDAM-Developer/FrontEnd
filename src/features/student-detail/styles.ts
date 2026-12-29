@@ -105,4 +105,7 @@ export const detailStyles = StyleSheet.create({
   linkedText: { color: semantic.text.feedback.success },
   waitingText: { color: semantic.text.feedback.warning },
   idleText: { color: semantic.text.default.weak },
+  receiverEnd: { flexDirection: 'row', alignItems: 'center', gap: gap[4] },
+  phoneButton: { paddingHorizontal: padding[12] },
+  phoneButtonText: { ...typography.body[4].semiBold, color: semantic.action.default },
 });

@@ -102,12 +102,13 @@ export function EndTutoringSheet({
             />
             <ActionButton
               label="리포트 없이 종료"
-              variant="text"
+              variant="secondary"
               disabled={submission.pending || uncertain}
               onPress={() => end(false)}
             />
           </>
         )}
+        <ActionButton label="취소" variant="cancel" disabled={submission.pending} onPress={close} />
       </View>
     </BottomSheet>
   );
@@ -116,7 +117,7 @@ const s = StyleSheet.create({
   sheet: {
     width: '100%',
     maxWidth: 440,
-    height: 332,
+    height: 408,
     maxHeight: '95%',
     backgroundColor: '#FBFBFF',
     borderTopLeftRadius: 16,
@@ -134,6 +135,6 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: 24, gap: 12, paddingBottom: 12 },
   title: { fontSize: 20, lineHeight: 28, fontWeight: '700', color: '#2D303D' },
   description: { fontSize: 14, lineHeight: 18, color: '#8B8F99' },
-  actions: { paddingTop: 20, paddingHorizontal: 24, gap: 8 },
+  actions: { paddingTop: 20, paddingHorizontal: 24, gap: 12 },
   error: { fontSize: 12, lineHeight: 18, color: '#C43434' },
 });

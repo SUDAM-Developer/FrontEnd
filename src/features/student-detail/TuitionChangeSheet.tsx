@@ -35,15 +35,19 @@ export function TuitionChangeSheet({
     String(detail.scheduledPolicy?.tuitionFee ?? detail.currentPolicy.tuitionFee),
   );
   const [error, setError] = useState('');
+  const [touched, setTouched] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   let valid = false;
+  let outOfRange = false;
   try {
     valid =
       tuitionValue(value) !==
       (detail.scheduledPolicy?.tuitionFee ?? detail.currentPolicy.tuitionFee);
   } catch {
-    /* 유효한 금액만 저장합니다. */
+    outOfRange = value.length > 0;
   }
+  // 과외 만들기처럼 입력칸을 벗어난 뒤에 안내합니다.
+  const rangeError = touched && outOfRange;
   const date = detail.scheduledPolicy?.effectiveFromDate;
   function save() {
     if (!valid || submission.pending || uncertain) return;
@@ -101,13 +105,20 @@ export function TuitionChangeSheet({
             accessibilityLabel="새 수업료"
             value={value}
             onChangeText={setValue}
+            onBlur={() => setTouched(true)}
             editable={!submission.pending && !uncertain}
             keyboardType="number-pad"
             inputMode="numeric"
             maxLength={8}
-            style={s.input}
+            aria-invalid={rangeError}
+            style={[s.input, rangeError && s.inputError]}
             placeholder="10,000원~10,000,000원"
           />
+          {rangeError && (
+            <Text role="alert" style={s.rangeError}>
+              10,000원 ~ 10,000,000원 사이로 입력해 주세요
+            </Text>
+          )}
           {(error || submission.error) && (
             <Text role="alert" style={s.error}>
               {error ||
@@ -174,5 +185,13 @@ const s = StyleSheet.create({
     color: '#2D303D',
   },
   actions: { paddingHorizontal: 24, gap: 8, paddingTop: 16 },
+  inputError: { borderColor: semantic.border.warning, color: semantic.text.feedback.warning },
+  rangeError: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: semantic.text.feedback.warning,
+    paddingHorizontal: 8,
+    marginTop: -8,
+  },
   error: { fontSize: 12, lineHeight: 18, color: '#C43434' },
 });

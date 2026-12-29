@@ -3,7 +3,6 @@ import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
-import { Loading } from '@/components/Loading';
 import { Choices } from './Choices';
 import { s } from './styles';
 import { useSubmission } from './useSubmission';
@@ -48,16 +47,17 @@ export function CancellationSheet({
       dismissLabel="휴강 시트 닫기"
       dismissDisabled={submit.pending}
       onDismiss={() => sheet.close(onClose)}
-      style={[s.sheet, { paddingBottom: Math.max(insets.bottom + 24, 56) }]}
+      style={s.sheet}
     >
-      <ScrollView keyboardShouldPersistTaps="handled">
-        <View style={s.handle} />
+      <View style={s.handle} />
+      <ScrollView contentContainerStyle={s.sheetContent} keyboardShouldPersistTaps="handled">
         <Text role="heading" style={s.sheetTitle}>
           휴강으로 기록할까요?
         </Text>
-        <Text style={s.description}>
-          회차로 인정되는 경우는 '학생 당일 취소'이면서 휴강 정책이 '인정'일 때뿐이에요.{' '}
-          {lesson.studentName} 학생의 정책은 {lesson.sameDayCancellationCounts ? '인정' : '미인정'}
+        <Text style={s.sheetDescription}>
+          회차로 인정되는 경우는 '학생 당일 취소'이면서 휴강 정책이{'\n'}
+          '인정'일 때뿐이에요. {lesson.studentName} 학생의 정책은{' '}
+          {lesson.sameDayCancellationCounts ? '인정' : '미인정'}
           입니다.
         </Text>
         <View style={s.reasonGrid}>
@@ -77,7 +77,7 @@ export function CancellationSheet({
           />
         </View>
         {(submit.error || blockedMessage) && (
-          <View role="alert" style={{ marginBottom: 12 }}>
+          <View role="alert" style={s.sheetError}>
             <Text style={s.warning}>
               {blockedMessage ??
                 errorMessage ??
@@ -85,14 +85,22 @@ export function CancellationSheet({
             </Text>
           </View>
         )}
+      </ScrollView>
+      <View style={[s.sheetActions, { paddingBottom: Math.max(insets.bottom + 24, 52) }]}>
         <ActionButton
           label={submit.error ? '다시 저장' : '완료'}
           disabled={!reason || Boolean(blockedMessage)}
           loading={submit.pending}
           onPress={save}
         />
-      </ScrollView>
-      <Loading visible={submit.pending} />
+        <ActionButton
+          label="취소"
+          variant="secondary"
+          short
+          disabled={submit.pending}
+          onPress={() => sheet.close(onClose)}
+        />
+      </View>
     </BottomSheet>
   );
 }

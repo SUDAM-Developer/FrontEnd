@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/ActionButton';
 import { AppGraphic } from '@/components/AppGraphic';
 import { StartTutoringSheet } from './StartTutoringSheet';
-import { DraftCard, StudentCard } from './StudentCards';
+import { DraftCard, EndedCard, StudentCard } from './StudentCards';
 import { s } from './styles';
 import type { StudentDraft, StudentGrouping, StudentsData, StudentsState } from './types';
 import addIcon from '../../../assets/images/add_24.svg';
@@ -63,7 +63,7 @@ function StudentList({
   onOpenStudent?: (id: string) => void;
   onContinueDraft?: (id: string) => void;
 }) {
-  const { drafts, students } = data;
+  const { drafts, students, ended } = data;
   const hasDrafts = drafts.length > 0;
   // 저장해 둔 과외가 없으면 나눌 대상이 없으므로 "수업 중"으로 표시합니다. (Figma 2101:29406)
   const studentsTitle =
@@ -101,6 +101,16 @@ function StudentList({
           </Section>
         </View>
       )}
+      {(hasDrafts || students.length > 0) && ended.length > 0 && <View style={s.divider} />}
+      {ended.length > 0 && (
+        <View style={s.area}>
+          <Section title="종료" grouping={grouping}>
+            {ended.map((student) => (
+              <EndedCard key={student.id} name={student.name} />
+            ))}
+          </Section>
+        </View>
+      )}
     </>
   );
 }
@@ -118,7 +128,7 @@ export function StudentsScreen({
   const empty =
     state.status === 'ready' &&
     !state.data.draftError &&
-    state.data.drafts.length + state.data.students.length === 0;
+    state.data.drafts.length + state.data.students.length + state.data.ended.length === 0;
   return (
     <SafeAreaView edges={['top']} style={s.safe}>
       <View style={s.phone}>
