@@ -6,7 +6,11 @@ import { CAN_PREVIEW } from '@/config/review';
 import { ActionButton } from '@/components/ActionButton';
 import type { DailySchedule, MonthlySchedule, ScheduleLesson } from '@/apis/schedules';
 import { ScheduleScreen } from './ScheduleScreen';
-import { moveMonth } from './dates';
+import { dateLabel, moveMonth } from './dates';
+import { LessonAdjustSheet } from './LessonAdjustSheet';
+import { coordinationBlockReasons } from './coordinationModel';
+import { MakeupSheet } from '@/features/makeup/MakeupSheet';
+import { createPreviewActions } from '@/features/makeup/previewActions';
 import type { ScheduleEventInput } from './AddScheduleSheet';
 const students = [
   { tutoringId: 1, studentName: '윤서아' },
@@ -74,6 +78,14 @@ export function SchedulePreview() {
   const [events, setEvents] = useState<ScheduleEventInput[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const attempts = useRef(0);
+  const [adjusting, setAdjusting] = useState<ScheduleLesson | null>(null);
+  const [adjustMode, setAdjustMode] = useState<'choose' | 'makeup' | 'time'>('choose');
+  const [actions] = useState(() => createPreviewActions());
+  const reasons = coordinationBlockReasons({
+    parentAccepted: links !== 'no' && links !== 'pending',
+    hasRecipient: links !== 'no',
+    canChangeTime: true,
+  });
   if (!CAN_PREVIEW) return <Redirect href="/schedule" />;
   const empty = scenario === 'empty';
   const monthly: MonthlySchedule = {
@@ -156,7 +168,7 @@ export function SchedulePreview() {
         students={(empty ? [] : students).map((student) => ({
           ...student,
           hasParentLink: links !== 'no',
-          parentAccepted: links !== 'no',
+          parentAccepted: links !== 'no' && links !== 'pending',
         }))}
         onMonth={(delta) => {
           const next = moveMonth(month, delta);
@@ -169,9 +181,10 @@ export function SchedulePreview() {
         onRecord={(lesson) =>
           setNotice(`${lesson.studentName} 수업 기록 화면으로 연결할 자리예요.`)
         }
-        onAdjust={(lesson) =>
-          setNotice(`${lesson.studentName} 휴강·보강 조율 화면으로 연결할 자리예요.`)
-        }
+        onAdjust={(lesson) => {
+          setAdjusting(lesson);
+          setAdjustMode('choose');
+        }}
         onSaveEvent={async (_value, signal) => {
           const attempt = ++attempts.current;
           await new Promise<void>((resolve, reject) => {
@@ -193,6 +206,33 @@ export function SchedulePreview() {
           setMonth(value.date.slice(0, 7));
         }}
       />
+      {adjusting && adjustMode === 'choose' && (
+        <LessonAdjustSheet
+          studentName={adjusting.studentName}
+          date={adjusting.date}
+          makeupBlockedReason={reasons.makeup}
+          timeBlockedReason={reasons.time}
+          onMakeup={() => setAdjustMode('makeup')}
+          onChangeTime={() => setAdjustMode('time')}
+          onClose={() => setAdjusting(null)}
+        />
+      )}
+      {adjusting && adjustMode !== 'choose' && (
+        <MakeupSheet
+          lesson={{
+            id: 'preview-lesson',
+            studentName: adjusting.studentName,
+            date: adjusting.date,
+            dateLabel: dateLabel(adjusting.date),
+            time: adjusting.startTime,
+            parentConsented: true,
+            alreadyCancelled: adjustMode === 'makeup',
+          }}
+          actions={actions}
+          initialStep={adjustMode === 'makeup' ? 'candidates' : 'reschedule'}
+          onClose={() => setAdjusting(null)}
+        />
+      )}
       {notice && (
         <Modal transparent animationType="fade" onRequestClose={() => setNotice(null)}>
           <View

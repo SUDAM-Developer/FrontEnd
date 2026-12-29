@@ -70,7 +70,7 @@ export function DraftScreen({
             <Image source={arrowBackImage} style={s.icon} />
           </Pressable>
           <Text role="heading" style={s.title}>
-            {data.readOnly ? '커리큘럼' : '커리큘럼 초안'}
+            커리큘럼 초안
           </Text>
           <View style={s.icon} />
         </View>
@@ -347,7 +347,7 @@ const s = StyleSheet.create({
     lineHeight: lineHeight[12],
     color: semantic.text.brand.assistive,
   },
-  sections: { paddingHorizontal: padding[20], paddingVertical: padding[12], gap: gap[20] },
+  sections: { paddingHorizontal: padding[24], paddingVertical: padding[12], gap: gap[20] },
   section: { gap: gap[8] },
   sectionHeader: {
     flexDirection: 'row',
@@ -389,7 +389,12 @@ const s = StyleSheet.create({
     color: semantic.text.default.weak,
   },
   rowValueEnd: { flexShrink: 1, textAlign: 'right' },
-  stage: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  stage: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: gap[8],
+  },
   weeks: {
     padding: padding[4],
     borderRadius: radius.small,
@@ -401,7 +406,7 @@ const s = StyleSheet.create({
     color: semantic.text.brand.assistive,
   },
   // 시안 너비 220. 좁은 화면에서는 줄어듭니다.
-  stageCopy: { width: 220, flexShrink: 1, gap: gap[4] },
+  stageCopy: { width: 220, flexShrink: 1, minWidth: 0, gap: gap[4] },
   stageTitle: { ...body14, color: semantic.text.default.neutral },
   stageBody: { ...body13, color: semantic.text.default.weak },
   timelineCard: { gap: 29 },

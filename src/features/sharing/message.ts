@@ -33,8 +33,10 @@ export type PaymentShareSummary = {
 
 export function paymentCardDetails(summary: PaymentShareSummary) {
   return {
+    header: '교육비 안내',
     title: `${summary.studentName} 학생 교육비 안내`,
-    description: `교육비 ${summary.billedAmount.toLocaleString('ko-KR')}원\n미입금액 ${summary.remainingAmount.toLocaleString('ko-KR')}원`,
+    description: `교육비 ${summary.billedAmount.toLocaleString('ko-KR')}원`,
+    items: [{ item: '미입금', itemOp: `${summary.remainingAmount.toLocaleString('ko-KR')}원` }],
   };
 }
 
@@ -133,7 +135,9 @@ export function shareMessage(
               : {}),
           },
         }
-      : {}),
+      : payment
+        ? { itemContent: { profileText: payment.header, items: payment.items } }
+        : {}),
     // 수업 시간 변경은 서버가 버튼 문구를 내려줘도 버튼 없이 보냅니다.
     buttons:
       kind !== 'TIME_CHANGE' && share.buttonTitle

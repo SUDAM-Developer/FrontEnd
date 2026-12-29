@@ -375,7 +375,7 @@ export function AddScheduleSheet({
                     일정 저장 기능을 준비 중이에요. 입력 내용은 아직 저장되지 않아요.
                   </Text>
                 )}
-                {submission.error && (
+                {Boolean(submission.error) && (
                   <Text role="alert" style={s.error}>
                     {message || '저장하지 못했어요. 입력한 내용을 유지했으니 다시 시도해 주세요.'}
                   </Text>
@@ -468,7 +468,7 @@ function Label({
     <Text style={s.label}>
       {text}
       {!optional && <Text style={s.selectedText}>*</Text>}
-      {count && <Text style={[s.count, over && s.error]}> {count}</Text>}
+      {Boolean(count) && <Text style={[s.count, over && s.error]}> {count}</Text>}
     </Text>
   );
 }

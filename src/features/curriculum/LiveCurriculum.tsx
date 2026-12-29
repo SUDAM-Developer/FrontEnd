@@ -27,6 +27,7 @@ import { consultBody, restoreConsult, gradeCodes, prefillSubject } from './apiMo
 import type { Curriculum } from './apiModel';
 import { DraftScreen } from './DraftScreen';
 import { PlanSavedToast } from './PlanSavedToast';
+import { draftActionDisabled } from './draftState';
 import { StudentInfoScreen } from './StudentInfoScreen';
 import { emptyStudentInfo, voucherHelpText, voucherStatusFor } from './input';
 import type { StudentInfo } from './input';
@@ -342,7 +343,12 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
       footer={
         (!!message || done) && (
           <>
-            {saved && <PlanSavedToast onHide={hideSaved} />}
+            {saved && (
+              <PlanSavedToast
+                linked={Boolean(data.readOnly && data.tutoringId)}
+                onHide={hideSaved}
+              />
+            )}
             {!!message && (
               <Text role="alert" style={s.note}>
                 {message}
@@ -353,7 +359,7 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
                 label={
                   data.targetTutoringId ? '이 과외에 커리큘럼 연결' : '이 커리큘럼으로 과외 만들기'
                 }
-                disabled={submit.pending || edits !== null}
+                disabled={draftActionDisabled(edits, submit.pending)}
                 loading={submit.pending}
                 onPress={create}
               />
@@ -362,19 +368,20 @@ function CurriculumContent({ initial, retry }: { initial: Curriculum; retry: () 
               <ActionButton
                 label="다시 만들기"
                 variant="secondary"
-                disabled={submit.pending || edits !== null}
+                disabled={draftActionDisabled(edits, submit.pending)}
                 onPress={() => setRegenerateConfirm(true)}
               />
             )}
             {done && data.readOnly && data.tutoringId && (
               <ActionButton
                 label="학부모님께 수업 계획서 다시 보내기"
-                disabled={submit.pending}
-                onPress={() =>
+                disabled={draftActionDisabled(edits, submit.pending)}
+                onPress={() => {
+                  if (draftActionDisabled(edits, submit.pending)) return;
                   void sharing
                     .share({ kind: 'INVITE_RESEND', tutoringId: data.tutoringId! })
-                    .catch(() => {})
-                }
+                    .catch(() => {});
+                }}
               />
             )}
           </>

@@ -12,6 +12,8 @@ import { useSubmission } from '@/features/session-record/useSubmission';
 import { CalendarPicker, TimePicker } from './DateTimePicker';
 import {
   candidateError,
+  candidateDateError,
+  candidateTimeError,
   makeupTimes,
   nextDate,
   normalizeDate,
@@ -67,18 +69,12 @@ export function MakeupSheet({
     step === 'reschedule' || (picker !== null && picker.kind !== 'date') || notice !== null;
   const mainView = picker === null && notice === null;
   const bottomSpace = Math.max(insets.bottom + 24, 52);
-  const error = candidateError(candidates);
   const today = todayInSeoul();
-  // 서버는 내일 이후 날짜만 받습니다.
-  const tooEarly = (date: string) => {
-    const normalized = normalizeDate(date);
-    return normalized !== null && normalized <= today;
-  };
-  const mayShare =
-    !error &&
-    !candidates.some((c) => tooEarly(c.date)) &&
-    lesson.parentConsented &&
-    !blockedMessage;
+  const error = candidateError(candidates, today);
+  const hasFieldError = candidates.some(
+    (c) => candidateDateError(c.date, today) || candidateTimeError(c.time),
+  );
+  const mayShare = !error && lesson.parentConsented && !blockedMessage;
   function update(id: string, patch: Partial<MakeupCandidate>) {
     if (submit.pending) return;
     submit.clearError();
@@ -279,9 +275,14 @@ export function MakeupSheet({
                         <UpDownIcon />
                       </Pressable>
                     </View>
-                    {tooEarly(candidate.date) && (
+                    {Boolean(candidateDateError(candidate.date, today)) && (
                       <Text role="alert" style={s.candidateError}>
-                        내일 이후 날짜만 고를 수 있습니다.
+                        {candidateDateError(candidate.date, today)}
+                      </Text>
+                    )}
+                    {Boolean(candidateTimeError(candidate.time)) && (
+                      <Text role="alert" style={s.candidateError}>
+                        {candidateTimeError(candidate.time)}
                       </Text>
                     )}
                   </View>
@@ -305,7 +306,7 @@ export function MakeupSheet({
                     <Text style={s.addText}>후보 추가 ({candidates.length}/3)</Text>
                   </Pressable>
                 )}
-                {error && candidates.every((c) => c.date && c.time) && (
+                {Boolean(error) && !hasFieldError && candidates.every((c) => c.date && c.time) && (
                   <Text role="alert" style={s.error}>
                     {error}
                   </Text>
@@ -337,7 +338,7 @@ export function MakeupSheet({
               </>
             )}
           </ScrollView>
-          {(submit.error || blockedMessage) && (
+          {Boolean(submit.error || blockedMessage) && (
             <Text role="alert" style={s.error}>
               {blockedMessage ??
                 errorMessage ??
@@ -372,13 +373,15 @@ export function MakeupSheet({
                       ? '날짜와 시간을 골라주세요'
                       : `후보 ${candidates.length}개 카톡으로 보내기`
                   }
-                  disabledAppearance={error && lesson.parentConsented ? 'brand' : 'muted'}
+                  disabledAppearance={
+                    error && lesson.parentConsented && !blockedMessage ? 'brand' : 'muted'
+                  }
                   disabled={!mayShare}
                   loading={submit.pending}
                   onPress={share}
                 />
                 <ActionButton
-                  label="취소"
+                  label="취소하기"
                   variant="secondary"
                   disabled={submit.pending}
                   onPress={() => sheet.close(onClose)}
@@ -393,7 +396,7 @@ export function MakeupSheet({
                   onPress={reschedule}
                 />
                 <ActionButton
-                  label="취소"
+                  label="취소하기"
                   variant="secondary"
                   disabled={submit.pending}
                   onPress={() => {

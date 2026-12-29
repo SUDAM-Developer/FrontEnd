@@ -6,6 +6,7 @@ import { useKakaoShare } from '@/features/sharing/useKakaoShare';
 import { recordUnsentShares } from '@/features/sharing/recordUnsent';
 import type { ApiShareResponse } from '@/apis/models';
 import { useCallback, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useApiResource } from '@/hooks/useApiResource';
 import { getTutorings } from '@/apis/tutorings';
 import { createMakeup, resendMakeupCandidates } from '@/apis/lessons';
@@ -17,6 +18,7 @@ import type { LessonRef } from './model';
 import { positiveId } from './model';
 import { useLessonMutation } from './useLessonMutation';
 import { candidateError } from '@/features/makeup/dateTime';
+import { dateLabel, todayInSeoul } from '@/features/schedule/dates';
 type Props = {
   tutoringId: number;
   /** 새 보강을 등록할 때 필요합니다. 다시 보낼 때는 없어도 됩니다. */
@@ -28,6 +30,8 @@ type Props = {
   shareOnly?: boolean;
   /** 홈에서 다시 고르는 경우의 문구와 모달 처리를 사용합니다. */
   reselect?: boolean;
+  /** 일정에서 별도 Modal 없이 열어 배경 dim이 두 번 겹치지 않게 합니다. */
+  standalone?: boolean;
   parentAllowed?: boolean;
   onClose: () => void;
 };
@@ -73,20 +77,32 @@ export function LiveMakeup(props: Props) {
       })
       .catch(() => {});
   }
+  const presentPanel = (panel: ReactNode) =>
+    props.standalone || props.reselect ? (
+      <Modal transparent visible animationType="fade" onRequestClose={props.onClose}>
+        <View
+          style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: semantic.surface.scrim }}
+        >
+          {panel}
+        </View>
+      </Modal>
+    ) : (
+      panel
+    );
   if (
     !requestId &&
     resendId === undefined &&
     props.parentAllowed === undefined &&
     state.status !== 'ready'
   )
-    return (
+    return presentPanel(
       <View style={[sheetWidth, { padding: padding[24], backgroundColor: primitive.white[0] }]}>
         <ApiState
           message={state.status === 'error' ? state.message : undefined}
           onRetry={state.status === 'error' ? retry : undefined}
         />
         <ActionButton label="닫기" onPress={props.onClose} />
-      </View>
+      </View>,
     );
   const parentAllowed =
     resendId !== undefined ||
@@ -95,7 +111,7 @@ export function LiveMakeup(props: Props) {
         state.data.items.find((v) => v.tutoringId === props.tutoringId)?.parentStatus ===
           'ACCEPTED'));
   if (!requestId && !parentAllowed)
-    return (
+    return presentPanel(
       <View
         style={[
           sheetWidth,
@@ -104,7 +120,7 @@ export function LiveMakeup(props: Props) {
       >
         <Text>학부모 수신 동의를 확인할 수 없어 보강 후보를 등록할 수 없어요.</Text>
         <ActionButton label="닫기" onPress={props.onClose} />
-      </View>
+      </View>,
     );
   if (shareRequestId) {
     const panel = (
@@ -126,25 +142,14 @@ export function LiveMakeup(props: Props) {
         {sharing.dialog}
       </View>
     );
-    // 일정 화면은 이미 모달 안이라 홈에서 연 경우에만 감쌉니다.
-    return props.reselect ? (
-      <Modal transparent visible animationType="fade" onRequestClose={props.onClose}>
-        <View
-          style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: semantic.surface.scrim }}
-        >
-          {panel}
-        </View>
-      </Modal>
-    ) : (
-      panel
-    );
+    return presentPanel(panel);
   }
   return (
     <MakeupSheet
       lesson={{
         id: String(props.tutoringId),
         studentName: props.studentName,
-        dateLabel: props.date,
+        dateLabel: dateLabel(props.date),
         date: props.date,
         time: props.time.slice(0, 5),
         parentConsented: parentAllowed,
@@ -162,7 +167,7 @@ export function LiveMakeup(props: Props) {
         },
         shareCandidates: async (_, candidates, signal) => {
           if (saved.current) return 'saved';
-          const error = candidateError(candidates);
+          const error = candidateError(candidates, todayInSeoul());
           if (error) throw new Error(error);
           await mutation.run(async () => {
             const slots = candidates.map(({ date, time }) => ({ date, startTime: time }));

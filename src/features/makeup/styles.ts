@@ -103,7 +103,12 @@ export const s = StyleSheet.create({
   },
   addText: { ...t.body[4].semiBold, color: c.action.default },
   error: { ...t.caption[1].regular, color: c.text.feedback.warning, marginBottom: gap[8] },
-  candidateError: { ...t.caption[1].regular, color: c.text.feedback.warning, marginTop: gap[4] },
+  candidateError: {
+    ...t.caption[1].regular,
+    color: c.text.feedback.warning,
+    marginTop: gap[4],
+    marginLeft: padding[8],
+  },
   monthHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',

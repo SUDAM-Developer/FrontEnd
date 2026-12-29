@@ -10,7 +10,10 @@ import {
   parseLessonUpdate,
   parseSessionHomework,
 } from '../src/features/parent-links/sessionDocumentModel.ts';
-import { parseParentInvoice } from '../src/features/parent-links/publicModel.ts';
+import {
+  parseParentInvoice,
+  parseParentTutoring,
+} from '../src/features/parent-links/publicModel.ts';
 const require = createRequire(import.meta.url);
 const react = pathToFileURL(require.resolve('react')).href;
 const url = (text) => `data:text/javascript;base64,${Buffer.from(text).toString('base64')}`;
@@ -22,9 +25,9 @@ export const StyleSheet={create:x=>x,hairlineWidth:1}, useWindowDimensions=()=>(
 const components = url(`import {createElement} from ${JSON.stringify(react)};
 export const AppGraphic=({name,size})=>createElement('div',{'data-graphic':name,'data-size':size});
 export const ActionButton=({label,disabled,loading})=>createElement('button',{disabled:disabled||loading},label);
-export const useLocalSearchParams=()=>({}), useApiResource=()=>({}), getSessionDocument=()=>{}, getParentInvoice=()=>{}, requestParentConfirmation=()=>{}, apiMessage=()=>'', copyText=()=>{}, useSubmission=()=>({}), ApiState=()=>null, ParentLinkState=()=>null, publicStyles={};
+export const useLocalSearchParams=()=>({}), useApiResource=()=>({}), getSessionDocument=()=>{}, getParentInvoice=()=>{}, requestParentConfirmation=()=>{}, apiMessage=()=>'', copyText=()=>{}, useSubmission=()=>({}), ApiState=()=>null, ParentLinkState=()=>null, publicStyles={}, getParentTutoring=()=>{}, getParentCalendarSubscription=()=>{}, getParentReport=()=>{}, CalendarSubscriptionSheet=()=>null, Toast=()=>null, ParentLessonPlan=()=>null, HomeworkConsentCard=()=>createElement('div',null,'숙제 알림 수신 동의');
 export const semantic=new Proxy({}, {get:()=>new Proxy({}, {get:()=>new Proxy({}, {get:()=>''})})});
-export const typography={heading:{1:{bold:{}}},body:{1:{bold:{}},2:{semiBold:{}},3:{bold:{},semiBold:{}},4:{medium:{},semiBold:{}},5:{medium:{},semiBold:{}}}};`);
+export const typography={heading:{1:{bold:{}}},body:{1:{bold:{}},2:{bold:{},semiBold:{}},3:{bold:{},medium:{},semiBold:{}},4:{medium:{},semiBold:{}},5:{medium:{},semiBold:{}}},caption:{1:{medium:{},semiBold:{}}}};`);
 const actual = (file) => new URL(file, import.meta.url).href;
 async function compile(file, imports = {}) {
   let source = await readFile(new URL(file, import.meta.url), 'utf8');
@@ -148,4 +151,126 @@ test('교육비 안내는 시안의 입금 그래픽과 세 금액 행, 계좌 �
   assert.doesNotMatch(pending, /<button[^>]*>입금했어요/);
   const canceled = renderInvoice({ ...data, status: 'CANCELED' });
   assert.doesNotMatch(canceled, /계좌 복사하기|00000000000001/);
+});
+
+const { ParentTutoringGuide } = await import(
+  await compile('../src/features/parent-links/ParentTutoringLink.tsx')
+);
+const { ParentReportScreen, ParentReportInvoiceSummary, ParentReportNextLessonSummary } =
+  await import(
+    await compile('../src/features/parent-links/ParentReportLink.tsx', {
+      './publicModel': actual('../src/features/parent-links/publicModel.ts'),
+      '@/features/report/types': actual('../src/features/report/types.ts'),
+    })
+  );
+const noop = () => {};
+test('과외 안내는 별도 교육비 링크 안내, 정규/공유 일정, 인라인 캘린더를 실제 상태에 맞게 표시한다', () => {
+  const data = parseParentTutoring({
+    tutoringStatus: 'ACTIVE',
+    header: { studentName: '테스트 학생', teacherName: '테스트 선생님', subjects: '영어' },
+    plan: null,
+    info: {
+      schedules: [{ dayOfWeek: 4, startTime: '19:00', endTime: '20:00' }],
+      textbooks: [{ name: '테스트 교재' }],
+      settlementSessionCount: 8,
+      paymentTiming: 'POSTPAID',
+    },
+    upcoming: [
+      { type: 'REGULAR', date: '2026-12-23', startTime: '18:00', category: null },
+      { type: 'SHARED_EVENT', date: '2026-12-24', startTime: null, category: 'EXAM' },
+    ],
+    homeworkConsent: { visible: true, agreed: false },
+  });
+  const render = (data) =>
+    renderToStaticMarkup(
+      createElement(ParentTutoringGuide, { data, token: 'test', onCalendar: noop }),
+    );
+  const html = render(data);
+  assert.match(html, /과외 안내/);
+  assert.match(html, /목요일 19:00 ~ 20:00/);
+  assert.match(html, /8회차 후불/);
+  assert.match(html, /별도로 받은 교육비 안내 링크/);
+  assert.match(html, /내 캘린더에 추가/);
+  assert.match(html, /2026-12-23 18:00/);
+  assert.match(html, /공유 일정/);
+  assert.match(html, /2026-12-24 · 시험/);
+  assert.match(html, /숙제 알림 수신 동의/);
+  assert.doesNotMatch(render({ ...data, tutoringStatus: 'ENDED' }), /내 캘린더에 추가/);
+});
+test('학부모 리포트는 공개 데이터와 명시적 입금 상태만 표시하고 계좌/입금 CTA는 유효한 상태에서만 제공한다', () => {
+  const current = {
+    invoiceId: 9,
+    invoiceName: '첫 8회차',
+    studentName: '테스트',
+    teacherName: '선생님',
+    amount: 315000,
+    settlementSessionCount: 8,
+    paymentTiming: 'PREPAID',
+    adjustmentReason: null,
+    paidAmount: 0,
+    balance: 315000,
+    status: 'PENDING',
+    confirmRequestedAt: null,
+    account: { bankName: '국민', accountNumber: '00000000000001', accountHolder: '예금주' },
+  };
+  const report = {
+    report: {
+      reportId: 1,
+      status: 'SENT',
+      studentName: '박테스트',
+      period: { startDate: '2026-09-14', endDate: '2026-09-30' },
+      stats: { completedCount: 7, targetCount: 8, canceledCount: 1, homeworkRate: 88 },
+      understandingLevel: 'HIGH',
+      progress: [{ textbookName: 'Reading Expert 1', startLabel: '2강', endLabel: '5강' }],
+    },
+    comment: '공개 코멘트',
+    teacherName: '테스트',
+    invoice: { invoiceId: 9, amount: 315000, settlementSessionCnt: 8, paymentTiming: 'PREPAID' },
+  };
+  const render = (invoiceData) =>
+    renderToStaticMarkup(
+      createElement(ParentReportScreen, {
+        data: report,
+        invoiceSection: createElement(ParentReportInvoiceSummary, {
+          invoice: report.invoice,
+          current: invoiceData,
+          state: { status: 'ready', data: invoiceData },
+          notice: '',
+          pending: false,
+          onCopy: noop,
+          onConfirm: noop,
+          onRetry: noop,
+        }),
+        nextLessonSection: createElement(ParentReportNextLessonSummary, {
+          nextLabel: '10월 2일 (금) 18:00',
+          status: 'ready',
+          onCalendar: noop,
+          onRetry: noop,
+        }),
+      }),
+    );
+  const html = render(current);
+  for (const text of [
+    '학생 리포트',
+    '7/8',
+    '88%',
+    'Reading Expert 1',
+    '5강',
+    '공개 코멘트',
+    '315,000원',
+    '계좌 복사',
+    '입금했어요',
+    '10월 2일 (금) 18:00',
+    '일정 추가',
+  ])
+    assert.ok(html.includes(text), text);
+  assert.doesNotMatch(html, /입금 확인된 금액/);
+  const partial = render({ ...current, status: 'PARTIAL', paidAmount: 120000, balance: 195000 });
+  assert.match(partial, /120,000원/);
+  assert.match(partial, /195,000원/);
+  const confirmed = render({ ...current, status: 'CONFIRM_REQUESTED' });
+  assert.match(confirmed, /선생님께 입금 확인을 요청했어요/);
+  assert.doesNotMatch(confirmed, /입금했어요/);
+  const canceled = render({ ...current, status: 'CANCELED' });
+  assert.doesNotMatch(canceled, /계좌 복사|00000000000001|입금했어요/);
 });

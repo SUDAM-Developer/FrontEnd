@@ -135,7 +135,7 @@ export function ScheduleScreen({
           }}
         />
       )}
-      {calendarToast && <Toast message={calendarToast} onHide={hideCalendarToast} />}
+      {Boolean(calendarToast) && <Toast message={calendarToast} onHide={hideCalendarToast} />}
       <View style={s.header}>
         <Text role="heading" style={s.title}>
           일정

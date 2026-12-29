@@ -7,6 +7,8 @@ import { ActionButton } from '@/components/ActionButton';
 import { MakeupSheet } from './MakeupSheet';
 import { createPreviewActions } from './previewActions';
 import { s } from './styles';
+import { nextDate } from './dateTime';
+import { todayInSeoul } from '@/features/schedule/dates';
 export function MakeupPreview() {
   const params = useLocalSearchParams<{
     step?: string;
@@ -19,6 +21,10 @@ export function MakeupPreview() {
   const [actions] = useState(() => createPreviewActions(params.scenario));
   if (!CAN_PREVIEW) return <Redirect href="/home" />;
   const count = Math.min(3, Math.max(1, Number(params.count) || 1));
+  const dates = Array.from({ length: count }).reduce<string[]>(
+    (acc) => [...acc, nextDate(acc.at(-1) ?? todayInSeoul())],
+    [],
+  );
   return (
     <SafeAreaView style={s.preview}>
       <View style={s.previewButton}>
@@ -39,11 +45,11 @@ export function MakeupPreview() {
           reselect={params.reselect === '1'}
           initialStep={params.step === 'candidates' ? 'candidates' : 'action'}
           initialCandidates={
-            params.count
+            params.count || params.scenario === 'invalid-time'
               ? Array.from({ length: count }, (_, i) => ({
                   id: `candidate-${i + 1}`,
-                  date: `2026.10.${22 + i}`,
-                  time: '20:00',
+                  date: dates[i].replaceAll('-', '.'),
+                  time: params.scenario === 'invalid-time' && i === 0 ? '20:15' : '20:00',
                 }))
               : undefined
           }
