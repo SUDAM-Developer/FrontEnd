@@ -17,7 +17,12 @@ type Props = {
   state: IncomeState;
   onRetry?: () => void;
   onConfirmPayment?: (id: string, amount?: number) => Promise<IncomeInvoice>;
-  onResend?: (id: string, participantId: number, message: string) => Promise<void>;
+  onResend?: (
+    id: string,
+    participantId: number,
+    message: string,
+    invoice: IncomeInvoice,
+  ) => Promise<void>;
   initialFilter?: IncomeFilter;
 };
 export function IncomeScreen({
@@ -209,7 +214,7 @@ export function IncomeScreen({
           onConfirm={confirm}
           onResend={async (participantId) => {
             if (!onResend) throw new Error('입금 안내 공유를 연결하지 못했어요.');
-            await onResend(selected.id, participantId, paymentReminderText(selected));
+            await onResend(selected.id, participantId, paymentReminderText(selected), selected);
             setSelected(null);
             setFilter(invoiceGroup(selected) ?? 'all');
             setSavedId(null);

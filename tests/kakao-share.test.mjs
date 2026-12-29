@@ -90,3 +90,68 @@ test('근황과 숙제 공유는 해당 회차 공개 문서로만 연결하고 
   );
   assert.throws(() => shareMessage({ ...report(), url }, 'LESSON_UPDATE', 'https://sudam.app'));
 });
+
+test('실제 리포트 상세 값으로 피드 B형 헤더·3행 요약 및 공개 링크를 구성한다', () => {
+  const s = report();
+  const summary = {
+    studentName: '박지후',
+    completedSessions: 7,
+    totalSessions: 8,
+    homeworkRate: 93,
+    fee: { total: 350000, paymentTiming: 'PREPAID', settlementSessionCount: 6 },
+  };
+  const m = shareMessage(s, 'SETTLEMENT_REPORT', 'https://sudam.app', summary);
+  assert.equal(m.itemContent.profileText, '8회차 정산 리포트');
+  assert.equal(m.content.title, '박지후 학생의 정산 리포트와\n교육비 안내예요.');
+  assert.deepEqual(m.itemContent.items, [
+    { item: '수업', itemOp: '7/8회' },
+    { item: '숙제 수행률', itemOp: '93%' },
+  ]);
+  assert.equal(m.itemContent.sum, '다음 6회차 교육비');
+  assert.equal(m.itemContent.sumOp, '350,000원');
+  assert.equal(m.content.description, undefined);
+  assert.equal(m.buttons[0].link.webUrl, s.url);
+  assert.deepEqual(m.serverCallbackArgs, { shareId: '501' });
+});
+
+test('미평가와 청구 없음은 임의 수치 또는 입금 안내를 추가하지 않는다', () => {
+  const m = shareMessage(report(), 'SETTLEMENT_REPORT', 'https://sudam.app', {
+    studentName: '학생',
+    completedSessions: 0,
+    totalSessions: 4,
+    homeworkRate: null,
+    fee: null,
+  });
+  assert.equal(m.content.title, '학생 학생의 정산 리포트예요.');
+  assert.deepEqual(m.itemContent.items, [
+    { item: '수업', itemOp: '0/4회' },
+    { item: '숙제 수행률', itemOp: '미평가' },
+  ]);
+});
+
+test('첫 교육비와 입금 안내 재발송은 별도 deposit 썸네일을 사용한다', () => {
+  for (const kind of ['FIRST_INVOICE', 'PAYMENT_RESEND']) {
+    const s = { ...report(), url: 'https://sudam.app/l/parent-token/invoices/4' };
+    assert.equal(
+      shareMessage(s, kind, 'https://sudam.app').content.imageUrl,
+      'https://sudam.app/share-thumbnails/deposit.png',
+    );
+  }
+});
+
+test('입금 안내는 미리보기와 동일하게 실제 청구액과 미입금액을 전송한다', () => {
+  const s = {
+    ...report(),
+    url: 'https://sudam.app/l/token/invoices/4',
+    buttonTitle: '교육비 보기',
+  };
+  const m = shareMessage(s, 'PAYMENT_RESEND', 'https://sudam.app', undefined, {
+    studentName: '박지후',
+    billedAmount: 360000,
+    remainingAmount: 240000,
+  });
+  assert.equal(m.content.title, '박지후 학생 교육비 안내');
+  assert.equal(m.content.description, '교육비 360,000원\n미입금액 240,000원');
+  assert.equal(m.buttons[0].title, '교육비 보기');
+  assert.equal(m.buttons[0].link.mobileWebUrl, s.url);
+});

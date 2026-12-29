@@ -1,4 +1,5 @@
 import { ThumbnailCard, thumbnailCardTypes } from '@/components/ThumbnailCard';
+import { ReportShareCardPreview } from '@/features/sharing/ReportShareCardPreview';
 import { AppGraphic, appGraphicNames } from '@/components/AppGraphic';
 import {
   NotificationThumbnail,
@@ -73,6 +74,17 @@ export default function ComponentsPreview() {
           <ThumbnailCard type={type} />
         </View>
       ))}
+      <Text style={s.title}>정산 리포트 공유 미리보기</Text>
+      <ReportShareCardPreview
+        summary={{
+          studentName: '윤서아',
+          completedSessions: 8,
+          totalSessions: 8,
+          homeworkRate: 88,
+          fee: { total: 360000, paymentTiming: 'PREPAID', settlementSessionCount: 8 },
+        }}
+        buttonLabel="링크로 보기"
+      />
       <Text style={s.title}>TextInput</Text>
       <TextInput
         value={empty}

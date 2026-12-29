@@ -1,4 +1,5 @@
 import { shareMessage } from '@/features/sharing/message';
+import type { ReportShareSummary, PaymentShareSummary } from '@/features/sharing/message';
 import type { ShareKind } from '@/apis/shares';
 import type { ApiShareResponse } from '@/apis/models';
 type KakaoSdk = {
@@ -70,8 +71,13 @@ export function prepareKakaoShare(): Promise<void> {
   return loading;
 }
 /** 공유 창 호출 성공은 사용자의 실제 메시지 전송 완료를 보증하지 않습니다. */
-export function openKakaoShare(share: ApiShareResponse, kind: ShareKind = 'SETTLEMENT_REPORT') {
+export function openKakaoShare(
+  share: ApiShareResponse,
+  kind: ShareKind = 'SETTLEMENT_REPORT',
+  reportSummary?: ReportShareSummary,
+  paymentSummary?: PaymentShareSummary,
+) {
   if (!window.Kakao?.isInitialized()) throw new Error('카카오톡 공유를 준비하지 못했어요.');
   const origin = process.env.EXPO_PUBLIC_SHARE_ORIGIN || 'https://sudam.app';
-  window.Kakao.Share.sendDefault(shareMessage(share, kind, origin));
+  window.Kakao.Share.sendDefault(shareMessage(share, kind, origin, reportSummary, paymentSummary));
 }

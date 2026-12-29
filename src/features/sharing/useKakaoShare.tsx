@@ -3,11 +3,22 @@ import { createShare, confirmShareDelivery } from '@/apis/shares';
 import { prepareKakaoShare, openKakaoShare } from '@/utils/kakaoShare';
 import { loadShareRecipients } from './recipients';
 import { shareMessage } from './message';
+import { remainingAmount } from '@/features/income/types';
 import { prepareShareImage } from './prepareImage';
 import { ShareSheet } from './ShareSheet';
 import { ShareConfirmModal } from './ShareConfirmModal';
 import { showShareToast } from './ShareToast';
 import type { ShareDialog as Dialog, ShareOptions as Options } from './ShareSheet';
+function paymentSummary(options: Options) {
+  const invoice = options.paymentPreview;
+  if (!invoice || String(options.sourceId) !== invoice.id) return undefined;
+  return {
+    studentName: invoice.studentName,
+    billedAmount: invoice.billedAmount,
+    remainingAmount: remainingAmount(invoice),
+  };
+}
+
 export function useKakaoShare() {
   const [dialog, setDialog] = useState<Dialog | null>(null);
 
@@ -106,6 +117,8 @@ export function useKakaoShare() {
         payload,
         snapshot.options.kind,
         process.env.EXPO_PUBLIC_SHARE_ORIGIN || 'https://sudam.app',
+        snapshot.options.reportSummary,
+        paymentSummary(snapshot.options),
       );
       await prepareShareImage(message.content.imageUrl, current.controller.signal);
       if (pending.current === current)
@@ -125,7 +138,12 @@ export function useKakaoShare() {
     if (!dialog?.payload || !pending.current || pending.current.opened) return;
     try {
       // 비동기 조회를 마친 뒤 사용자가 다시 누른 클릭에서 SDK를 동기 호출합니다.
-      openKakaoShare(dialog.payload, dialog.options.kind);
+      openKakaoShare(
+        dialog.payload,
+        dialog.options.kind,
+        dialog.options.reportSummary,
+        paymentSummary(dialog.options),
+      );
       const p = pending.current;
       p.opened = true;
       setDialog({ ...dialog, opened: true, error: undefined });

@@ -9,14 +9,9 @@ import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
 import { apiMessage } from '@/hooks/useApiResource';
 import { formatWonInput, nextWonDigits } from '@/utils/won';
 import { FullPaymentConfirmDialog } from './FullPaymentConfirmDialog';
+import { PaymentKakaoPreview } from './PaymentKakaoPreview';
 import { sheet as s } from './styles';
-import {
-  canSharePaymentReminder,
-  partialPaymentDelta,
-  paymentReminderText,
-  remainingAmount,
-  won,
-} from './types';
+import { canSharePaymentReminder, partialPaymentDelta, remainingAmount, won } from './types';
 import type { IncomeInvoice } from './types';
 type Props = {
   invoice: IncomeInvoice;
@@ -97,9 +92,16 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
       dismissDisabled={pending}
       onDismiss={close}
       busy={pending}
-      style={[s.sheet, { paddingBottom: Math.max(32, insets.bottom) }]}
+      style={[
+        s.sheet,
+        step === 'share' && s.shareSheet,
+        { paddingBottom: Math.max(32, insets.bottom) },
+      ]}
     >
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView
+        style={s.scroll}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         {notice && (
           <View style={s.noticeSlot}>
             <View role="status" accessibilityLiveRegion="polite" style={s.noticeToast}>
@@ -107,10 +109,14 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
             </View>
           </View>
         )}
-        <View style={s.handleArea}>
+        <View style={[s.handleArea, step === 'share' && s.shareHandleArea]}>
           <View style={s.handle} />
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
+        <ScrollView
+          style={[s.scroll, step === 'share' && s.shareScroll]}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={s.body}
+        >
           {step === 'amount' ? (
             <>
               <Text role="heading" style={s.title}>
@@ -151,15 +157,15 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
             </>
           ) : (
             <>
-              <Text role="heading" style={s.title}>
+              <Text role="heading" style={[s.title, s.shareTitle]}>
                 {partial ? '일부 입금된 금액 정산 안내' : '교육비 입금 안내'}
                 {'\n'}카톡으로 공유할까요?
               </Text>
               <Text style={s.outstanding}>미입금액 {won(remainingAmount(current))}</Text>
               <View style={s.sectionGap} />
-              <Text style={s.label}>카톡 미리보기</Text>
-              <View style={[s.field, s.preview]}>
-                <Text style={s.previewText}>{paymentReminderText(current)}</Text>
+              <Text style={[s.label, s.shareLabel]}>카톡 미리보기</Text>
+              <View style={s.field}>
+                <PaymentKakaoPreview invoice={current} />
               </View>
               {parents.length > 1 && (
                 <View role="radiogroup" accessibilityLabel="공유할 학부모" style={s.row}>
@@ -198,8 +204,8 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
             </Text>
           )}
         </ScrollView>
-        <View style={s.cta}>
-          <BottomDim color={semantic.surface.subtle} />
+        <View style={[s.cta, step === 'share' && s.shareCta]}>
+          {step !== 'share' && <BottomDim color={semantic.surface.subtle} />}
           {step === 'amount' ? (
             <>
               <View style={s.row}>
@@ -235,7 +241,7 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
           ) : (
             <>
               <ActionButton
-                label="전송하기"
+                label={saved ? '전송하기' : '입금 안내 재전송하기'}
                 loading={pending}
                 disabled={!recipient || !canShare}
                 onPress={() => {
@@ -250,7 +256,7 @@ export function PaymentSheet({ invoice, onClose, onConfirm, onResend }: Props) {
                   });
                 }}
               />
-              <ActionButton label="취소하기" variant="text" disabled={pending} onPress={close} />
+              <ActionButton label="취소하기" variant="subtle" disabled={pending} onPress={close} />
             </>
           )}
         </View>

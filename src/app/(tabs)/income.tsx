@@ -13,10 +13,11 @@ export default function Screen() {
       <IncomeScreen
         state={state}
         onRetry={retry}
-        onResend={async (id, participantId) => {
+        onResend={async (id, participantId, _message, invoice) => {
           await sharing.share({
             kind: 'PAYMENT_RESEND',
             sourceId: Number(id),
+            paymentPreview: invoice,
             recipients: [{ participantId }],
           });
           retry();
