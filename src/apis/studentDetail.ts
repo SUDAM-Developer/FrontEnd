@@ -32,11 +32,22 @@ export async function saveSharingSettings(id: string, body: SharingSettings, sig
 /** 학생 받는 사람이 없으면 만들고, 있으면 번호만 바꿉니다. */
 export async function saveStudentPhone(id: string, phone: string, signal: AbortSignal) {
   if (!isValidPhone(phone)) throw new Error(INVALID_PHONE_MESSAGE);
-  await request(`${root(id)}/student-phone`, {
+  const result = await request<{ participantId: number }>(`${root(id)}/student-phone`, {
     method: 'PUT',
     body: { phone: phone.replace(/\D/g, '') },
     signal,
   });
+  if (!Number.isSafeInteger(result?.participantId) || result.participantId <= 0)
+    throw new Error('저장한 학생 정보를 확인하지 못했어요. 상세를 다시 불러와 주세요.');
+  return result.participantId;
+}
+export async function revokeParticipantLink(
+  id: string,
+  participantId: number,
+  signal: AbortSignal,
+) {
+  positiveId(String(participantId));
+  await request(`${root(id)}/participants/${participantId}/link`, { method: 'DELETE', signal });
 }
 export async function changeTuition(id: string, value: string, signal: AbortSignal) {
   const tuitionFee = tuitionValue(value);

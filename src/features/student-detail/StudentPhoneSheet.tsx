@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getStudentDetail, saveStudentPhone } from '@/apis/studentDetail';
@@ -17,18 +17,22 @@ import type { StudentDetail } from './model';
 /** T-17 '받는 사람'의 번호 추가·수정 시트 */
 export function StudentPhoneSheet({
   tutoringId,
+  needsGuardianConsent,
   onClose,
   onSaved,
   onReload,
 }: {
   tutoringId: number;
+  needsGuardianConsent: boolean;
   onClose: () => void;
-  onSaved: (receivers: StudentDetail['receivers']) => void;
+  onSaved: (detail: StudentDetail, participantId: number) => void;
   onReload: () => void;
 }) {
   const sheet = useBottomSheet(),
     insets = useSafeAreaInsets(),
     submission = useSubmission();
+  const saved = useRef<number | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const [phone, setPhone] = useState('');
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState('');
@@ -44,14 +48,23 @@ export function StudentPhoneSheet({
       .run(
         async (signal) => {
           try {
-            await saveStudentPhone(String(tutoringId), phone, signal);
-            return (await getStudentDetail(String(tutoringId), signal)).receivers;
+            if (saved.current === null)
+              saved.current = await saveStudentPhone(String(tutoringId), phone, signal);
+            if (!signal.aborted) setConfirmed(true);
+            const detail = await getStudentDetail(String(tutoringId), signal);
+            if (
+              !detail.receivers.some(
+                (r) => r.participantId === saved.current && r.role === 'STUDENT',
+              )
+            )
+              throw new Error('저장한 학생 정보를 확인하지 못했어요. 상세를 다시 불러와 주세요.');
+            return detail;
           } catch (e) {
             if (!signal.aborted) setError(apiMessage(e));
             throw e;
           }
         },
-        (receivers) => sheet.close(() => onSaved(receivers)),
+        (detail) => sheet.close(() => onSaved(detail, saved.current!)),
       )
       .catch(() => {});
   }
@@ -72,7 +85,11 @@ export function StudentPhoneSheet({
             <Text role="heading" style={s.title}>
               학생 번호를 입력해 주세요
             </Text>
-            <Text style={s.description}>저장하면 학생에게 초대 링크를 보낼 수 있어요.</Text>
+            <Text style={s.description}>
+              {needsGuardianConsent
+                ? '학생에게 알림을 보내려면 학부모의 동의가 필요해요.'
+                : '새 학생 번호를 저장하면 초대 링크를 보낼 수 있어요.'}
+            </Text>
           </View>
           <View style={s.field}>
             <Text style={s.label}>
@@ -86,7 +103,7 @@ export function StudentPhoneSheet({
               value={phone}
               onChangeText={(text) => setPhone(formatPhone(text))}
               onBlur={() => setTouched(true)}
-              editable={!submission.pending}
+              editable={!submission.pending && !confirmed}
               errorMessage={
                 touched && phone.length > 0 && !valid ? INVALID_PHONE_MESSAGE : undefined
               }
@@ -103,7 +120,7 @@ export function StudentPhoneSheet({
         <View style={[s.actions, { paddingBottom: Math.max(insets.bottom + 24, 52) }]}>
           <BottomDim />
           <ActionButton
-            label="저장하기"
+            label={confirmed ? '저장 결과 다시 확인' : '저장하기'}
             disabled={!valid || submission.pending}
             loading={submission.pending}
             onPress={save}

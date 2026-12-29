@@ -100,6 +100,7 @@ export const frequencies: Record<Frequency, string> = {
   NONE: '보내지 않음',
 };
 export const receiveLabels: Record<string, string> = {
+  LINK_REVOKED: '링크 끔',
   NOT_RECEIVING: '수신 안 함',
   APP: '앱 수신',
   NOT_INVITED: '초대 전',
@@ -214,3 +215,20 @@ export const unitLabels: Record<string, string> = {
   ROUND: '회',
   CUSTOM: '',
 };
+
+/** 새 학생을 만든 경우에만 초대를 제안합니다. 번호 변경·보호자 동의 대상·폐기 링크는 제외합니다. */
+export function newStudentInvite(
+  previous: StudentDetail['receivers'],
+  latest: StudentDetail,
+  participantId: number,
+) {
+  if (previous.some((r) => r.role === 'STUDENT') || latest.student.needsGuardianConsent !== false)
+    return null;
+  const receiver = latest.receivers.find(
+    (r) =>
+      r.participantId === participantId &&
+      r.role === 'STUDENT' &&
+      r.receiveStatus !== 'LINK_REVOKED',
+  );
+  return receiver ? { participantId, role: 'STUDENT' as const } : null;
+}
