@@ -79,23 +79,28 @@ test('정규 일정 참조를 조회·요청에 그대로 사용하고 저장과
     false,
   );
 });
-test('동의한 학부모 없음·사라진 시간 후보는 변경 요청을 전송하지 않는다', async () => {
-  let posts = 0;
+test('초대 수락 전에도 변경 요청을 저장하고 사라진 시간 후보만 차단한다', async () => {
+  const calls = [];
   globalThis.__timeRequest = async (p, o) => {
-    if (o.method === 'POST') posts++;
-    return { ...options(), hasAcceptedParent: false };
+    calls.push({ p, o });
+    return o.method === 'POST' ? result() : { ...options(), hasAcceptedParent: false };
+  };
+  const saved = await api.requestTimeChange(
+    7,
+    { sessionId: 2 },
+    '20:00',
+    new AbortController().signal,
+  );
+  assert.equal(saved.status, 'REQUESTED');
+  assert.equal(calls.filter((c) => c.o.method === 'POST').length, 1);
+  globalThis.__timeRequest = async (p, o) => {
+    if (o.method === 'POST') throw new Error('전송하면 안 됨');
+    return { ...options(), hasAcceptedParent: false, options: ['19:00'] };
   };
   await assert.rejects(
     api.requestTimeChange(7, { sessionId: 2 }, '20:00', new AbortController().signal),
+    /선택한 시간/,
   );
-  globalThis.__timeRequest = async (p, o) => {
-    if (o.method === 'POST') posts++;
-    return { ...options(), options: ['19:00'] };
-  };
-  await assert.rejects(
-    api.requestTimeChange(7, { sessionId: 2 }, '20:00', new AbortController().signal),
-  );
-  assert.equal(posts, 0);
 });
 test('보냈어요 반영 성공은 캐시하고 응답 유실·충돌 후 재반영을 차단한다', async () => {
   let calls = 0;

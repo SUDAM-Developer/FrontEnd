@@ -30,6 +30,7 @@ const MEMO_MAX = 40;
 export const eventCategories = ['학교 시험', '교재비', '생일', '상담', '기타'] as const;
 export type ScheduleEventInput = {
   category: string;
+  categoryOther?: string;
   tutoringId: number | null;
   date: string;
   memo: string;
@@ -69,6 +70,8 @@ export function AddScheduleSheet({
     initial ? (initial.tutoringId ?? 'none') : null,
   );
   const [date, setDate] = useState(initial?.date ?? initialDate);
+  const [categoryOther, setCategoryOther] = useState(initial?.categoryOther ?? '');
+  const otherTooLong = category === '기타' && categoryOther.trim().length > 20;
   const [memo, setMemo] = useState(initial?.memo ?? '');
   const [visible, setVisible] = useState(initial?.visibleToParent ?? false);
   const [choosingStudent, setChoosingStudent] = useState(false);
@@ -133,6 +136,7 @@ export function AddScheduleSheet({
     student !== null &&
     validEventDate(date) &&
     !memoTooLong &&
+    !otherTooLong &&
     (student === 'none' || !!selected) &&
     (!visible || shareable);
   const close = () => {
@@ -146,6 +150,7 @@ export function AddScheduleSheet({
     setMessage('');
     const value = {
       category,
+      categoryOther: category === '기타' ? categoryOther.trim() : '',
       tutoringId: typeof student === 'number' ? student : null,
       date,
       memo: memo.trim(),
@@ -171,11 +176,11 @@ export function AddScheduleSheet({
   }
   const memoInput = (
     <TextInput
-      accessibilityLabel={category === '기타' ? '기타 일정 내용' : '일정 메모'}
+      accessibilityLabel="일정 메모"
       value={memo}
       onChangeText={setMemo}
       editable={!submission.pending}
-      placeholder={category === '기타' ? '직접 입력해주세요' : '메모를 입력해 주세요'}
+      placeholder="메모를 입력해 주세요"
       errorMessage={memoTooLong ? `메모는 ${MEMO_MAX}자까지 입력할 수 있어요` : undefined}
     />
   );
@@ -316,8 +321,25 @@ export function AddScheduleSheet({
                     <CalendarIcon />
                   </Pressable>
                 </View>
+                {category === '기타' && (
+                  <View>
+                    <Label
+                      text="기타 내용"
+                      optional
+                      count={`(${categoryOther.trim().length}/20)`}
+                      over={otherTooLong}
+                    />
+                    <TextInput
+                      accessibilityLabel="기타 일정 내용"
+                      value={categoryOther}
+                      onChangeText={setCategoryOther}
+                      editable={!submission.pending}
+                      placeholder="직접 입력해주세요"
+                      errorMessage={otherTooLong ? '기타 내용은 20자까지 쓸 수 있어요.' : undefined}
+                    />
+                  </View>
+                )}
                 <View>
-                  {/* 서버에 따로 담을 항목이 없어 '기타' 내용도 메모로 저장합니다. */}
                   <Label text="메모" optional count={memoCount} over={memoTooLong} />
                   {memoInput}
                 </View>

@@ -28,6 +28,7 @@ const event = () => ({
 test('일정 코드를 실제 계약으로 변환하고 날짜·메모·공유 대상 오류를 차단한다', () => {
   assert.deepEqual(eventBody(input()), {
     category: 'EXAM',
+    categoryOther: null,
     tutoringId: 7,
     date: '2026-12-15',
     memo: '시험 준비',
@@ -49,7 +50,7 @@ test('일정 코드를 실제 계약으로 변환하고 날짜·메모·공유 �
   );
 });
 test('저장한 일정의 ID·학생·공유 값을 수정 시트에 복원한다', () => {
-  assert.deepEqual(eventInput(event()), { ...input(), memo: '시험 준비' });
+  assert.deepEqual(eventInput(event()), { ...input(), memo: '시험 준비', categoryOther: '' });
   assert.throws(() => parseEvent({ ...event(), eventId: 0 }));
   assert.throws(() => parseEvent({ ...event(), tutoringId: null }));
 });
@@ -118,4 +119,51 @@ test('추가 응답 유실 후 같은 본문의 자동·수동 재전송을 막�
   await assert.rejects(api.saveEvent(bad, new AbortController().signal));
   await assert.rejects(api.saveEvent(bad, new AbortController().signal));
   assert.equal(count, 3);
+});
+
+test('기타 내용과 메모를 분리해서 저장·복원하고 종류 변경·직접 삭제도 전송한다', async () => {
+  const existing = {
+    ...event(),
+    category: 'ETC',
+    categoryName: '학부모 모임',
+    categoryOther: '학부모 모임',
+    memo: '기존 메모',
+  };
+  const restored = eventInput(existing);
+  assert.equal(restored.categoryOther, '학부모 모임');
+  assert.equal(restored.memo, '기존 메모');
+  assert.equal(eventBody(restored).categoryOther, '학부모 모임');
+  assert.equal(eventBody({ ...restored, categoryOther: '' }).categoryOther, null);
+  assert.equal(eventBody({ ...restored, category: '상담' }).categoryOther, null);
+  const calls = [];
+  globalThis.__eventRequest = async (p, o) => {
+    calls.push({ p, o });
+    return existing;
+  };
+  await api.saveEvent({ ...restored, date: '2026-12-16' }, new AbortController().signal, 33);
+  assert.equal(calls[0].o.body.categoryOther, '학부모 모임');
+  assert.equal(calls[0].o.body.memo, '기존 메모');
+  assert.equal(calls[0].o.method, 'PUT');
+});
+
+test('기타 20자·빈 값과 메모 40자 제한은 각각 적용하고 예전 메모는 옮기지 않는다', () => {
+  const base = {
+    ...input(),
+    category: '기타',
+    categoryOther: '가'.repeat(20),
+    memo: '나'.repeat(40),
+  };
+  assert.equal(eventBody(base).categoryOther.length, 20);
+  assert.equal(eventBody(base).memo.length, 40);
+  assert.throws(() => eventBody({ ...base, categoryOther: '가'.repeat(21) }));
+  assert.throws(() => eventBody({ ...base, memo: '나'.repeat(41) }));
+  assert.equal(eventBody({ ...base, categoryOther: '   ' }).categoryOther, null);
+  const legacy = eventInput({
+    ...event(),
+    category: 'ETC',
+    categoryOther: null,
+    memo: '예전에 메모로 저장한 내용',
+  });
+  assert.equal(legacy.categoryOther, '');
+  assert.equal(legacy.memo, '예전에 메모로 저장한 내용');
 });
