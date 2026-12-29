@@ -1,3 +1,4 @@
+import { RecordConnectionPrompt } from './RecordConnectionPrompt';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CalendarPicker } from '@/features/makeup/DateTimePicker';
 import { lessonKey, readRecovery, saveRecovery } from './recovery';
@@ -25,6 +26,7 @@ import {
   textbookInput,
   recordQuery,
   dateRecordReference,
+  formatRecordDate,
 } from './model';
 import type { LessonRef, RecordQuery } from './model';
 import { useLessonMutation } from './useLessonMutation';
@@ -209,28 +211,15 @@ function Record({ params }: { params: RecordParams }) {
     return (
       <>
         {datePicker}
-        <SafeAreaView style={{ flex: 1, padding: 24, gap: 16 }}>
-          <Text role="heading">{form.nearbyLesson!.date} 예정 수업으로 기록할까요?</Text>
-          <Text>
-            실제 기록 날짜는 {form.sessionDate}로 저장돼요. 추가 회차를 선택하면 예정 수업은 그대로
-            남아요.
-          </Text>
-          <ActionButton
-            label="그 수업으로 기록하기"
-            onPress={() => setSelection({ key: selectionKey, choice: 'nearby' })}
-          />
-          <ActionButton
-            label="추가 회차로 기록하기"
-            variant="secondary"
-            onPress={() => setSelection({ key: selectionKey, choice: 'extra' })}
-          />
-          <ActionButton
-            label="날짜 다시 선택"
-            variant="text"
-            onPress={() => setChoosingDate(true)}
-          />
-          <ActionButton label="돌아가기" variant="text" onPress={goBack} />
-        </SafeAreaView>
+        <RecordConnectionPrompt
+          studentName={form.studentName}
+          scheduledDate={form.nearbyLesson!.date}
+          recordDate={form.sessionDate}
+          onConnect={() => setSelection({ key: selectionKey, choice: 'nearby' })}
+          onExtra={() => setSelection({ key: selectionKey, choice: 'extra' })}
+          onPickDate={() => setChoosingDate(true)}
+          onBack={goBack}
+        />
       </>
     );
   return (
@@ -247,7 +236,7 @@ function Record({ params }: { params: RecordParams }) {
           dateMode
             ? selection?.choice === 'extra' || !form.nearbyLesson
               ? '추가 회차로 기록해요.'
-              : `${form.nearbyLesson.date} 예정 수업에 연결해요.`
+              : `${formatRecordDate(form.nearbyLesson.date)} 예정 수업에 연결해요.`
             : undefined
         }
         cancellationAvailable={!dateMode}

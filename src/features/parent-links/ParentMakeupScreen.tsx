@@ -57,13 +57,7 @@ export function ParentMakeupScreen({
         ? '선생님께 새 날짜를 요청해 주세요'
         : '선생님이 새 후보를 보내면 다시 선택할 수 있어요';
   const action = (
-    <View
-      style={[
-        s.footer,
-        !terminal && s.inlineFooter,
-        { paddingBottom: Math.max(24, insets.bottom) },
-      ]}
-    >
+    <View style={[s.makeupFooter, { paddingBottom: insets.bottom + 20 }]}>
       <BottomDim />
       {submit.error && !closed && (
         <Text role="alert" style={s.error}>
@@ -83,29 +77,32 @@ export function ParentMakeupScreen({
     <SafeAreaView edges={['top']} style={s.safe}>
       <ScrollView
         contentContainerStyle={terminal ? { paddingBottom: 24 } : s.scroll}
-        style={{ flex: 1 }}
+        style={{ flex: 1, minHeight: 0 }}
       >
         {terminal ? (
           <View style={s.terminal}>
-            <AppGraphic name={closed ? 'check' : 'nothingFound'} size={100} />
+            <AppGraphic
+              name={closed && (phase !== 'confirmed' || justConfirmed) ? 'check' : 'nothingFound'}
+              size={114}
+            />
             <Text role="heading" style={s.terminalTitle}>
               {title}
             </Text>
-            <Text style={s.terminalDescription}>{description}</Text>
+            <Text style={s.makeupTerminalDescription}>{description}</Text>
           </View>
         ) : (
           <>
             <View style={s.header}>
               <View style={s.copy}>
-                <Text role="heading" style={s.title}>
+                <Text role="heading" style={s.makeupTitle}>
                   보강 날짜를 골라 주세요
                 </Text>
                 <Text style={s.description}>
-                  {parentDateLabel(data.canceledDate, true)} 수업이{' '}
+                  {parentDateLabel(data.canceledDate, true)} 수업이{'\n'}
                   {cancellationReason ? `${cancellationReason}으로 ` : ''}휴강되었어요
                 </Text>
               </View>
-              <NotificationThumbnail type="dayoff" size={80} />
+              <NotificationThumbnail type="dayoff" size={78} />
             </View>
             <View role="radiogroup" accessibilityLabel="보강 날짜" style={s.choices}>
               {data.candidates.map((item) => (
@@ -155,9 +152,8 @@ export function ParentMakeupScreen({
             </View>
           </>
         )}
-        {!terminal && action}
       </ScrollView>
-      {terminal && phase !== 'confirmed' && action}
+      {phase !== 'confirmed' && action}
     </SafeAreaView>
   );
 }

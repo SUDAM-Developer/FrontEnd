@@ -81,3 +81,15 @@ test('다시 휴강된 확정 화면은 후보 시각 없이 표시하고 만료
     /다른 날짜 요청하기/,
   );
 });
+
+test('미확정 후보 선택 화면에는 확정 버튼을 제공하고 선택 전에는 비활성화한다', () => {
+  const html = render({
+    ...base,
+    status: 'SENT',
+    selectedDate: null,
+    selectedStartTime: null,
+    candidates: [{ index: 0, date: '2026-12-30', startTime: '18:00', isExpired: false }],
+  });
+  assert.match(html, /이 날짜로 확정하기/);
+  assert.match(html, /<button disabled="">이 날짜로 확정하기<\/button>/);
+});

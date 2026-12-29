@@ -14,7 +14,13 @@ import { apiMessage, useApiResource } from '@/hooks/useApiResource';
 import { Choices } from '@/features/session-record/Choices';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import { s } from '@/features/session-record/styles';
-import { positiveId, hasPreviousHomework, homeworkResultCodes, validProgressValue } from './model';
+import {
+  positiveId,
+  formatRecordDate,
+  hasPreviousHomework,
+  homeworkResultCodes,
+  validProgressValue,
+} from './model';
 import type { RecordDetail, RecordForm } from './model';
 
 const understandingLabels = { HIGH: '상', MEDIUM: '중', LOW: '하' } as const;
@@ -171,8 +177,7 @@ function Editor({
         >
           <Text style={s.student}>{form.studentName} 학생</Text>
           <Text style={[s.lessonTitle, s.section]}>
-            {Number(form.sessionDate.slice(5, 7))}월 {Number(form.sessionDate.slice(8, 10))}일,{' '}
-            <Text style={s.blue}>{form.noInCycle}</Text>회차
+            {formatRecordDate(form.sessionDate)}, <Text style={s.blue}>{form.noInCycle}</Text>회차
           </Text>
           <View style={s.section}>
             <Text style={s.label}>교재별 진도</Text>

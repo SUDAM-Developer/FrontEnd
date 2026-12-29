@@ -305,7 +305,7 @@ export function SessionRecordScreen({
           <Text style={r.lessonTitle}>
             {lesson.dateLabel}, <Text style={s.blue}>{lesson.sessionNumber}</Text>회차
           </Text>
-          {recordHint && <Text>{recordHint}</Text>}
+          {recordHint && <Text style={r.recordHint}>{recordHint}</Text>}
           {onChangeDate && (
             <ActionButton
               label="기록 날짜 변경"

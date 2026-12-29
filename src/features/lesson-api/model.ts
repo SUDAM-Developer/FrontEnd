@@ -177,7 +177,7 @@ export function toLesson(form: RecordForm, teacherLabel: string): LessonContext 
   return {
     lessonId: String(form.sessionId ?? form.scheduleId ?? form.sessionDate),
     studentName: form.studentName,
-    dateLabel: form.sessionDate,
+    dateLabel: formatRecordDate(form.sessionDate),
     sessionNumber: form.noInCycle,
     completedCount: form.cycle.recognizedCount,
     totalCount: form.cycle.settlementSessionCount,
@@ -277,4 +277,14 @@ export function dateRecordReference(
   if (choice === 'extra' || !form.nearbyLesson) return { recordDate: form.sessionDate };
   if (form.nearbyLesson.date !== form.sessionDate && choice !== 'nearby') return null;
   return { ...lessonRef(form.nearbyLesson), recordDate: form.sessionDate };
+}
+
+/** ISO 날짜는 현지 시간대로 변환하지 않고 디자인의 월·일·요일 형식으로 표시합니다. */
+export function formatRecordDate(value: string) {
+  if (!validRecordDate(value)) throw new Error('기록 날짜를 확인해 주세요.');
+  const [year, month, day] = value.split('-').map(Number);
+  const weekday = ['일', '월', '화', '수', '목', '금', '토'][
+    new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+  ];
+  return `${month}월 ${day}일 ${weekday}요일`;
 }
