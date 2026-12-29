@@ -1,4 +1,4 @@
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { primitive, semantic as c } from '@/styles/colors';
 import { lineHeight, typography as t } from '@/styles/typography';
 import { gap, grid, lineWeight, padding, radius } from '@/styles/measurement';
@@ -138,8 +138,8 @@ export const detail = StyleSheet.create({
   // 탭 화면((tabs)/_layout)과 같이 폰 바깥은 회색, 폰 안은 흰색으로 둡니다.
   page: { flex: 1, alignItems: 'center', backgroundColor: '#f3f4f7' },
   safe: { flex: 1, width: '100%', maxWidth: 440, backgroundColor: c.surface.input },
-  // 웹에서는 상태바 높이만큼 위를 띄웁니다. (TutoringFormLayout과 같음)
-  phone: { flex: 1, paddingTop: Platform.OS === 'web' ? 44 : 0 },
+  // 실제 기기 안전 영역은 바깥 SafeAreaView가 처리합니다.
+  phone: { flex: 1 },
   navBar: {
     flexDirection: 'row',
     alignItems: 'center',

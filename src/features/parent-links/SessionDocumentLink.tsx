@@ -71,7 +71,7 @@ export function SessionDocumentScreen({
           <View style={s.band} />
           {document.kind === 'lesson-update' ? (
             <>
-              <View style={s.section}>
+              <View style={[s.section, s.overview]}>
                 <Text role="heading" style={s.title}>
                   {givenName(document.data.studentName)}의 오늘 수업을 알려드려요
                 </Text>
@@ -100,7 +100,7 @@ export function SessionDocumentScreen({
                     ],
                   ].map(([label, value]) => (
                     <View key={label} style={s.stat}>
-                      <Text style={s.text}>{label}</Text>
+                      <Text style={s.statLabel}>{label}</Text>
                       <View style={s.statLine} />
                       <Text style={s.statValue}>{value}</Text>
                     </View>
@@ -162,6 +162,7 @@ export function SessionDocumentScreen({
           <View style={s.footer}>
             <ActionButton
               label="확인했어요"
+              fullWidth
               disabled={confirmed}
               onPress={() => setConfirmed(true)}
             />
@@ -204,22 +205,24 @@ function Progress({ rows }: { rows: SessionProgress[] }) {
 const s = StyleSheet.create({
   safe: { flex: 1, alignItems: 'center', backgroundColor: semantic.surface.input },
   phone: { flex: 1, width: '100%', maxWidth: 440 },
-  content: { paddingBottom: 40, gap: 20 },
+  content: { flexGrow: 1, paddingBottom: 20, gap: 20 },
   header: {
     ...typography.heading[1].bold,
     color: semantic.text.default.strong,
     paddingHorizontal: 24,
-    paddingTop: 12,
-    paddingBottom: 4,
+    paddingVertical: 12,
   },
-  band: { height: 12, backgroundColor: semantic.surface.default },
+  band: { height: 12, marginVertical: -8, backgroundColor: semantic.surface.default },
+  overview: { gap: 4 },
+  statLabel: { ...typography.body[5].semiBold, color: semantic.text.default.neutral },
   section: { paddingHorizontal: 24, gap: 8 },
-  title: { ...typography.body[1].bold, color: semantic.text.default.normal },
-  text: { ...typography.body[5].medium, color: semantic.text.default.normal },
+  title: { ...typography.heading[1].bold, color: semantic.text.default.normal },
+  text: { ...typography.body[4].medium, color: semantic.text.default.normal },
   stats: { flexDirection: 'row', gap: 12, marginTop: 12 },
   stat: {
     flex: 1,
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     backgroundColor: semantic.surface.focused,
     borderRadius: 4,
     alignItems: 'center',
@@ -228,11 +231,17 @@ const s = StyleSheet.create({
   statLine: { height: 0.5, backgroundColor: semantic.border.focused, width: '100%' },
   statValue: { ...typography.body[1].bold, color: semantic.text.brand.assistive },
   label: {
-    ...typography.body[5].semiBold,
+    ...typography.body[4].semiBold,
     color: semantic.text.default.neutral,
     paddingHorizontal: 8,
   },
-  card: { padding: 16, gap: 12, borderRadius: 8, backgroundColor: semantic.surface.subtle },
+  card: {
+    paddingHorizontal: 16,
+    paddingVertical: 20,
+    gap: 12,
+    borderRadius: 8,
+    backgroundColor: semantic.surface.subtle,
+  },
   historyRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -244,5 +253,5 @@ const s = StyleSheet.create({
   grow: { flex: 1 },
   brand: { ...typography.body[4].semiBold, color: semantic.text.brand.assistive },
   historyProgress: { alignItems: 'flex-end', flexShrink: 1 },
-  footer: { paddingHorizontal: 24, paddingTop: 40 },
+  footer: { marginTop: 'auto', paddingHorizontal: 24, paddingTop: 40 },
 });

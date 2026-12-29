@@ -359,3 +359,15 @@ test('발송 전 조회한 청구 ID로 수정하고 재조회 시 금액·사�
     delete globalThis.__reportRequest;
   }
 });
+
+test('교육비 계좌는 최신 응답의 전체 번호를 표시하고 이전 응답만 끝자리로 보완한다', () => {
+  assert.equal(
+    data.invoiceFee({ ...invoice, accountNumber: '1234567890123' }).account,
+    '테스트은행 1234567890123 테스트',
+  );
+  assert.equal(data.invoiceFee(invoice).account, '테스트은행 ****0000 테스트');
+  assert.equal(
+    data.invoiceFee({ ...invoice, accountNumber: ' ' }).account,
+    '테스트은행 ****0000 테스트',
+  );
+});

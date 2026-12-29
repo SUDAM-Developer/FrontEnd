@@ -1,3 +1,5 @@
+import { apiFieldError } from '@/apis/client';
+import { apiMessage } from '@/hooks/useApiResource';
 import { useEffect, useRef, useState } from 'react';
 import { Image } from 'expo-image';
 import {
@@ -54,6 +56,9 @@ export function ProfileEditScreen({
   const [otherTouched, setOtherTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [saveMessage, setSaveMessage] = useState('');
+  const [serverNameError, setServerNameError] = useState<string>();
+  const [serverSubjectError, setServerSubjectError] = useState<string>();
   const controller = useRef<AbortController | null>(null);
 
   const trimmedName = name.trim();
@@ -79,11 +84,20 @@ export function ProfileEditScreen({
     const profile = { name: trimmedName, subjects: joinSubjects(chips, other) };
     setSaving(true);
     setFailed(false);
+    setServerNameError(undefined);
+    setServerSubjectError(undefined);
     try {
       await onSave(profile, request.signal);
       if (!request.signal.aborted) onSaved(profile);
-    } catch {
-      if (!request.signal.aborted) setFailed(true);
+    } catch (error) {
+      if (!request.signal.aborted) {
+        const nameMessage = apiFieldError(error, 'name');
+        const subjectMessage = apiFieldError(error, 'subjectOther');
+        setServerNameError(nameMessage);
+        setServerSubjectError(subjectMessage);
+        setSaveMessage(apiMessage(error));
+        setFailed(!nameMessage && !subjectMessage);
+      }
     } finally {
       controller.current = null;
       setSaving(false);
@@ -92,7 +106,10 @@ export function ProfileEditScreen({
 
   function toggle(subject: string) {
     setFailed(false);
-    if (subject === '기타') setOtherTouched(false);
+    if (subject === '기타') {
+      setOtherTouched(false);
+      setServerSubjectError(undefined);
+    }
     setChips((current) =>
       current.includes(subject)
         ? current.filter((item) => item !== subject)
@@ -142,13 +159,14 @@ export function ProfileEditScreen({
                 returnKeyType="done"
                 onChangeText={(value) => {
                   setName(value);
+                  setServerNameError(undefined);
                   setFailed(false);
                 }}
                 onBlur={() => setNameTouched(true)}
                 helperText={
                   trimmedName ? `학부모님 화면에 ‘${trimmedName} 선생님’으로 보여요` : ' '
                 }
-                errorMessage={nameError ? profileNameError(name) : undefined}
+                errorMessage={serverNameError ?? (nameError ? profileNameError(name) : undefined)}
               />
             </View>
             <View style={s.notice}>
@@ -186,10 +204,13 @@ export function ProfileEditScreen({
                 returnKeyType="done"
                 onChangeText={(value) => {
                   setOther(value);
+                  setServerSubjectError(undefined);
                   setFailed(false);
                 }}
                 onBlur={() => setOtherTouched(true)}
-                errorMessage={otherError ? '1~20자로 입력해 주세요' : undefined}
+                errorMessage={
+                  serverSubjectError ?? (otherError ? '1~20자로 입력해 주세요' : undefined)
+                }
               />
             )}
           </View>
@@ -199,7 +220,7 @@ export function ProfileEditScreen({
           <BottomDim />
           {failed && (
             <Text role="alert" style={s.error}>
-              저장하지 못했어요. 다시 시도해 주세요.
+              {saveMessage || '저장하지 못했어요. 다시 시도해 주세요.'}
             </Text>
           )}
           <ActionButton

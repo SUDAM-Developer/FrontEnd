@@ -36,7 +36,7 @@ export function invoiceFee(invoice: ApiReportInvoiceResponse): NonNullable<Repor
         : undefined,
     unitPrice: invoice.unitPrice,
     cancellation: `${invoice.canceledCount ? `${invoice.canceledCount}회` : '없음'} · ${invoice.deductionAmount ? `${invoice.deductionAmount.toLocaleString('ko-KR')}원 차감` : '차감 없음'}`,
-    account: `${invoice.bankName} ****${invoice.accountLast4} ${invoice.accountHolder}`,
+    account: `${invoice.bankName} ${invoice.accountNumber?.trim() || `****${invoice.accountLast4}`} ${invoice.accountHolder}`,
   };
 }
 export function reportComment(comment: ApiReportCommentResponse): ReportDetail['comment'] {

@@ -47,6 +47,8 @@ export type ApiReportInvoiceResponse = {
   recognizedCount: number | null;
   bankCode: string | null;
   bankName: string;
+  /** 청구 시점의 계좌번호. 이전 응답에는 없을 수 있습니다. */
+  accountNumber?: string;
   accountLast4: string;
   accountHolder: string;
 };

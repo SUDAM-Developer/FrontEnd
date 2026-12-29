@@ -14,6 +14,7 @@ import { apiMessage, useApiResource } from '@/hooks/useApiResource';
 import { Choices } from '@/features/session-record/Choices';
 import { useSubmission } from '@/features/session-record/useSubmission';
 import { s } from '@/features/session-record/styles';
+import { r } from '@/features/session-record/recordStyles';
 import {
   positiveId,
   formatRecordDate,
@@ -156,17 +157,17 @@ function Editor({
         style={s.phone}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={s.header}>
+        <View style={r.header}>
           <Pressable
             role="button"
             accessibilityLabel="뒤로 가기"
             disabled={submit.pending}
             onPress={onBack}
-            style={s.back}
+            style={r.back}
           >
-            <Image source={arrowBackImage} style={s.backIcon} accessible={false} />
+            <Image source={arrowBackImage} style={r.backIcon} accessible={false} />
           </Pressable>
-          <Text role="heading" style={s.headerTitle}>
+          <Text role="heading" style={r.headerTitle}>
             수업 기록 수정
           </Text>
         </View>
