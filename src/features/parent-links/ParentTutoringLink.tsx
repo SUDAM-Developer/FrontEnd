@@ -38,6 +38,8 @@ function Content({ token }: { token: string }) {
       </SafeAreaView>
     );
   const d = state.data;
+  const planBooks = new Set([d.plan?.textbooks.main, d.plan?.textbooks.sub].filter(Boolean));
+  const extraBooks = d.info.textbooks.filter((book) => !planBooks.has(book.name));
   return (
     <SafeAreaView style={s.safe}>
       <ScrollView contentContainerStyle={s.content}>
@@ -68,20 +70,24 @@ function Content({ token }: { token: string }) {
             <Text style={s.text}>등록된 반복 일정이 없어요.</Text>
           )}
         </View>
-        <Text role="heading" style={s.heading}>
-          교재
-        </Text>
-        <View style={s.card}>
-          {d.info.textbooks.length ? (
-            d.info.textbooks.map((v, i) => (
-              <Text key={i} style={s.text}>
-                {v.name}
-              </Text>
-            ))
-          ) : (
-            <Text style={s.text}>등록된 교재가 없어요.</Text>
-          )}
-        </View>
+        {(planBooks.size === 0 || extraBooks.length > 0) && (
+          <>
+            <Text role="heading" style={s.heading}>
+              {planBooks.size ? '추가 교재' : '교재'}
+            </Text>
+            <View style={s.card}>
+              {extraBooks.length ? (
+                extraBooks.map((v, i) => (
+                  <Text key={i} style={s.text}>
+                    {v.name}
+                  </Text>
+                ))
+              ) : (
+                <Text style={s.text}>등록된 교재가 없어요.</Text>
+              )}
+            </View>
+          </>
+        )}
         <Text role="heading" style={s.heading}>
           정산 방식
         </Text>

@@ -16,9 +16,6 @@ export function ParentLessonPlan({
     { role: '주교재', name: plan.textbooks.main },
     { role: '부교재', name: plan.textbooks.sub },
   ].filter(({ name }) => name !== null);
-  const hasStart = textbooks.some(({ name }) =>
-    books.some((book) => book.name === name && book.start),
-  );
 
   return (
     <>
@@ -59,16 +56,21 @@ export function ParentLessonPlan({
             <Text role="heading" style={[publicStyles.heading, s.stageDetail]}>
               교재
             </Text>
-            {hasStart && <Text style={publicStyles.text}>시작</Text>}
+            <Text style={[publicStyles.text, s.position]}>시작</Text>
+            <Text style={[publicStyles.text, s.position]}>완료</Text>
           </View>
           {textbooks.map(({ role, name }) => (
             <View key={role} style={s.book}>
               <Text style={[publicStyles.text, s.stageDetail]}>{name}</Text>
-              {hasStart && (
-                <Text style={publicStyles.note}>
-                  {books.find((book) => book.name === name)?.start ?? '—'}
-                </Text>
-              )}
+              <Text style={[publicStyles.text, s.position]}>
+                {books.find((book) => book.name === name)?.start ?? '—'}
+              </Text>
+              <Text
+                style={[publicStyles.text, s.position]}
+                accessibilityLabel="완료 진도 정보 없음"
+              >
+                —
+              </Text>
             </View>
           ))}
         </View>
@@ -119,4 +121,5 @@ const s = StyleSheet.create({
   },
   stageDetail: { flex: 1, gap: 4 },
   book: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  position: { width: 48, textAlign: 'right' },
 });

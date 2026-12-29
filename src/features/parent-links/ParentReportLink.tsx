@@ -15,6 +15,8 @@ import { CalendarSubscriptionSheet } from '@/features/schedule/CalendarSubscript
 import { useSubmission } from '@/features/session-record/useSubmission';
 import { formatPeriod, formatWon, givenName } from '@/features/report/types';
 import { useApiResource, apiMessage } from '@/hooks/useApiResource';
+import { semantic as c } from '@/styles/colors';
+import { typography as t } from '@/styles/typography';
 import { copyText } from '@/utils/copyText';
 import { ParentLinkState } from './ParentLinkState';
 import { mayRequestConfirmation } from './publicModel';
@@ -120,7 +122,7 @@ function Content({ linkToken, id }: { linkToken: string; id: string }) {
 function Stats({ title, items }: { title: string; items: [string, string][] }) {
   return (
     <View style={s.statCard}>
-      <Text style={s.text}>{title}</Text>
+      <Text style={s.statTitle}>{title}</Text>
       <View style={s.statRule} />
       <View style={s.statsRow}>
         {items.map(([label, value]) => (
@@ -367,40 +369,46 @@ const s = StyleSheet.create({
   loading: { flex: 1, padding: 24 },
   page: { maxWidth: 440, width: '100%', alignSelf: 'center', paddingBottom: 40 },
   header: {
+    ...t.heading[1].bold,
     paddingHorizontal: 24,
-    paddingVertical: 24,
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#111319',
+    paddingVertical: 12,
+    color: c.text.default.strong,
   },
-  band: { height: 12, backgroundColor: '#F4F5F8' },
+  band: { height: 12, backgroundColor: c.surface.default },
   overview: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 20, gap: 8 },
-  title: { fontSize: 20, lineHeight: 28, fontWeight: '700', color: '#2D303D' },
-  text: { fontSize: 14, lineHeight: 20, color: '#343845' },
-  small: { fontSize: 12, lineHeight: 17, color: '#343845' },
-  strong: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: '#141720' },
-  brand: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#0070EF' },
+  title: { ...t.heading[1].bold, color: c.text.default.normal },
+  text: { ...t.body[4].medium, color: c.text.default.neutral },
+  small: { ...t.caption[1].semiBold, lineHeight: 16, color: c.text.default.neutral },
+  strong: { ...t.body[3].semiBold, color: c.text.default.strong },
+  brand: { ...t.body[4].semiBold, color: c.text.brand.assistive },
   statsRow: { flexDirection: 'row', gap: 12 },
   statItem: { flex: 1, gap: 4 },
   statCard: {
     flex: 1,
     marginTop: 8,
-    padding: 16,
-    borderRadius: 5,
-    backgroundColor: '#EAF4FC',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 4,
+    backgroundColor: c.surface.focused,
     gap: 8,
   },
-  statRule: { height: 1, backgroundColor: '#86C7FF' },
-  statValue: { fontSize: 18, lineHeight: 25, fontWeight: '700', color: '#0070EF' },
+  statTitle: { ...t.body[5].semiBold, color: c.text.default.neutral },
+  statRule: { height: 0.5, backgroundColor: c.border.focused },
+  statValue: { ...t.body[1].bold, color: c.text.brand.assistive },
   sections: { paddingHorizontal: 24, paddingTop: 20, gap: 20 },
   section: { gap: 8 },
-  label: { paddingLeft: 8, fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#343845' },
-  card: { padding: 16, borderRadius: 8, backgroundColor: '#F8F8FB' },
+  label: { ...t.body[4].semiBold, paddingLeft: 8, color: c.text.default.neutral },
+  card: {
+    paddingHorizontal: 16,
+    paddingVertical: 20,
+    borderRadius: 8,
+    backgroundColor: c.surface.subtle,
+  },
   progressRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 8 },
   book: { flex: 1 },
   position: { width: 62, textAlign: 'right' },
-  rule: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#E7E8EF' },
-  comment: { fontSize: 14, lineHeight: 21, color: '#2D303D' },
+  rule: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.border.default },
+  comment: { ...t.body[4].medium, color: c.text.default.normal },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   copy: { paddingHorizontal: 8, paddingVertical: 4 },
   total: {
@@ -411,6 +419,13 @@ const s = StyleSheet.create({
   },
   feeRow: { paddingVertical: 12 },
   account: { flex: 1, textAlign: 'right' },
-  paid: { padding: 10, borderRadius: 4, color: '#007F78', backgroundColor: '#E5F8F5' },
+  paid: {
+    ...t.caption[1].medium,
+    lineHeight: 16,
+    padding: 10,
+    borderRadius: 4,
+    color: c.text.feedback.success,
+    backgroundColor: c.surface.success,
+  },
   waiting: { padding: 10, borderRadius: 4, color: '#005FC3', backgroundColor: '#EAF4FC' },
 });
