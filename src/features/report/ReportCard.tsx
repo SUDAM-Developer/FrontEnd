@@ -19,7 +19,10 @@ export function ReportStatusTag({ status }: { status: ReportStatus }) {
 }
 
 export function ReportCard({ report, onPress }: { report: ReportItem; onPress?: () => void }) {
-  const period = formatPeriod(report.periodStart, report.periodEnd);
+  const period =
+    report.periodStart && report.periodEnd
+      ? formatPeriod(report.periodStart, report.periodEnd)
+      : undefined;
   const readAt =
     report.status === 'sent' && report.parentReadAt
       ? `학부모 ${formatReadAt(report.parentReadAt)} 읽음`
@@ -45,7 +48,7 @@ export function ReportCard({ report, onPress }: { report: ReportItem; onPress?: 
           <Text style={s.student}>{report.studentName}</Text>
           <View style={s.period}>
             <Text style={s.periodText}>{report.settlementMonth}</Text>
-            <Text style={s.periodText}>{period}</Text>
+            {period && <Text style={s.periodText}>{period}</Text>}
           </View>
         </View>
         <ReportStatusTag status={report.status} />

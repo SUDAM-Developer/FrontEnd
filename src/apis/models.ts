@@ -42,6 +42,7 @@ export type ApiReportInvoiceResponse = {
   deductionAmount: number;
   calculatedAmount: number;
   amount: number;
+  adjustmentReason?: string | null;
   previousUnpaidAmount?: number;
   recognizedCount: number | null;
   bankCode: string | null;
@@ -154,6 +155,7 @@ export type ApiReportDeliveryItem = {
   tutoringId: number;
   studentName: string;
   settlementMonth: string;
+  period?: ApiPeriod | null;
   status: ApiReportResponse['status'];
   sentAt: string | null;
   viewedAt: string | null;

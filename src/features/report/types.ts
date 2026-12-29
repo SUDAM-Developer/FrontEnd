@@ -8,8 +8,8 @@ export type ReportItem = {
   studentName: string;
   /** 정산 월 (1~12) */
   settlementMonth: string;
-  periodStart: string;
-  periodEnd: string;
+  periodStart?: string;
+  periodEnd?: string;
   status: ReportStatus;
   /** 학부모가 열람한 일시. 발송 완료 후 열람했을 때만 있습니다. */
   parentReadAt?: string;
@@ -105,7 +105,7 @@ export type ReportDetail = {
     previousUnpaidAmount?: number;
     /** 예: "8회차 · 선불 · 9월 14일 사이클" */
     setting: string;
-    /** 수정 사유. 조회 응답에 없어 이 화면에서 방금 수정했을 때만 있습니다. */
+    /** 서버에 저장된 마지막 수정 사유 */
     editReason?: string;
     countedSessions: number | null;
     /** 교육비 수정 전 서버 자동 계산 금액입니다. */
@@ -116,7 +116,7 @@ export type ReportDetail = {
     cancellation: string;
     /** 예: "국민 ****1492 한서윤" */
     account: string;
-  };
+  } | null;
 };
 
 /** 교육비 수정 내용. 수정 전·후 금액과 사유를 함께 저장합니다. */
