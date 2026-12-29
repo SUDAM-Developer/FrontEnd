@@ -102,13 +102,14 @@ test('실제 리포트 상세 값으로 피드 B형 헤더·3행 요약 및 공�
   };
   const m = shareMessage(s, 'SETTLEMENT_REPORT', 'https://sudam.app', summary);
   assert.equal(m.itemContent.profileText, '8회차 정산 리포트');
-  assert.equal(m.content.title, '박지후 학생의 정산 리포트와\n교육비 안내예요.');
+  assert.equal(m.content.title, '박지후 학생의 정산 리포트와\n다음 6회차 교육비 안내예요.');
   assert.deepEqual(m.itemContent.items, [
     { item: '수업', itemOp: '7/8회' },
     { item: '숙제 수행률', itemOp: '93%' },
   ]);
-  assert.equal(m.itemContent.sum, '다음 6회차 교육비');
+  assert.equal(m.itemContent.sum, '다음 교육비');
   assert.equal(m.itemContent.sumOp, '350,000원');
+  assert.ok(m.itemContent.sum.length <= 6);
   assert.equal(m.content.description, undefined);
   assert.equal(m.buttons[0].link.webUrl, s.url);
   assert.deepEqual(m.serverCallbackArgs, { shareId: '501' });
@@ -158,4 +159,17 @@ test('입금 안내는 미리보기와 동일하게 실제 청구액과 미입�
   assert.deepEqual(m.serverCallbackArgs, { shareId: '501' });
   assert.equal(m.buttons[0].title, '교육비 보기');
   assert.equal(m.buttons[0].link.mobileWebUrl, s.url);
+});
+
+test('후불 교육비는 다음 회차로 잘못 안내하지 않고 요약 제목 6자 제한을 지킨다', () => {
+  const m = shareMessage(report(), 'SETTLEMENT_REPORT', 'https://sudam.app', {
+    studentName: '홍길동',
+    completedSessions: 8,
+    totalSessions: 8,
+    homeworkRate: 90,
+    fee: { total: 360000, paymentTiming: 'POSTPAID', settlementSessionCount: 8 },
+  });
+  assert.equal(m.itemContent.sum, '교육비');
+  assert.equal(m.content.title, '홍길동 학생의 정산 리포트와\n교육비 안내예요.');
+  assert.ok(m.itemContent.sum.length <= 6);
 });

@@ -42,23 +42,24 @@ export function paymentCardDetails(summary: PaymentShareSummary) {
 
 export function reportCardDetails(summary: ReportShareSummary) {
   const { studentName, completedSessions, totalSessions, homeworkRate, fee } = summary;
-  const items = [
-    { item: '수업', itemOp: `${completedSessions}/${totalSessions}회` },
-    { item: '숙제 수행률', itemOp: homeworkRate === null ? '미평가' : `${homeworkRate}%` },
-  ];
-  if (fee) {
-    const label =
-      fee.paymentTiming === 'PREPAID' && fee.settlementSessionCount
-        ? `다음 ${fee.settlementSessionCount}회차 교육비`
-        : '교육비';
-    items.push({ item: label, itemOp: `${fee.total.toLocaleString('ko-KR')}원` });
-  }
+  const nextRound = fee?.paymentTiming === 'PREPAID' ? fee.settlementSessionCount : undefined;
+  // 카카오 피드 B형은 요약 제목을 최대 6자로 표시합니다. 회차는 본문에 남깁니다.
+  const sum = fee
+    ? {
+        item: nextRound ? '다음 교육비' : '교육비',
+        itemOp: `${fee.total.toLocaleString('ko-KR')}원`,
+      }
+    : undefined;
   return {
     header: `${totalSessions}회차 정산 리포트`,
     body: fee
-      ? `${studentName} 학생의 정산 리포트와\n교육비 안내예요.`
+      ? `${studentName} 학생의 정산 리포트와\n${nextRound ? `다음 ${nextRound}회차 ` : ''}교육비 안내예요.`
       : `${studentName} 학생의 정산 리포트예요.`,
-    items,
+    items: [
+      { item: '수업', itemOp: `${completedSessions}/${totalSessions}회` },
+      { item: '숙제 수행률', itemOp: homeworkRate === null ? '미평가' : `${homeworkRate}%` },
+    ],
+    sum,
   };
 }
 
@@ -129,10 +130,8 @@ export function shareMessage(
           itemContent: {
             profileText: report.header,
             // 피드 B형은 요약 정보가 있어야 항목 값을 우측 정렬합니다.
-            items: reportSummary?.fee ? report.items.slice(0, 2) : report.items,
-            ...(reportSummary?.fee
-              ? { sum: report.items[2].item, sumOp: report.items[2].itemOp }
-              : {}),
+            items: report.items,
+            ...(report.sum ? { sum: report.sum.item, sumOp: report.sum.itemOp } : {}),
           },
         }
       : payment
