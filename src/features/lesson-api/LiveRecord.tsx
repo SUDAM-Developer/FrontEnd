@@ -18,13 +18,27 @@ import { cancelCodes, lessonRef, positiveId, recordBody, toLesson, textbookInput
 import type { LessonRef } from './model';
 import { useLessonMutation } from './useLessonMutation';
 import { LiveMakeup } from './LiveMakeup';
+type RecordParams = {
+  tutoringId?: string;
+  sessionId?: string;
+  scheduleId?: string;
+  originalDate?: string;
+};
 export default function LiveRecord() {
-  const params = useLocalSearchParams<{
-    tutoringId?: string;
-    sessionId?: string;
-    scheduleId?: string;
-    originalDate?: string;
-  }>();
+  const params = useLocalSearchParams<RecordParams>();
+  return (
+    <Record
+      key={JSON.stringify([
+        params.tutoringId,
+        params.sessionId,
+        params.scheduleId,
+        params.originalDate,
+      ])}
+      params={params}
+    />
+  );
+}
+function Record({ params }: { params: RecordParams }) {
   const router = useRouter();
   const tutoringId = Number(params.tutoringId);
   const recoveryKey = `record:${lessonKey(tutoringId, { sessionId: params.sessionId, scheduleId: params.scheduleId, originalDate: params.originalDate })}`;
@@ -113,7 +127,12 @@ export default function LiveRecord() {
             try {
               pendingBookId.current = await addLessonTextbook(tutoringId, body, signal);
             } catch (error) {
-              if (!(error instanceof ApiError && error.status >= 400 && error.status < 500))
+              if (!(
+                error instanceof ApiError &&
+                error.status >= 400 &&
+                error.status < 500 &&
+                ![408, 409, 429].includes(error.status)
+              ))
                 uncertainBook.current = true;
               throw error;
             }

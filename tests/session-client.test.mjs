@@ -231,3 +231,166 @@ test('로그인 완료의 명시적 재발급은 만료 상태를 해제할 수 
     globalThis.fetch = original;
   }
 });
+
+test('늦게 도착한 401은 이미 갱신한 같은 계정 토큰을 재사용한다', async () => {
+  const api = await client();
+  const old = token('teacher-a', 1),
+    renewed = token('teacher-a', 2);
+  api.setAccessToken(old);
+  const original = globalThis.fetch;
+  const calls = [];
+  let finishLate;
+  globalThis.fetch = async (path, options) => {
+    calls.push({ path, options });
+    if (path.endsWith('/reissue')) return response({ accessToken: renewed });
+    if (options.headers.Authorization === `Bearer ${renewed}`)
+      return response({ owner: 'teacher-a' });
+    if (path.endsWith('/late')) return new Promise((resolve) => (finishLate = resolve));
+    return response(null, 401);
+  };
+  try {
+    const late = api.request('/late');
+    await api.request('/first');
+    finishLate(response(null, 401));
+    assert.deepEqual(await late, { owner: 'teacher-a' });
+    assert.equal(calls.filter((v) => v.path.endsWith('/reissue')).length, 1);
+    assert.equal(api.requiresLogin(), false);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test('권한 거부는 로그인 갱신이나 데이터 반환 없이 종료하고 본인 조회는 유지한다', async () => {
+  const api = await client();
+  api.setAccessToken(token('teacher-a'));
+  const original = globalThis.fetch,
+    calls = [];
+  globalThis.fetch = async (path) => {
+    calls.push(path);
+    return path.endsWith('/other')
+      ? new Response(JSON.stringify({ isSuccess: true, result: { name: '다른 계정 데이터' } }), {
+          status: 403,
+        })
+      : response({ name: '본인 데이터' });
+  };
+  try {
+    await assert.rejects(api.request('/other'), (e) => e.status === 403 && !('result' in e));
+    assert.equal(calls.length, 1);
+    assert.equal(api.requiresLogin(), false);
+    assert.deepEqual(await api.request('/own'), { name: '본인 데이터' });
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test('네트워크 단절은 한국어로 알리고 저장을 자동 재전송하지 않는다', async () => {
+  const api = await client(),
+    original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    throw new TypeError('Failed to fetch');
+  };
+  try {
+    await assert.rejects(api.request('/list'), /네트워크 연결/);
+    await assert.rejects(
+      api.request('/save', { method: 'POST', body: { name: '김🙂<&>' } }),
+      (e) => e instanceof TypeError && e.message.includes('저장 여부'),
+    );
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test('요청 시간 초과는 조회와 저장 결과 불확실성을 구분한다', async () => {
+  const api = await client(),
+    original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (_path, options) => {
+    calls++;
+    return new Promise((_, reject) =>
+      options.signal.addEventListener(
+        'abort',
+        () => reject(new DOMException('aborted', 'AbortError')),
+        { once: true },
+      ),
+    );
+  };
+  try {
+    await assert.rejects(api.request('/slow', { timeoutMs: 5 }), /연결이 지연/);
+    await assert.rejects(api.request('/save', { method: 'POST', timeoutMs: 5 }), /저장 여부/);
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test('응답 본문 대기에도 시간 제한을 적용하고 사용자 취소는 오류 안내로 바꾸지 않는다', async () => {
+  const api = await client(),
+    original = globalThis.fetch;
+  globalThis.fetch = async (_path, options) => ({
+    status: 200,
+    ok: true,
+    json: () =>
+      new Promise((_, reject) =>
+        options.signal.addEventListener(
+          'abort',
+          () => reject(new DOMException('aborted', 'AbortError')),
+          { once: true },
+        ),
+      ),
+  });
+  try {
+    await assert.rejects(api.request('/slow-body', { timeoutMs: 5 }), /연결이 지연/);
+    const controller = new AbortController(),
+      pending = api.request('/cancel', { signal: controller.signal });
+    controller.abort();
+    await assert.rejects(pending, (e) => e.name === 'AbortError');
+    let sent = false;
+    globalThis.fetch = async () => {
+      sent = true;
+      return response({});
+    };
+    await assert.rejects(
+      api.request('/cancelled', { signal: controller.signal }),
+      (e) => e.name === 'AbortError',
+    );
+    assert.equal(sent, false);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test('네트워크 재발급 실패를 로그아웃으로 오인하지 않고 연결 복구 후 다시 갱신한다', async () => {
+  const api = await client();
+  api.setAccessToken(token('teacher-a'));
+  const original = globalThis.fetch;
+  let offline = true;
+  globalThis.fetch = async (path) =>
+    path.endsWith('/reissue')
+      ? offline
+        ? Promise.reject(new TypeError('offline'))
+        : response({ accessToken: token('teacher-a', 2) })
+      : response(null, 401);
+  try {
+    await assert.rejects(api.reissueAccessToken());
+    assert.equal(api.requiresLogin(), false);
+    offline = false;
+    await api.reissueAccessToken();
+    assert.equal(api.requiresLogin(), false);
+    assert.equal(api.hasAccessToken(), true);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('잘못된 재발급 응답은 기술 오류 대신 로그인 정보 확인 안내를 제공한다', async () => {
+  const api = await client(),
+    original = globalThis.fetch;
+  globalThis.fetch = async () => response(null);
+  try {
+    await assert.rejects(
+      api.reissueAccessToken(),
+      (e) => e.code === 'INVALID_REISSUE_RESPONSE' && e.message.includes('로그인 정보'),
+    );
+    assert.equal(api.requiresLogin(), false);
+  } finally {
+    globalThis.fetch = original;
+  }
+});

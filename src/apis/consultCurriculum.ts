@@ -120,6 +120,7 @@ export const generateCurriculum = async (id: number, signal: AbortSignal) =>
     await request<Curriculum>(`/api/v1/consult-students/${positiveId(String(id))}/curriculum`, {
       method: 'POST',
       signal,
+      timeoutMs: 120_000,
     }),
   );
 export const editCurriculum = async (
@@ -165,6 +166,7 @@ export async function extractConsultMemo(image: File, signal: AbortSignal) {
     method: 'POST',
     body,
     signal,
+    timeoutMs: 120_000,
   });
   if (typeof result?.text !== 'string' || !result.text.trim())
     throw new Error('캡처에서 상담 내용을 찾지 못했어요.');

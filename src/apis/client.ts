@@ -61,40 +61,77 @@ type RequestOptions = {
   auth?: boolean;
   idempotencyKey?: string;
   credentials?: 'include' | 'omit';
+  /** 기본 30초. 생성 등 긴 처리는 호출부에서 늘립니다. */
+  timeoutMs?: number;
 };
 
 async function send<T>(path: string, options: RequestOptions): Promise<T> {
-  const { method = 'GET', body, signal, auth = true } = options;
+  const { method = 'GET', body, auth = true, timeoutMs = 30_000 } = options;
   const headers: Record<string, string> = { Accept: 'application/json' };
   const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
   if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
   if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
-
-  const response = await fetch(`${API_URL}${path}`, {
-    method,
-    headers,
-    body: multipart ? body : JSON.stringify(body),
-    signal,
-    // 리프레시 토큰 쿠키를 주고받습니다.
-    credentials: options.credentials ?? 'include',
-  });
-
-  if (response.status === 204 && response.ok) return undefined as T;
-  let json: ApiResponse<T> | null = null;
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  if (options.signal?.aborted) cancel();
+  else options.signal?.addEventListener('abort', cancel, { once: true });
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const interrupted = () => {
+    const error = new Error('요청을 취소했어요.');
+    error.name = 'AbortError';
+    return error;
+  };
   try {
-    json = (await response.json()) as ApiResponse<T>;
-  } catch {
-    // 본문이 JSON이 아니면 아래에서 상태 코드로 처리합니다.
+    if (controller.signal.aborted) throw interrupted();
+    const response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: multipart ? body : JSON.stringify(body),
+      signal: controller.signal,
+      // 리프레시 토큰 쿠키를 주고받습니다.
+      credentials: options.credentials ?? 'include',
+    });
+    if (controller.signal.aborted) throw interrupted();
+    if (response.status === 204 && response.ok) return undefined as T;
+    let json: ApiResponse<T> | null = null;
+    try {
+      json = (await response.json()) as ApiResponse<T>;
+    } catch (error) {
+      // 응답 본문을 받는 중의 중단도 요청 취소·시간 초과로 구분합니다.
+      if (controller.signal.aborted) throw error;
+    }
+    if (controller.signal.aborted) throw interrupted();
+    if (!response.ok || json?.isSuccess !== true) {
+      throw new ApiError(
+        response.status,
+        json?.code ?? `HTTP${response.status}`,
+        json?.message ?? '요청을 처리하지 못했어요.',
+      );
+    }
+    return json.result;
+  } catch (error) {
+    if (options.signal?.aborted) throw interrupted();
+    if (timedOut || error instanceof TypeError) {
+      // TypeError를 유지해 기존의 저장 결과 불확실성 판별을 보존합니다.
+      throw new TypeError(
+        method === 'GET' || path === '/api/v1/auth/reissue'
+          ? timedOut
+            ? '연결이 지연되고 있어요. 네트워크를 확인한 뒤 다시 시도해 주세요.'
+            : '네트워크 연결을 확인해 주세요. 연결 후 다시 시도해 주세요.'
+          : '요청 결과를 확인하지 못했어요. 다시 누르기 전에 저장 여부를 확인해 주세요.',
+        { cause: error },
+      );
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', cancel);
   }
-  if (!response.ok || !json?.isSuccess) {
-    throw new ApiError(
-      response.status,
-      json?.code ?? `HTTP${response.status}`,
-      json?.message ?? '요청을 처리하지 못했어요.',
-    );
-  }
-  return json.result;
 }
 
 let reissuing: Promise<string> | null = null;
@@ -106,7 +143,8 @@ export function reissueAccessToken(): Promise<string> {
     method: 'POST',
     auth: false,
   })
-    .then(({ accessToken: token }) => {
+    .then((result) => {
+      const token = result?.accessToken;
       if (revision !== sessionRevision())
         throw new ApiError(409, 'SESSION_CHANGED', '로그인 상태가 변경됐어요. 다시 시도해 주세요.');
       if (typeof token !== 'string' || !token.trim())
@@ -155,7 +193,9 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     if (options.signal?.aborted) throw error;
     assertSession();
     if (loginRequired) throw expiredSession();
-    const token = await reissueAccessToken();
+    // 다른 요청이 이미 같은 계정의 토큰을 갱신했다면 늦은 401에도 재발급을 반복하지 않습니다.
+    const token =
+      accessToken && accessToken !== originalToken ? accessToken : await reissueAccessToken();
     if (options.signal?.aborted) throw error;
     if (
       originalToken &&

@@ -119,8 +119,9 @@ export function DraftScreen({
       setDraft(next);
       setAiTags(Object.fromEntries(definitions.map((s) => [s.key, s.aiDraft])));
       setToast(TOAST_DONE);
-    } catch {
-      if (!request.signal.aborted) setToast(TOAST_FAILED);
+    } catch (error) {
+      if (!request.signal.aborted)
+        setToast(error instanceof Error ? apiMessage(error) : TOAST_FAILED);
     } finally {
       if (controller.current === request) controller.current = null;
       if (!request.signal.aborted) setRegenerating(false);

@@ -18,7 +18,11 @@ export const saveReportComment = (id: string, text: string, signal?: AbortSignal
     signal,
   });
 export const regenerateReportComment = (id: string, signal: AbortSignal) =>
-  request<ApiReportCommentResponse>(`${reportPath(id)}/comment/draft`, { method: 'POST', signal });
+  request<ApiReportCommentResponse>(`${reportPath(id)}/comment/draft`, {
+    method: 'POST',
+    signal,
+    timeoutMs: 120_000,
+  });
 export const getReportInvoice = (id: string, signal?: AbortSignal) =>
   request<ApiReportInvoiceResponse>(`${reportPath(id)}/invoice`, { signal });
 export const confirmReportSend = (id: string, signal?: AbortSignal) =>

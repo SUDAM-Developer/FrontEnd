@@ -5,8 +5,10 @@ import { sessionIdentity } from '@/apis/session';
 export type Resource<T> =
   { status: 'loading' } | { status: 'ready'; data: T } | { status: 'error'; message: string };
 export function apiMessage(error: unknown) {
-  if (error instanceof ApiError && (error.status === 401 || error.status === 403))
-    return '로그인이 필요하거나 접근 권한이 없어요. 다시 로그인해 주세요.';
+  if (error instanceof ApiError && error.status === 401)
+    return '로그인이 만료됐어요. 다시 로그인해 주세요.';
+  if (error instanceof ApiError && error.status === 403)
+    return '이 정보를 보거나 변경할 권한이 없어요. 본인의 목록에서 다시 선택해 주세요.';
   return error instanceof Error ? error.message : '연결이 불안정해요. 다시 시도해 주세요.';
 }
 /** 화면 재진입 시 다시 조회하며 이전 요청·늦게 도착한 응답을 폐기합니다. */

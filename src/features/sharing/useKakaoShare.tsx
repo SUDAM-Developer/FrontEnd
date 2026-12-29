@@ -3,6 +3,7 @@ import { createShare, confirmShareDelivery } from '@/apis/shares';
 import { prepareKakaoShare, openKakaoShare } from '@/utils/kakaoShare';
 import { loadShareRecipients } from './recipients';
 import { shareMessage } from './message';
+import { prepareShareImage } from './prepareImage';
 import { ShareSheet } from './ShareSheet';
 import { ShareConfirmModal } from './ShareConfirmModal';
 import { showShareToast } from './ShareToast';
@@ -106,15 +107,7 @@ export function useKakaoShare() {
         snapshot.options.kind,
         process.env.EXPO_PUBLIC_SHARE_ORIGIN || 'https://sudam.app',
       );
-      const image = await fetch(message.content.imageUrl, {
-        method: 'HEAD',
-        credentials: 'omit',
-        signal: current.controller.signal,
-      });
-      if (!image.ok || !image.headers.get('content-type')?.startsWith('image/'))
-        throw new Error(
-          '공유 이미지를 아직 열 수 없어요. 최신 배포가 완료된 뒤 다시 시도해 주세요.',
-        );
+      await prepareShareImage(message.content.imageUrl, current.controller.signal);
       if (pending.current === current)
         setDialog({ ...snapshot, payload, busy: false, error: undefined });
     } catch (error) {
