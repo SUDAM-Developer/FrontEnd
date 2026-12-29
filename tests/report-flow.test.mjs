@@ -74,6 +74,7 @@ const deliveries = {
       reportId: 9,
       studentName: '테스트학생',
       settlementMonth: '2026-12',
+      period: report.period,
       status: 'GENERATED',
       sentAt: null,
       viewedAt: null,
@@ -97,6 +98,15 @@ test('리포트 목록과 상세는 실제 보고서 ID·기간·저장 코멘�
     assert.equal(list.reports[0].id, '9');
     assert.equal(list.reports[0].periodStart, '2026-12-01');
     assert.equal(list.reports[0].settlementMonth, '12월 정산');
+    assert.deepEqual(
+      calls.map((v) => v.path),
+      ['/api/v1/reports/deliveries'],
+    );
+    const unsent = await data.loadReportDetail('9', signal);
+    assert.equal(unsent.invoiceId, null);
+    assert.equal(unsent.data.fee, null);
+    assert.ok(!calls.some((v) => v.path.endsWith('/invoice')));
+    report.status = 'SENT';
     const detail = await data.loadReportDetail('9', signal);
     assert.equal(detail.invoiceId, '41');
     assert.deepEqual(detail.parents, report.parents);
@@ -107,6 +117,7 @@ test('리포트 목록과 상세는 실제 보고서 ID·기간·저장 코멘�
     assert.equal(detail.data.fee.countedSessions, 7);
     assert.ok(calls.every((v) => v.options.signal === signal));
   } finally {
+    report.status = 'GENERATED';
     delete globalThis.__reportRequest;
   }
 });
@@ -210,4 +221,29 @@ test('정산 교육비는 선불 새 정책·원 미만 버림·직접 조정이
     amount: 360000,
   });
   assert.equal(first.countedSessions, null);
+});
+
+test('목록의 기간이 없으면 상세 조회 없이 기간을 생략한다', async () => {
+  const calls = [];
+  globalThis.__reportRequest = async (path) => {
+    calls.push(path);
+    assert.equal(path, '/api/v1/reports/deliveries');
+    return { items: [{ ...deliveries.items[0], period: null }] };
+  };
+  try {
+    const list = await data.loadReports(new AbortController().signal);
+    assert.equal(list.reports[0].periodStart, undefined);
+    assert.equal(calls.length, 1);
+  } finally {
+    delete globalThis.__reportRequest;
+  }
+});
+
+test('교육비 수정 사유는 저장 응답과 재조회 응답에서 같은 값으로 복원한다', () => {
+  const saved = { ...invoice, adjustmentReason: '서버에 저장된 사유' };
+  assert.equal(data.invoiceFee(saved).editReason, '서버에 저장된 사유');
+  assert.equal(data.invoiceFee(JSON.parse(JSON.stringify(saved))).editReason, '서버에 저장된 사유');
+  assert.equal(data.invoiceFee({ ...saved, adjustmentReason: null }).editReason, undefined);
+  // 동일 금액 저장으로 서버가 사유를 유지하면 입력했던 새 사유로 덮어쓰지 않습니다.
+  assert.equal(data.invoiceFee(saved).editReason, saved.adjustmentReason);
 });
