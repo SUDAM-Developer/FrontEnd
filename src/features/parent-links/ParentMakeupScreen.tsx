@@ -81,25 +81,28 @@ export function ParentMakeupScreen({
       >
         {terminal ? (
           <View style={s.terminal}>
-            <AppGraphic name={closed ? 'check' : 'nothingFound'} size={100} />
+            <AppGraphic
+              name={closed && (phase !== 'confirmed' || justConfirmed) ? 'check' : 'nothingFound'}
+              size={114}
+            />
             <Text role="heading" style={s.terminalTitle}>
               {title}
             </Text>
-            <Text style={s.terminalDescription}>{description}</Text>
+            <Text style={s.makeupTerminalDescription}>{description}</Text>
           </View>
         ) : (
           <>
             <View style={s.header}>
               <View style={s.copy}>
-                <Text role="heading" style={s.title}>
+                <Text role="heading" style={s.makeupTitle}>
                   보강 날짜를 골라 주세요
                 </Text>
                 <Text style={s.description}>
-                  {parentDateLabel(data.canceledDate, true)} 수업이{' '}
+                  {parentDateLabel(data.canceledDate, true)} 수업이{'\n'}
                   {cancellationReason ? `${cancellationReason}으로 ` : ''}휴강되었어요
                 </Text>
               </View>
-              <NotificationThumbnail type="dayoff" size={80} />
+              <NotificationThumbnail type="dayoff" size={78} />
             </View>
             <View role="radiogroup" accessibilityLabel="보강 날짜" style={s.choices}>
               {data.candidates.map((item) => (
