@@ -29,6 +29,7 @@ const valueColors = {
   neutral: semantic.text.default.neutral,
   weak: semantic.text.default.weak,
   brand: semantic.text.brand.assistive,
+  warning: semantic.text.feedback.warning,
 };
 
 // 시안의 상태 태그 네 가지(열림 · 승인 대기 · 진단 결과 · 없음)입니다.

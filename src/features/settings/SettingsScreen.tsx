@@ -185,6 +185,7 @@ export function SettingsScreen({
             <SettingsRow
               label="입금 내역"
               value={data.depositLabel ?? '-'}
+              valueTone={data.depositLabel?.startsWith('승인 대기 ') ? 'warning' : 'weak'}
               onPress={onOpenPaymentHistory}
             />
           </SettingsSection>
