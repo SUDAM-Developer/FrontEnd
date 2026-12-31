@@ -131,7 +131,9 @@ export function ScheduleScreen({
           onClose={() => setCalendarOpen(false)}
           onOpened={(provider) => {
             setCalendarOpen(false);
-            setCalendarToast(`${provider} 캘린더 구독 링크를 열었어요 · 일정이 자동으로 따라가요`);
+            setCalendarToast(
+              `${provider} 캘린더 구독 링크를 열었어요 · 캘린더에서 구독을 완료해 주세요`,
+            );
           }}
         />
       )}

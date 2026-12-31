@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CAN_PREVIEW } from '@/config/review';
 import { ActionButton } from '@/components/ActionButton';
 import { MainNavigation } from '@/features/main/MainTabBar';
+import { InstallSheet } from './InstallSheet';
 import { HomeScreen } from './HomeScreen';
 import { homePreviewData } from './previewData';
 import type { PreparationState, PreparationStep } from './preparation';
@@ -43,6 +44,7 @@ export function PreparationPreview() {
   const router = useRouter();
   const value = states[key] ?? states.initial;
   const [dialog, setDialog] = useState<PreparationStep | 'profile' | null>(null);
+  const [installOpen, setInstallOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const insets = useSafeAreaInsets();
@@ -139,8 +141,9 @@ export function PreparationPreview() {
           onStudents={() => {}}
           onRecord={() => {}}
           onTask={() => {}}
-          onInstallInfo={() => {}}
+          onInstallInfo={() => setInstallOpen(true)}
         />
+        {installOpen && <InstallSheet onClose={() => setInstallOpen(false)} />}
         {toast && (
           <View pointerEvents="none" style={s.toast}>
             <Text role="status" style={s.toastText}>

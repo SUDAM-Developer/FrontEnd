@@ -1,3 +1,4 @@
+import { useInstallGuidance, dismissInstallGuidance } from './installGuidance';
 import { IntroductionDiagnosisCard } from '@/components/IntroductionDiagnosisCard';
 import type { homeIntroductionCard } from './preparationModel';
 import { useRef, useState } from 'react';
@@ -65,7 +66,7 @@ export function HomeScreen({
   onTask,
   onInstallInfo,
 }: Props) {
-  const [bannerVisible, setBannerVisible] = useState(true);
+  const bannerVisible = useInstallGuidance();
   const [activeIndex, setActiveIndex] = useState(0);
   const [cardWidth, setCardWidth] = useState(342);
   const cardStride = cardWidth + 16;
@@ -109,7 +110,7 @@ export function HomeScreen({
               <Pressable
                 role="button"
                 accessibilityLabel="홈 화면 추가 안내 닫기"
-                onPress={() => setBannerVisible(false)}
+                onPress={dismissInstallGuidance}
                 style={s.close}
               >
                 <Text style={s.closeText}>×</Text>
