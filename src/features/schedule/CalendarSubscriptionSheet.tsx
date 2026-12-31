@@ -1,3 +1,4 @@
+import { copyText } from '@/utils/copyText';
 import { useCallback, useRef, useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet, useBottomSheet } from '@/components/BottomSheet';
@@ -21,6 +22,8 @@ export function CalendarSubscriptionSheet({
   const insets = useSafeAreaInsets();
   const [error, setError] = useState('');
   const [opening, setOpening] = useState(false);
+  const [appleOpened, setAppleOpened] = useState(false);
+  const [copied, setCopied] = useState(false);
   const openingLock = useRef(false);
   const { state, retry } = useApiResource(
     useCallback((signal: AbortSignal) => loadSubscription(signal), [loadSubscription]),
@@ -45,7 +48,13 @@ export function CalendarSubscriptionSheet({
             return;
           }
           tab.opener = null;
-        } else window.location.assign(url);
+        } else {
+          window.location.assign(url);
+          setAppleOpened(true);
+          openingLock.current = false;
+          setOpening(false);
+          return;
+        }
         sheet.close(() => onOpened(provider));
       } catch {
         openingLock.current = false;
@@ -55,7 +64,13 @@ export function CalendarSubscriptionSheet({
     } else {
       setOpening(true);
       void Linking.openURL(url)
-        .then(() => sheet.close(() => onOpened(provider)))
+        .then(() => {
+          if (provider === '애플') {
+            setAppleOpened(true);
+            openingLock.current = false;
+            setOpening(false);
+          } else sheet.close(() => onOpened(provider));
+        })
         .catch(() => {
           openingLock.current = false;
           setError('캘린더를 열지 못했어요. 캘린더 앱 설치 여부를 확인해 주세요.');
@@ -100,6 +115,35 @@ export function CalendarSubscriptionSheet({
               />
             </View>
           </View>
+          {subscription && (
+            <View style={s.fallback}>
+              <Text style={s.description}>
+                {appleOpened ? '캘린더 앱에서 구독을 완료해 주세요. ' : ''}
+                애플 캘린더에서 실패하면 아래 HTTPS 주소를 복사해 수동으로 구독해 주세요.
+              </Text>
+              <Text selectable style={s.feedUrl}>
+                {subscription.feedUrl}
+              </Text>
+              <ActionButton
+                label={copied ? '구독 주소를 복사했어요' : 'HTTPS 구독 주소 복사'}
+                variant="secondary"
+                onPress={() => {
+                  setError('');
+                  void copyText(subscription.feedUrl)
+                    .then(() => setCopied(true))
+                    .catch(() => {
+                      setCopied(false);
+                      setError('복사하지 못했어요. 위 주소를 길게 눌러 복사해 주세요.');
+                    });
+                }}
+              />
+              <Text style={s.description}>
+                아이폰: 캘린더 앱 → 캘린더 → 캘린더 추가 → 구독 캘린더 추가에서 붙여넣으세요.
+                카카오톡 안에서는 Safari로 페이지를 열어 다시 시도해 주세요.
+              </Text>
+              <Text style={s.description}>구독 주소를 다른 사람에게 공유하지 마세요.</Text>
+            </View>
+          )}
           <View style={s.status}>
             {state.status === 'loading' && (
               <Text role="status" style={s.description}>
@@ -152,6 +196,8 @@ const s = StyleSheet.create({
   },
   buttons: { flexDirection: 'row', gap: 6, paddingHorizontal: padding[4] },
   button: { flex: 1 },
+  fallback: { gap: gap[8], paddingVertical: padding[12] },
+  feedUrl: { ...typography.body[5].medium, color: semantic.text.default.neutral },
   status: { minHeight: 24, gap: gap[8] },
   error: { fontSize: 13, lineHeight: 19, color: '#C43434', textAlign: 'center' },
 });

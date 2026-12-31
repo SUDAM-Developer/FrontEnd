@@ -1,3 +1,4 @@
+import { confirmInstalled } from './installGuidance';
 import { useState } from 'react';
 import { Image } from 'expo-image';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -80,6 +81,14 @@ export function InstallSheet({ onClose, onAllow }: InstallSheetProps) {
             </Text>
           )}
           <ActionButton label="알림 허용하기" onPress={allow} />
+          <ActionButton
+            label="이미 홈 화면에 추가했어요"
+            variant="text"
+            onPress={() => {
+              confirmInstalled();
+              sheet.close(onClose);
+            }}
+          />
           <ActionButton label="나중에" variant="secondary" onPress={() => sheet.close(onClose)} />
         </View>
       </ScrollView>
