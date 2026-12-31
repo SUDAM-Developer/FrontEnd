@@ -15,7 +15,7 @@ const sample: SettingsView = {
   curriculum: { label: '~ 10월 10일', active: true },
   canExtendCurriculum: true,
   subscriptionLabel: '학생 1명 무료',
-  depositLabel: '소개서 전문 + 커리큘럼 승인',
+  depositLabel: '3건',
   pushEnabled: false,
   sentCount: 12,
 };
@@ -32,7 +32,7 @@ const states: Record<string, SettingsView> = {
     subjects: ['영어'],
     introduction: 'none',
     curriculum: { label: '없음', active: false },
-    depositLabel: '없음',
+    depositLabel: '0건',
     subscriptionLabel: '학생 1명 무료',
     pushEnabled: false,
     sentCount: 0,

@@ -113,3 +113,42 @@ test('입금 안내가 바뀌면 새 금액으로 조용히 요청하지 않는�
     calls.length = 0;
   }
 });
+
+test('입금 목록은 교사 결제 요청 API를 사용하고 상태 보기는 선택한 요청 ID만 조회한다', async () => {
+  const signal = new AbortController().signal;
+  const history = [
+    payment(),
+    { ...payment(), paymentRequestId: 42, status: 'APPROVED', processedAt: '2026-12-16T10:00:00' },
+  ];
+  const requests = [];
+  globalThis.__paymentRequest = async (path, options) => {
+    requests.push({ path, options });
+    return path === '/api/v1/payment-requests' ? history : history[1];
+  };
+  try {
+    assert.deepEqual(await api.getPaymentHistory(signal), history);
+    const selected = await api.getPayment('42', signal);
+    assert.equal(paymentView(selected).state, 'approved');
+    assert.deepEqual(
+      requests.map((r) => r.path),
+      ['/api/v1/payment-requests', '/api/v1/payment-requests/42'],
+    );
+    assert.ok(requests.every((r) => r.options.signal === signal));
+    assert.ok(requests.every((r) => !r.options.method || r.options.method === 'GET'));
+  } finally {
+    delete globalThis.__paymentRequest;
+  }
+});
+
+test('입금 목록의 잘못된 응답이나 다른 요청 ID의 상세를 성공으로 표시하지 않는다', async () => {
+  try {
+    globalThis.__paymentRequest = async () => ({ items: [payment()] });
+    await assert.rejects(api.getPaymentHistory(), /입금/);
+    globalThis.__paymentRequest = async () => [{ ...payment(), status: 'UNKNOWN' }];
+    await assert.rejects(api.getPaymentHistory());
+    globalThis.__paymentRequest = async () => payment();
+    await assert.rejects(api.getPayment('42'));
+  } finally {
+    delete globalThis.__paymentRequest;
+  }
+});

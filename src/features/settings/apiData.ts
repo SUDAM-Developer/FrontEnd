@@ -76,21 +76,11 @@ export function toSettingsView(data: ApiSettingsResponse): SettingsView {
   };
 }
 
-const paymentStatus = { PENDING: '승인 대기', APPROVED: '승인', REJECTED: '반려' };
-
-/** 상품마다 가장 최근 요청의 '상품 상태'를 한 줄씩 보여 줍니다. 요청이 없으면 '없음'입니다. */
+/** 승인 대기가 있으면 건수를 강조하고, 없으면 전체 내역 건수를 표시합니다. */
 export async function loadDepositLabel(signal: AbortSignal): Promise<string> {
   const items = await getPaymentHistory(signal);
-  const latest = new Map(
-    [...items]
-      .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt))
-      .map((item) => [item.product, item]),
-  );
-  if (!latest.size) return '없음';
-  return [...latest.values()]
-    .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))
-    .map((item) => `${item.productName} ${paymentStatus[item.status]}`)
-    .join('\n');
+  const pending = items.filter((item) => item.status === 'PENDING').length;
+  return pending ? `승인 대기 ${pending}건` : `${items.length}건`;
 }
 
 export async function loadWithdrawalCheck(signal: AbortSignal): Promise<WithdrawalCheck> {

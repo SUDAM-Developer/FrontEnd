@@ -1,13 +1,9 @@
 import { useCallback, useState } from 'react';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { getCheckout, getPayment, requestPayment, getPaymentHistory } from '@/apis/payments';
 import { useApiResource, apiMessage } from '@/hooks/useApiResource';
 import { ApiState } from '@/components/ApiState';
-import { ActionButton } from '@/components/ActionButton';
-import { BackButton } from '@/components/BackButton';
-import { publicStyles as s } from '@/features/parent-links/PublicSections';
+import { PaymentHistoryScreen } from './PaymentHistoryScreen';
 import { PaymentGuideScreen } from './PaymentGuideScreen';
 import { DepositStatusScreen } from '@/features/deposit-status/DepositStatusScreen';
 import { productParam, checkoutView, paymentView } from './apiModel';
@@ -149,9 +145,13 @@ function Status({ id }: { id: string }) {
 export function PaymentHistoryLive() {
   const router = useRouter();
   const { state, retry } = useApiResource(getPaymentHistory, { keepData: true });
+  usePendingRefresh(
+    state.status === 'ready' && state.data.some((item) => item.status === 'PENDING'),
+    retry,
+  );
   const back = () => {
     if (router.canGoBack()) router.back();
-    else router.replace('/home');
+    else router.replace('/settings');
   };
   if (state.status !== 'ready')
     return (
@@ -162,36 +162,12 @@ export function PaymentHistoryLive() {
       />
     );
   return (
-    <SafeAreaView style={s.safe}>
-      <ScrollView contentContainerStyle={s.content}>
-        <BackButton onPress={back} />
-        <Text role="heading" style={s.title}>
-          입금 내역
-        </Text>
-        {!state.data.length && <Text style={s.text}>입금 요청 내역이 없어요.</Text>}
-        {state.data.map((v) => (
-          <View key={v.paymentRequestId} style={s.card}>
-            <Text style={s.heading}>{v.productName}</Text>
-            <Text style={s.text}>
-              {v.amount.toLocaleString('ko-KR')}원 · {v.depositorName}
-            </Text>
-            <Text style={s.text}>
-              {v.requestedAt.replace('T', ' ').slice(0, 16)} ·{' '}
-              {
-                ({ PENDING: '승인 대기', APPROVED: '승인됨', REJECTED: '확인 못함' } as const)[
-                  v.status
-                ]
-              }
-            </Text>
-            <ActionButton
-              label={`${v.productName} 입금 상태 보기`}
-              variant="secondary"
-              onPress={() => router.push(`/payment/status/${v.paymentRequestId}`)}
-            />
-          </View>
-        ))}
-        <ActionButton label="홈으로" variant="secondary" onPress={() => router.replace('/home')} />
-      </ScrollView>
-    </SafeAreaView>
+    <PaymentHistoryScreen
+      items={state.data}
+      onBack={back}
+      onHome={() => router.replace('/home')}
+      onOpenStatus={(id) => router.push(`/payment/status/${id}`)}
+      onRefresh={retry}
+    />
   );
 }

@@ -51,7 +51,7 @@ test('설정 구독은 남은 결제일이 아닌 실제 상태로 표시한다'
       assert.equal(api.toSettingsView(settings(status, date)).subscriptionLabel, expected);
   assert.equal(api.toSettingsView(settings('EXPIRED', null, true)).subscriptionLabel, '승인 대기');
 });
-test('입금 내역 요약은 응답 순서와 무관하게 상품별 최신 요청만 사용한다', async () => {
+test('입금 내역 요약은 승인 대기 건수와 대기가 없을 때 전체 건수를 표시한다', async () => {
   const signal = new AbortController().signal;
   globalThis.__settingsPayments = async (s) => {
     assert.equal(s, signal);
@@ -76,9 +76,11 @@ test('입금 내역 요약은 응답 순서와 무관하게 상품별 최신 요
       },
     ];
   };
-  assert.equal(await api.loadDepositLabel(signal), '소개서 전문 승인 대기\n월 구독 승인');
+  assert.equal(await api.loadDepositLabel(signal), '승인 대기 1건');
   globalThis.__settingsPayments = async () => [];
-  assert.equal(await api.loadDepositLabel(signal), '없음');
+  assert.equal(await api.loadDepositLabel(signal), '0건');
+  globalThis.__settingsPayments = async () => [{ status: 'APPROVED' }, { status: 'REJECTED' }];
+  assert.equal(await api.loadDepositLabel(signal), '2건');
 });
 test('발송 기록은 지원하는 세 탭의 모든 페이지를 조회하고 날짜를 한국 시각으로 정렬한다', async () => {
   const signal = new AbortController().signal,
