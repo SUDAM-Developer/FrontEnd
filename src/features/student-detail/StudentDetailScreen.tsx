@@ -8,7 +8,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomDim } from '@/components/BottomDim';
-import { getStudentDetail, saveSharingSettings, revokeParticipantLink } from '@/apis/studentDetail';
+import {
+  getStudentDetail,
+  saveSharingSettings,
+  revokeParticipantLink,
+  reissueParticipantLink,
+} from '@/apis/studentDetail';
 import { useApiResource, apiMessage } from '@/hooks/useApiResource';
 import { ApiState } from '@/components/ApiState';
 import { ActionButton } from '@/components/ActionButton';
@@ -390,6 +395,31 @@ function Detail({
                     <RecipientStatus status={r.receiveStatus} />
                   )}
                 </View>
+                {r.receiveStatus === 'LINK_REVOKED' && active && (
+                  <LinkRow
+                    label={`${r.role === 'STUDENT' ? '학생' : '학부모'} 링크 다시 발급`}
+                    disabled={blocked}
+                    onPress={() => {
+                      if (blocked) return;
+                      run(
+                        async (signal) => {
+                          await reissueParticipantLink(
+                            String(d.tutoringId),
+                            r.participantId,
+                            signal,
+                          );
+                          return getStudentDetail(String(d.tutoringId), signal);
+                        },
+                        (latest) => {
+                          setReceivers(latest.receivers);
+                          setSettingsToast(
+                            '새 링크를 발급했어요. 초대 링크 다시 보내기로 공유해 주세요.',
+                          );
+                        },
+                      );
+                    }}
+                  />
+                )}
                 {r.receiveStatus !== 'LINK_REVOKED' && (
                   <LinkRow
                     label={`${r.role === 'STUDENT' ? '학생' : '학부모'} 링크 끄기`}
@@ -509,7 +539,7 @@ function Detail({
       {revokeTarget !== null && (
         <SettingsDialog
           title="이 사람의 링크를 끌까요?"
-          body="기존 링크로 접속할 수 없고 카카오톡 공유 대상에서 제외돼요. 다시 켤 수 없어요."
+          body="기존 링크로 접속할 수 없고 카카오톡 공유 대상에서 제외돼요. 기존 링크는 다시 사용할 수 없고, 새 링크를 발급할 수 있어요."
           onClose={() => {
             setRevokeTarget(null);
             onRefresh();

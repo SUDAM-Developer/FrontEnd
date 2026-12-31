@@ -194,3 +194,36 @@ test('신규 성인 학생만 초대하고 기존 학생·동의 대상·폐기 
   assert.equal(newStudentInvite([], latest, 22), null);
   assert.equal(receiveLabels.LINK_REVOKED, '링크 끔');
 });
+
+test('끈 링크 재발급은 본문 없이 POST하고 빈 성공 응답을 허용한다', async () => {
+  const calls = [];
+  const signal = new AbortController().signal;
+  globalThis.__studentRequest = async (p, o) => {
+    calls.push({ p, o });
+    return undefined;
+  };
+  await api.reissueParticipantLink('7', 21, signal);
+  assert.equal(calls[0].p, '/api/v1/tutorings/7/participants/21/link');
+  assert.deepEqual(calls[0].o, { method: 'POST', signal });
+  for (const [id, participantId] of [
+    ['7', 0],
+    ['0', 21],
+    ['7', -1],
+  ]) {
+    await assert.rejects(api.reissueParticipantLink(id, participantId, signal));
+  }
+  assert.equal(calls.length, 1);
+});
+
+test('링크 재발급 실패는 성공으로 처리하지 않고 서버 오류를 전달한다', async () => {
+  for (const code of ['TUTORING409_6', 'TUTORING409_2', 'TUTORING404_4']) {
+    const error = Object.assign(new Error(code), { code });
+    globalThis.__studentRequest = async () => {
+      throw error;
+    };
+    await assert.rejects(
+      api.reissueParticipantLink('7', 21, new AbortController().signal),
+      (e) => e === error,
+    );
+  }
+});
