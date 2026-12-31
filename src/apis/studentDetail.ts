@@ -49,6 +49,15 @@ export async function revokeParticipantLink(
   positiveId(String(participantId));
   await request(`${root(id)}/participants/${participantId}/link`, { method: 'DELETE', signal });
 }
+/** 이전 링크는 복구하지 않으며, 새 링크 공유는 INVITE_RESEND로 진행합니다. */
+export async function reissueParticipantLink(
+  id: string,
+  participantId: number,
+  signal: AbortSignal,
+) {
+  positiveId(String(participantId));
+  await request(`${root(id)}/participants/${participantId}/link`, { method: 'POST', signal });
+}
 export async function changeTuition(id: string, value: string, signal: AbortSignal) {
   const tuitionFee = tuitionValue(value);
   const v = await request<ScheduledPolicy>(`${root(id)}/policies`, {
