@@ -189,6 +189,7 @@ export function toLesson(form: RecordForm, teacherLabel: string): LessonContext 
       name: b.name,
       unit: units[b.progressUnit] ?? b.customUnitLabel ?? '',
       previousProgress: `${units[b.progressUnit] ?? b.customUnitLabel ?? ''} ${b.lastPosition}`,
+      minimumProgress: b.lastPosition,
       suggestions: [1, 2, 3]
         .map((n) => String(b.lastPosition + n))
         .filter((v) => validProgressValue(v)),
@@ -204,12 +205,12 @@ export function recordBody(ref: RecordSaveRef, form: RecordForm, record: Session
     if (!book || seen.has(p.book.id)) throw new Error('교재 정보를 다시 확인해 주세요.');
     seen.add(p.book.id);
     if (p.skipped) return [];
-    if (!validProgressValue(p.value, book.lastPosition + 1))
-      throw new Error('진도는 지난 진도보다 큰 숫자로 입력해 주세요.');
+    if (!validProgressValue(p.value, book.lastPosition))
+      throw new Error('진도는 지난 진도와 같거나 큰 숫자로 입력해 주세요.');
     return [
       {
         textbookId: book.textbookId,
-        startPosition: book.lastPosition + 1,
+        startPosition: Math.min(book.lastPosition + 1, Number(p.value)),
         endPosition: Number(p.value),
       },
     ];
