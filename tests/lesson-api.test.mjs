@@ -66,7 +66,7 @@ test('건너뛴 교재는 진도 행을 만들지 않고 새 교재·중복 교�
   for (const change of [
     (r) => (r.progress[0].book.id = 'local-book-1'),
     (r) => r.progress.push({ ...r.progress[0] }),
-    (r) => (r.progress[0].value = '3'),
+    (r) => (r.progress[0].value = '2'),
     (r) => (r.progress[0].value = 'Unit 5'),
     (r) => (r.nextHomework = '가'.repeat(101)),
   ]) {
@@ -120,4 +120,54 @@ test('작성·수정 진도는 서버 정수 범위 안에 있고 범위를 넘�
       progress: [{ ...record().progress[0], value: '2147483648' }],
     }),
   );
+});
+
+test('지난 진도와 같으면 같은 시작·끝을 보내고 더 낮은 진도만 차단한다', () => {
+  const f = form();
+  const lesson = toLesson(f, '선생님');
+  assert.equal(lesson.textbooks[0].minimumProgress, 3);
+  assert.equal(validProgressValue('3', lesson.textbooks[0].minimumProgress), true);
+  assert.equal(validProgressValue('2', lesson.textbooks[0].minimumProgress), false);
+  const same = record();
+  same.progress[0].value = '3';
+  assert.deepEqual(recordBody(lessonRef(f), f, same).progress, [
+    { textbookId: 71, startPosition: 3, endPosition: 3 },
+  ]);
+  const next = record();
+  next.progress[0].value = '4';
+  assert.deepEqual(recordBody(lessonRef(f), f, next).progress, [
+    { textbookId: 71, startPosition: 4, endPosition: 4 },
+  ]);
+  const lower = record();
+  lower.progress[0].value = '2';
+  assert.throws(() => recordBody(lessonRef(f), f, lower), /지난 진도와 같거나/);
+});
+
+test('지난 진도 0·최대값의 반복 수업과 교재별 최소값을 처리한다', () => {
+  for (const last of [0, 2147483647]) {
+    const f = form();
+    f.textbooks[0].lastPosition = last;
+    const r = record();
+    r.progress[0].value = String(last);
+    assert.deepEqual(recordBody(lessonRef(f), f, r).progress, [
+      { textbookId: 71, startPosition: last, endPosition: last },
+    ]);
+  }
+  const f = form();
+  f.textbooks.push({ ...f.textbooks[0], textbookId: 72, lastPosition: 10 });
+  const lesson = toLesson(f, '선생님');
+  const r = record();
+  r.progress = lesson.textbooks.map((book) => ({
+    book,
+    value: String(book.minimumProgress),
+    skipped: false,
+  }));
+  assert.deepEqual(recordBody(lessonRef(f), f, r).progress, [
+    { textbookId: 71, startPosition: 3, endPosition: 3 },
+    { textbookId: 72, startPosition: 10, endPosition: 10 },
+  ]);
+  r.progress[1].value = '9';
+  assert.throws(() => recordBody(lessonRef(f), f, r));
+  r.progress[1].skipped = true;
+  assert.equal(recordBody(lessonRef(f), f, r).progress.length, 1);
 });

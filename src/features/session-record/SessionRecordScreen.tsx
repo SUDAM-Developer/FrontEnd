@@ -142,6 +142,7 @@ export function SessionRecordScreen({
             progress[book.id] === '직접'
               ? (customProgress[book.id] ?? '')
               : (progress[book.id] ?? ''),
+            book.minimumProgress ?? 0,
           )),
     );
   const canSave =
@@ -384,8 +385,10 @@ export function SessionRecordScreen({
                     errorMessage={
                       numericProgress &&
                       Boolean(customProgress[book.id]) &&
-                      !validProgressValue(customProgress[book.id])
-                        ? '진도는 0부터 2,147,483,647까지의 숫자로 입력해 주세요.'
+                      !validProgressValue(customProgress[book.id], book.minimumProgress ?? 0)
+                        ? validProgressValue(customProgress[book.id])
+                          ? `지난 진도(${book.minimumProgress ?? 0})와 같거나 큰 숫자를 입력해 주세요.`
+                          : '진도를 확인해 주세요. 입력 가능한 숫자 범위를 벗어났어요.'
                         : undefined
                     }
                     onChangeText={(value) => {

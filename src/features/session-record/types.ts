@@ -6,6 +6,8 @@ export type Textbook = {
   name: string;
   unit: string;
   previousProgress?: string;
+  /** 신규 기록에서 허용하는 최소 진도. 서버의 지난 진도 값입니다. */
+  minimumProgress?: number;
   suggestions: string[];
 };
 export type LessonContext = {
