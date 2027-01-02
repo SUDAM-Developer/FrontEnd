@@ -56,9 +56,10 @@ export function DraftScreen({
   // 서버는 진도 단위를 코드로 줍니다. 직접 입력(CUSTOM)은 이름이 없어 줄을 만들지 않습니다.
   const unitName = unitLabels[data.progressUnit] ?? data.progressUnit;
   const bookRows = [
-    ...data.textbooks.filter((book) => book.role === 'SUB').map((book) => book.name),
-    // 시안은 진도 단위 줄의 이름도 '부교재' 입니다.
-    ...(unitName ? [unitName] : []),
+    ...data.textbooks
+      .filter((book) => book.role === 'SUB')
+      .map((book) => ({ label: '부교재', value: book.name })),
+    ...(unitName ? [{ label: '진도 단위', value: unitName }] : []),
   ];
   const { suggestion } = data;
 
@@ -135,17 +136,17 @@ export function DraftScreen({
                       ))}
                     </View>
                   </View>
-                  {bookRows.map((name, index) => (
-                    <Fragment key={`${index}-${name}`}>
+                  {bookRows.map(({ label, value }, index) => (
+                    <Fragment key={`${index}-${label}-${value}`}>
                       <View style={s.divider} />
-                      <Row label="부교재" value={name} />
+                      <Row label={label} value={value} />
                     </Fragment>
                   ))}
                 </View>
               </Section>
 
               <Section
-                title="결제 · 이용권"
+                title="주차별 계획"
                 trailing={
                   <Pressable
                     role="button"
