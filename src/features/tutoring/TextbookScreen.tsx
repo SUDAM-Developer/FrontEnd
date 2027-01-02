@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { TUTORING_TEXTBOOK_DRAFT, useTutoringDraft } from './TutoringDraftProvider';
 import {
   MAX_TEXTBOOKS,
@@ -8,31 +8,25 @@ import {
   offTimeUnit,
   validSchedule,
 } from './createModel';
-import type { ExtraBook, ScheduleDraft, TextbookDraft } from './createModel';
+import type { ScheduleDraft, TextbookDraft } from './createModel';
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
-import { ChipSelectField, TOO_LONG_MESSAGE, TextField, isTooLong } from './FormFields';
+import { ChipSelectField, TextField } from './FormFields';
 import { TutoringFormLayout } from './TutoringFormLayout';
 import type { PrefillSource } from './TutoringFormLayout';
-import { TextInput } from '@/components/TextInput';
 import { AddBookButton } from '@/features/session-record/AddBookButton';
-import { BookEditor } from '@/features/session-record/BookEditor';
-import { gap, padding, radius } from '@/styles/measurement';
-
-const PROGRESS_UNITS = ['Unit', '단원', 'Chapter', 'Page', '회', '기타'] as const;
-
-type ProgressUnit = (typeof PROGRESS_UNITS)[number];
-
-// 교재 입력 카드의 단위 이름 → 서버 코드. 여기에 없는 이름은 직접 입력(CUSTOM)입니다.
-const EDITOR_UNIT_CODES: Record<string, string> = {
-  Unit: 'UNIT',
-  단원: 'SECTION',
-  페이지: 'PAGE',
-  회: 'ROUND',
+import { semantic } from '@/styles/colors';
+import { typography } from '@/styles/typography';
+import { TutoringBookFields } from './TutoringBookFields';
+import { emptyBookInput, textbookDraft, textbookInputs, validBookInput } from './textbookForm';
+import type { BookInput } from './textbookForm';
+type EditorState = { index: number; before: BookInput | null };
+type KeptTextbooks = TextbookDraft & {
+  expandedBook?: number | null;
+  bookEditor?: EditorState | null;
+  bookInputs?: BookInput[];
 };
 
-// 학생 이름과 같은 기준입니다.
-const TITLE_MAX_LENGTH = 20;
 const END_TIME_MESSAGE = '같은 날의 시작 시간보다 늦은 시간을 입력해 주세요.';
 const TIME_UNIT_MESSAGE = '수업 시간을 확인해 주세요. 수업은 10분 단위어야 해요.';
 
@@ -46,46 +40,79 @@ export function TextbookScreen({ prefillSource }: TextbookScreenProps) {
   const { textbook, setTextbook, curriculumHandoff, formDrafts } = useTutoringDraft();
   // [다음] 전에 뒤로 갔다 와도 입력하던 값이 남습니다.
   const [initial] = useState(
-    () => (formDrafts.get(TUTORING_TEXTBOOK_DRAFT) as TextbookDraft | undefined) ?? textbook,
+    () => (formDrafts.get(TUTORING_TEXTBOOK_DRAFT) as KeptTextbooks | undefined) ?? textbook,
   );
   const [schedules, setSchedules] = useState<ScheduleDraft[]>(() =>
     minuteSchedules(initial?.schedules ?? []),
   );
-  const [title, setTitle] = useState(initial?.title ?? '');
-  const [unit, setUnit] = useState<ProgressUnit | null>((initial?.unit as ProgressUnit) ?? null);
-  const [otherUnit, setOtherUnit] = useState(initial?.otherUnit ?? '');
-  const [currentProgress, setCurrentProgress] = useState(initial?.currentProgress ?? '');
-  const [extraBooks, setExtraBooks] = useState<ExtraBook[]>(
-    () => initial?.extraBooks ?? curriculumHandoff?.textbooks.slice(1) ?? [],
+  const [books, setBooks] = useState(
+    () =>
+      (initial as KeptTextbooks | undefined)?.bookInputs ??
+      textbookInputs(initial, curriculumHandoff?.textbooks.slice(1)),
   );
-  const [adding, setAdding] = useState(false);
+  const [expanded, setExpanded] = useState<number | null>(() => {
+    const value = (initial as KeptTextbooks | undefined)?.expandedBook;
+    return value === undefined ? 0 : value;
+  });
+  const [editor, setEditor] = useState<EditorState | null>(() => {
+    const kept = initial as KeptTextbooks | undefined;
+    return kept && 'bookEditor' in kept ? (kept.bookEditor ?? null) : { index: 0, before: null };
+  });
+  const [bookError, setBookError] = useState('');
+  const plainFirst = books.length === 1 && editor?.index === 0 && editor.before === null;
   useEffect(() => {
     formDrafts.set(TUTORING_TEXTBOOK_DRAFT, {
-      title,
-      unit,
-      otherUnit,
-      currentProgress,
-      schedules,
-      extraBooks,
+      ...textbookDraft(books, schedules),
+      expandedBook: expanded,
+      bookEditor: editor,
+      bookInputs: books,
     });
-  }, [formDrafts, title, unit, otherUnit, currentProgress, schedules, extraBooks]);
-
-  const titleTooLong = isTooLong(title, TITLE_MAX_LENGTH);
+  }, [formDrafts, books, schedules, expanded, editor]);
+  const validBooks =
+    books.length > 0 &&
+    books.length <= MAX_TEXTBOOKS &&
+    books.every((book, index) => validBookInput(book, index === 0));
   const canProceed =
-    title.trim().length > 0 &&
-    !titleTooLong &&
-    extraBooks.every((b) => b.name.trim() && !isTooLong(b.name, TITLE_MAX_LENGTH)) &&
-    unit !== null &&
-    (unit !== '기타' || (otherUnit.trim().length > 0 && otherUnit.trim().length <= 5)) &&
-    /^\d+$/.test(currentProgress) &&
-    Number.isSafeInteger(Number(currentProgress)) &&
+    validBooks &&
+    (editor === null || plainFirst) &&
     schedules.length > 0 &&
     schedules.every(validSchedule);
+  function finishBook() {
+    if (!editor || !validBookInput(books[editor.index], editor.index === 0)) {
+      setBookError('교재명·진도 단위와 숫자 진도를 확인해 주세요.');
+      return;
+    }
+    setBookError('');
+    setEditor(null);
+  }
+  function cancelBook() {
+    if (!editor) return;
+    const { index, before } = editor;
+    setBooks((current) =>
+      before
+        ? current.map((book, i) => (i === index ? before : book))
+        : current.filter((_, i) => i !== index),
+    );
+    setExpanded(before ? index : null);
+    setEditor(null);
+    setBookError('');
+  }
+  function addBook() {
+    if (books.length >= MAX_TEXTBOOKS) return;
+    if (!validBooks) {
+      setBookError('먼저 입력한 교재 정보를 확인해 주세요.');
+      return;
+    }
+    setBooks((current) => [...current, emptyBookInput()]);
+    setExpanded(books.length);
+    setEditor({ index: books.length, before: null });
+    setBookError('');
+  }
 
   // 실제 입력한 교재·정규 일정을 최종 생성 요청에 전달합니다.
   const handleNext = () => {
     if (!canProceed) return;
-    setTextbook({ title, unit, otherUnit, currentProgress, schedules, extraBooks });
+    setTextbook(textbookDraft(books, schedules));
     router.push({
       pathname: '/tutoring/settlement',
       params: prefillSource ? { source: prefillSource } : {},
@@ -101,75 +128,101 @@ export function TextbookScreen({ prefillSource }: TextbookScreenProps) {
       onNext={handleNext}
     >
       <View style={s.books}>
-        <TextField
-          label="교재 (학생당 1~5권)"
-          value={title}
-          onChangeText={setTitle}
-          errorMessage={titleTooLong ? TOO_LONG_MESSAGE : undefined}
-          placeholder="교재 이름을 입력해 주세요"
-          inset
-        />
-        {extraBooks.map((book, i) => (
-          <TextInput
-            key={i}
-            accessibilityLabel={`교재 ${i + 2}`}
-            value={book.name}
-            onChangeText={(name) =>
-              setExtraBooks((prev) => prev.map((b, j) => (j === i ? { ...b, name } : b)))
-            }
-            // 시안에 삭제 버튼이 없어, 이름을 지우고 벗어나면 목록에서 뺍니다.
-            onBlur={() => setExtraBooks((prev) => prev.filter((b) => b.name.trim()))}
-            errorMessage={isTooLong(book.name, TITLE_MAX_LENGTH) ? TOO_LONG_MESSAGE : undefined}
-            returnKeyType="done"
-            inset
-          />
-        ))}
-        {adding ? (
-          <BookEditor
-            number={extraBooks.length + 2}
-            disabled={false}
-            cancellable={false}
-            numericStart
-            style={s.editor}
-            onCancel={() => setAdding(false)}
-            onRegister={({ name, unit: label, previousProgress }) => {
-              const code = EDITOR_UNIT_CODES[label];
-              setExtraBooks((prev) => [
-                ...prev,
-                {
-                  name,
-                  progressUnit: code ?? 'CUSTOM',
-                  ...(code ? {} : { customUnitLabel: label }),
-                  ...(previousProgress ? { startPosition: Number(previousProgress) } : {}),
-                },
-              ]);
-              setAdding(false);
-            }}
-          />
-        ) : extraBooks.length + 1 < MAX_TEXTBOOKS ? (
-          <AddBookButton onPress={() => setAdding(true)} />
+        <Text style={s.label}>
+          교재 (학생당 1~5권)<Text style={s.required}>*</Text>
+        </Text>
+        {books.map((book, index) => {
+          const opened = expanded === index || editor?.index === index;
+          const editing = editor?.index === index;
+          return (
+            <View key={index} style={plainFirst && index === 0 ? s.first : s.card}>
+              {!(plainFirst && index === 0) && (
+                <View style={s.header}>
+                  <Pressable
+                    role="button"
+                    accessibilityLabel={`교재 ${index + 1} ${book.name || '새 교재'} 세부 내용`}
+                    accessibilityState={{ expanded: opened }}
+                    disabled={editor !== null}
+                    onPress={() => setExpanded(opened ? null : index)}
+                    style={s.bookName}
+                  >
+                    <Text
+                      style={s.label}
+                    >{`교재 ${index + 1}${!opened && book.name ? ` · ${book.name}` : ''}`}</Text>
+                    <Text style={s.hint}>{opened ? '접기' : '펼치기'}</Text>
+                  </Pressable>
+                  {editing ? (
+                    <View style={s.actions}>
+                      {(editor.before !== null || index > 0) && (
+                        <Pressable
+                          role="button"
+                          accessibilityLabel={`교재 ${index + 1} 수정 취소`}
+                          onPress={cancelBook}
+                        >
+                          <Text style={s.hint}>취소</Text>
+                        </Pressable>
+                      )}
+                      <Pressable
+                        role="button"
+                        accessibilityLabel={`교재 ${index + 1} ${editor.before ? '수정 완료' : '등록하기'}`}
+                        onPress={finishBook}
+                      >
+                        <Text style={s.link}>{editor.before ? '완료' : '등록하기'}</Text>
+                      </Pressable>
+                    </View>
+                  ) : (
+                    <Pressable
+                      role="button"
+                      accessibilityLabel={`교재 ${index + 1} 수정하기`}
+                      disabled={editor !== null}
+                      onPress={() => {
+                        setEditor({ index, before: { ...book } });
+                        setExpanded(index);
+                      }}
+                    >
+                      <Text style={s.link}>수정하기</Text>
+                    </Pressable>
+                  )}
+                </View>
+              )}
+              {opened && (
+                <View style={plainFirst ? undefined : s.body}>
+                  <TutoringBookFields
+                    book={book}
+                    first={index === 0}
+                    readonly={!editing}
+                    onChange={(value) =>
+                      setBooks((current) => current.map((item, i) => (i === index ? value : item)))
+                    }
+                  />
+                  {index > 0 && editing && editor.before && (
+                    <Pressable
+                      role="button"
+                      accessibilityLabel={`교재 ${index + 1} 삭제`}
+                      onPress={() => {
+                        setBooks((current) => current.filter((_, i) => i !== index));
+                        setEditor(null);
+                        setExpanded(null);
+                        setBookError('');
+                      }}
+                    >
+                      <Text style={s.hint}>교재 삭제</Text>
+                    </Pressable>
+                  )}
+                </View>
+              )}
+            </View>
+          );
+        })}
+        {bookError ? (
+          <Text role="alert" style={s.error}>
+            {bookError}
+          </Text>
         ) : null}
+        {books.length < MAX_TEXTBOOKS && (editor === null || plainFirst) && (
+          <AddBookButton onPress={addBook} />
+        )}
       </View>
-      <View style={s.unitField}>
-        <ChipSelectField
-          label="진도 단위"
-          single
-          options={PROGRESS_UNITS}
-          isSelected={(u) => unit === u}
-          onPress={setUnit}
-          other={{ visible: unit === '기타', value: otherUnit, onChangeText: setOtherUnit }}
-        />
-      </View>
-      <TextField
-        label="지금 진도"
-        required={false}
-        value={currentProgress}
-        onChangeText={(value) => setCurrentProgress(value.replace(/[^0-9]/g, ''))}
-        keyboardType="number-pad"
-        placeholder="지금 진도"
-        helperText="교재 내용은 저장하지 않고, 이름과 진도 단위만 써요."
-        inset
-      />
       <ChipSelectField
         label="수업 요일"
         options={['월', '화', '수', '목', '금', '토', '일'] as const}
@@ -237,13 +290,26 @@ export function TextbookScreen({ prefillSource }: TextbookScreenProps) {
 }
 
 const s = StyleSheet.create({
-  books: { gap: gap[16] },
-  editor: {
-    marginHorizontal: 0,
-    marginBottom: 0,
-    paddingHorizontal: padding[4],
-    borderRadius: radius.medium,
+  books: { gap: 16 },
+  first: { gap: 20 },
+  card: { backgroundColor: semantic.surface.subtle, borderRadius: 8, padding: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  bookName: { flex: 1, gap: 4, minHeight: 44, justifyContent: 'center' },
+  body: {
+    gap: 16,
+    marginTop: 16,
+    paddingTop: 16,
+    borderTopWidth: 0.5,
+    borderTopColor: semantic.border.default,
   },
-  // 칩 묶음의 위아래 여백을 빼서 앞뒤 간격을 시안의 20으로 맞춥니다.
-  unitField: { marginVertical: -padding[8] },
+  label: { ...typography.body[4].semiBold, color: semantic.text.default.neutral },
+  required: { color: semantic.text.brand.assistive },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  link: {
+    ...typography.body[4].semiBold,
+    color: semantic.text.brand.assistive,
+    paddingVertical: 8,
+  },
+  hint: { ...typography.body[5].medium, color: semantic.text.default.weak, paddingVertical: 8 },
+  error: { ...typography.body[4].medium, color: semantic.text.feedback.alert },
 });
